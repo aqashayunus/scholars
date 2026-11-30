@@ -39,7 +39,7 @@ class PageController extends Controller
     {
         $teachers = Teacher::with('user', 'subjects')->take(5)->get();
         $testimonials = Testimonial::where('is_active', true)->take(3)->get();
-        $subjects = Subject::where('is_active', true)->take(8)->get();
+        $subjects = Subject::where('is_active', true)->with('teachers.user')->take(8)->get();
         $posts = BlogPost::whereNotNull('published_at')->latest('published_at')->take(3)->get();
 
         return view('pages.home', compact('teachers', 'testimonials', 'subjects', 'posts'));
@@ -66,7 +66,10 @@ class PageController extends Controller
 
     public function successStories()
     {
-        return view('pages.success-stories');
+        // Real testimonials only (testimonials table, is_active); none are made up.
+        $testimonials = Testimonial::where('is_active', true)->latest()->get();
+
+        return view('pages.success-stories', compact('testimonials'));
     }
 
     public function blog()
@@ -297,7 +300,7 @@ class PageController extends Controller
 
     public function subjects()
     {
-        $subjects = Subject::where('is_active', true)->with(['topics'])->orderBy('order', 'asc')->orderBy('id', 'asc')->get();
+        $subjects = Subject::where('is_active', true)->with(['topics', 'teachers.user'])->orderBy('order', 'asc')->orderBy('id', 'asc')->get();
 
         return view('pages.subjects', compact('subjects'));
     }
@@ -311,7 +314,9 @@ class PageController extends Controller
 
     public function teachers()
     {
-        $teachers = Teacher::with('user', 'subjects')->get();
+        // Real teachers only (approved / active accounts), never sample data.
+        $teachers = Teacher::listedPublicly()->with('user', 'subjects')->get()
+            ->sortBy(fn (Teacher $t) => mb_strtolower((string) $t->user?->name))->values();
 
         return view('pages.teachers', compact('teachers'));
     }
@@ -319,6 +324,7 @@ class PageController extends Controller
     public function teacherShow(Teacher $teacher)
     {
         $teacher->load('user', 'subjects', 'courses.subject');
+        abort_unless($teacher->isListedPublicly(), 404);
 
         return view('pages.teacher-show', compact('teacher'));
     }

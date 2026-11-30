@@ -53,15 +53,15 @@
                 <ul class="space-y-3">
                     <li class="flex items-start gap-2.5 text-sm text-gray-400">
                         <svg class="w-4 h-4 mt-0.5 text-accent flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-                        56-60, Jalan Dagang SB 4/2, Taman Sungai Besi Indah, 43300 Seri Kembangan, Selangor
+                        {{ config('company.address') }}
                     </li>
                     <li class="flex items-center gap-2.5 text-sm text-gray-400">
                         <svg class="w-4 h-4 text-accent flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
-                        info@olympianscholars.com
+                        <a href="mailto:{{ config('company.email') }}" class="hover:text-accent transition-colors">{{ config('company.email') }}</a>
                     </li>
                     <li class="flex items-center gap-2.5 text-sm text-gray-400">
                         <svg class="w-4 h-4 text-accent flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>
-                        +60 12-345 6789
+                        <a href="tel:{{ config('company.phone_tel') }}" class="hover:text-accent transition-colors">{{ config('company.phone') }}</a>
                     </li>
                 </ul>
             </div>
@@ -70,7 +70,7 @@
         {{-- Bottom bar --}}
         <div class="mt-12 pt-6 border-t border-white/10 flex flex-col md:flex-row items-center justify-between gap-3">
             <p class="text-gray-500 text-sm">&copy; {{ date('Y') }} Olympian Scholars. All rights reserved.</p>
-            <p class="text-gray-500 text-sm">Proudly serving Malaysian students since 2027</p>
+            <p class="text-gray-500 text-sm">Proudly serving Malaysian students since {{ config('company.since') }}</p>
         </div>
     </div>
 </footer>

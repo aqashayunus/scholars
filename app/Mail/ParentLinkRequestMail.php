@@ -36,7 +36,7 @@ class ParentLinkRequestMail extends Mailable
         $this->requester = $requester;
         $this->student = $student;
         $this->platformName = Setting::get('platform_name', 'OlympiaScholar');
-        $this->supportEmail = Setting::get('support_email', 'support@olympiascholar.com');
+        $this->supportEmail = Setting::get('support_email', config('company.email'));
 
         $this->approveUrl = URL::temporarySignedRoute(
             'parent-link-requests.approve',

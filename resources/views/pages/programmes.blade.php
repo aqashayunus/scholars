@@ -701,7 +701,7 @@
                                     <span class="text-blue-950 text-xs font-extrabold uppercase tracking-widest">Form 4 – Form 5</span>
                                 </div>
                                 <h2 class="font-heading font-extrabold text-3xl md:text-4xl text-white mb-3 leading-tight drop-shadow-lg">Upper Secondary Education</h2>
-                                <p class="text-white/90 text-sm leading-relaxed mb-6 opacity-0 max-h-0 group-hover:opacity-100 group-hover:max-h-24 transition-all duration-500 ease-in-out">Intensive SPM examination preparation with elective specialization, past-year drills, KBAT answering techniques, and A+ scoring strategies.</p>
+                                <p class="text-white/90 text-sm leading-relaxed mb-6 opacity-0 max-h-0 group-hover:opacity-100 group-hover:max-h-24 transition-all duration-500 ease-in-out">Intensive SPM preparation in the core subjects, with past-year drills, KBAT answering techniques and exam strategies.</p>
                             </div>
                             <button @click.stop="toggle('upper-secondary-education')" class="w-full relative overflow-hidden group/btn font-semibold text-sm py-3.5 px-6 rounded-xl transition-all duration-300 flex items-center justify-between cursor-pointer border border-white/30 hover:border-white/80 bg-white/10 hover:bg-white/20 backdrop-blur-md">
                                 <div class="absolute inset-0 bg-gradient-to-r from-blue-500 to-blue-600 opacity-0 group-hover/btn:opacity-100 transition-opacity duration-300"></div>
@@ -722,7 +722,7 @@
                                          <span class="text-blue-950 text-xs font-extrabold uppercase tracking-widest">Form 4 – Form 5</span>
                                      </div>
                                      <h2 class="font-heading font-black text-3xl sm:text-4xl lg:text-5xl text-white mb-4 leading-tight drop-shadow-xl">Upper Secondary Education</h2>
-                                     <p class="text-white/90 text-sm sm:text-base leading-relaxed drop-shadow-md hidden sm:block">Intensive track for SPM examination excellence, focusing on KBAT answering skills, core & elective subjects, and high-scoring techniques.</p>
+                                     <p class="text-white/90 text-sm sm:text-base leading-relaxed drop-shadow-md hidden sm:block">Intensive track for SPM excellence in Bahasa Melayu, English, Mathematics, Science and Sejarah, focusing on KBAT answering skills and high-scoring techniques.</p>
                                  </div>
                                  <button @click.stop="activeProgramme = null" class="w-12 h-12 rounded-full bg-white/20 hover:bg-white/30 border border-white/40 backdrop-blur-md flex items-center justify-center text-white transition-all transform hover:-translate-x-1 lg:hover:-translate-x-2 hidden lg:flex self-start">
                                      <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
@@ -793,19 +793,13 @@
                                                             <li class="flex items-start gap-2.5">
                                                                 <span class="text-blue-300 font-black text-base leading-none mt-0.5">•</span>
                                                                 <div>
-                                                                    <strong class="text-white font-bold">Core Subjects (BM, BI, Math, Sejarah)</strong> — Master SPM format requirements, Kertas 1, 2, 3 & 4 answering techniques, and Sejarah KBAT essay structures.
+                                                                    <strong class="text-white font-bold">Core Subjects (BM, BI, Mathematics)</strong> — Master SPM format requirements and Kertas 1 &amp; 2 answering techniques.
                                                                 </div>
                                                             </li>
                                                             <li class="flex items-start gap-2.5">
                                                                 <span class="text-blue-300 font-black text-base leading-none mt-0.5">•</span>
                                                                 <div>
-                                                                    <strong class="text-white font-bold">Additional Mathematics</strong> — Functions, quadratic equations, systems of equations, indices, logarithms, and coordinate geometry fundamentals.
-                                                                </div>
-                                                            </li>
-                                                            <li class="flex items-start gap-2.5">
-                                                                <span class="text-blue-300 font-black text-base leading-none mt-0.5">•</span>
-                                                                <div>
-                                                                    <strong class="text-white font-bold">Pure Sciences (Physics, Chemistry, Biology)</strong> — Thorough concept mastery, formula derivations, chemical equations, and cellular biology processes.
+                                                                    <strong class="text-white font-bold">Science</strong> — Thorough concept mastery, key definitions, experiments and data-based questions.
                                                                 </div>
                                                             </li>
                                                             <li class="flex items-start gap-2.5">
@@ -831,13 +825,7 @@
                                                             <li class="flex items-start gap-2.5">
                                                                 <span class="text-blue-300 font-black text-base leading-none mt-0.5">•</span>
                                                                 <div>
-                                                                    <strong class="text-white font-bold">Advanced Additional Mathematics</strong> — Calculus (differentiation & integration), trigonometry, vectors, permutations, and probability distributions.
-                                                                </div>
-                                                            </li>
-                                                            <li class="flex items-start gap-2.5">
-                                                                <span class="text-blue-300 font-black text-base leading-none mt-0.5">•</span>
-                                                                <div>
-                                                                    <strong class="text-white font-bold">Pure Science SPM Strategies</strong> — Paper 2 Section B/C high-mark essay formulas, experimental designs, and Paper 3 scientific practical test tips.
+                                                                    <strong class="text-white font-bold">Mathematics &amp; Science Exam Strategies</strong> — High-mark answering techniques, KBAT questions and timed practice papers.
                                                                 </div>
                                                             </li>
                                                             <li class="flex items-start gap-2.5">

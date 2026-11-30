@@ -3,12 +3,11 @@
 
     @php
         $subjectName = $subject->display_name ?? $subject->name;
-        $subjectLevel = $subject->form_year ?? ($subject->level ?? 'SPM & IGCSE');
+        $subjectLevel = $subject->form_year ?: ($subject->level ?: 'KSSR / KSSM');
         
         // Educators query
-        $educators = $subject->teachers->count() > 0 
-            ? $subject->teachers 
-            : \App\Models\Teacher::with('user')->take(3)->get();
+        $educators = $subject->teachers->filter(fn ($t) => $t->isListedPublicly())->values();
+        $perSubjectPrice = $subject->perSubjectPrice();
             
         $nameLower = strtolower($subjectName);
 
@@ -176,11 +175,11 @@
                     <div class="flex flex-wrap gap-4 text-xs font-semibold text-white/90 mb-8 pt-3 border-t border-white/15">
                         <span class="flex items-center gap-1.5">
                             <svg class="w-4 h-4 text-emerald-400" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>
-                            100% MOE-Aligned Syllabus
+                            KSSR / KSSM Syllabus
                         </span>
                         <span class="flex items-center gap-1.5">
                             <svg class="w-4 h-4 text-emerald-400" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>
-                            Live Classes + 24/7 Replays
+                            Live Classes + Recordings
                         </span>
                         <span class="flex items-center gap-1.5">
                             <svg class="w-4 h-4 text-emerald-400" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>
@@ -220,57 +219,39 @@
                         </div>
 
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
-                            @foreach ($educators->take(3) as $index => $t)
+                            @forelse ($educators->take(3) as $index => $t)
                             @php
-                                $defaultTeacherPhotos = [
-                                    asset('images/teacher-daniel.png'),
-                                    asset('images/teacher-aisyah.png'),
-                                    asset('images/teacher-chong.png'),
-                                ];
-                                $defaultTeacherNames = [
-                                    'Mr. Daniel Wong',
-                                    'Cikgu Aisyah',
-                                    'Mr. Chong Wei',
-                                ];
-                                $defaultQualifications = [
-                                    'MSc in Mathematics',
-                                    'BSc (Hons) Mathematics',
-                                    'MSc in Applied Mathematics',
-                                ];
-                                $photo = !empty($t->photo_url) ? asset($t->photo_url) : ($defaultTeacherPhotos[$index % count($defaultTeacherPhotos)]);
-                                $teacherName = $t->user->name ?? ($defaultTeacherNames[$index % count($defaultTeacherNames)]);
-                                $qualification = $t->qualification ?? ($defaultQualifications[$index % count($defaultQualifications)]);
+                                $photo = $t->photoUrl();
+                                $teacherName = $t->user->name;
+                                $qualification = $t->qualification ?: $t->specialization;
+                                $initials = collect(preg_split('/\s+/', trim($teacherName)))->filter()->take(2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->join('');
                             @endphp
                             <div class="bg-white rounded-3xl p-4 border border-gray-100 shadow-sm hover:shadow-card hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between group text-center">
                                 <div>
                                     {{-- Photo Header --}}
                                     <div class="w-full h-44 rounded-2xl overflow-hidden mb-4 bg-slate-50 relative">
-                                        <img src="{{ $photo }}" alt="{{ $teacherName }}" class="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-300">
+                                        @if ($photo)<img src="{{ $photo }}" alt="{{ $teacherName }}" class="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-300">@else<div class="w-full h-full bg-gradient-to-br from-primary-700 to-primary-950 flex items-center justify-center font-heading font-black text-white/90 text-4xl">{{ $initials }}</div>@endif
                                     </div>
                                     
                                     {{-- Name --}}
                                     <h3 class="font-heading font-extrabold text-charcoal text-base mb-1 group-hover:text-primary transition-colors">{{ $teacherName }}</h3>
                                     
                                     {{-- Qualification & Experience --}}
-                                    <p class="text-muted text-xs font-medium leading-tight mb-1">{{ $qualification }}</p>
-                                    <p class="text-muted text-xs font-medium mb-3">{{ $t->experience_years ?? (10 - $index * 2) }}+ Years Experience</p>
+                                    @if ($qualification)<p class="text-muted text-xs font-medium leading-tight mb-1">{{ $qualification }}</p>@endif
+                                    @if ($t->experience_years)<p class="text-muted text-xs font-medium mb-3">{{ (int) $t->experience_years }}+ Years Experience</p>@endif
                                     
-                                    {{-- Rating --}}
-                                    <div class="flex items-center justify-center gap-1 text-xs font-extrabold mb-4">
-                                        <span class="text-amber-400">★</span>
-                                        <span class="text-charcoal">{{ number_format($t->rating ?? (4.9 - $index * 0.1), 1) }}</span>
-                                        <span class="text-muted font-normal text-xs">({{ 128 - $index * 16 }})</span>
-                                    </div>
                                 </div>
 
                                 {{-- Link --}}
                                 <div>
-                                    <a href="{{ route('teacher.show', $t) }}" class="text-xs sm:text-sm font-extrabold text-primary hover:underline inline-flex items-center gap-1 group-hover:gap-2 transition-all">
+                                    <a href="{{ route('teacher.show', $t->id) }}" class="text-xs sm:text-sm font-extrabold text-primary hover:underline inline-flex items-center gap-1 group-hover:gap-2 transition-all">
                                         View Profile &rarr;
                                     </a>
                                 </div>
                             </div>
-                            @endforeach
+                            @empty
+                            <p class="sm:col-span-3 text-sm text-muted bg-surface rounded-2xl border border-gray-100 p-5">The teachers for {{ $subjectName }} will be listed here soon. <a href="{{ route('teachers') }}" class="font-semibold text-primary hover:underline">Meet our teachers</a>.</p>
+                            @endforelse
                         </div>
                     </div>
                 </div>
@@ -287,9 +268,9 @@
                                     ['icon' => 'M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z', 'title' => 'Subject Specialist Educators'],
                                     ['icon' => 'M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z', 'title' => 'Live & Interactive Classes'],
                                     ['icon' => 'M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253', 'title' => "Olympian {$subjectName} Notes"],
-                                    ['icon' => 'M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z M21 12a9 9 0 11-18 0 9 9 0 0118 0z', 'title' => '24/7 Recorded Replays'],
-                                    ['icon' => 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2', 'title' => 'Weekly Quiz & Practice'],
-                                    ['icon' => 'M13 7h8m0 0v8m0-8l-8 8-4-4-6 6', 'title' => 'AI Progress Tracking'],
+                                    ['icon' => 'M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z M21 12a9 9 0 11-18 0 9 9 0 0118 0z', 'title' => 'Class Recordings'],
+                                    ['icon' => 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2', 'title' => 'Quizzes & Practice'],
+                                    ['icon' => 'M13 7h8m0 0v8m0-8l-8 8-4-4-6 6', 'title' => 'Progress Tracking'],
                                 ];
                             @endphp
 
@@ -315,7 +296,7 @@
                 <div class="lg:col-span-7 bg-white rounded-3xl p-6 sm:p-8 border border-gray-100 shadow-sm flex flex-col justify-between">
                     <div>
                         <span class="text-xs font-extrabold text-primary uppercase tracking-wider">Methodology</span>
-                        <h2 class="font-heading font-extrabold text-charcoal text-xl sm:text-2xl mb-6 mt-0.5">Olympian Learning Framework™</h2>
+                        <h2 class="font-heading font-extrabold text-charcoal text-xl sm:text-2xl mb-6 mt-0.5">Olympian Learning Framework</h2>
                         
                         {{-- 7 Step Nodes --}}
                         <div class="grid grid-cols-4 sm:grid-cols-7 gap-2 mb-6 text-center">
@@ -389,7 +370,7 @@
                                     <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
                                     Live Classes
                                 </div>
-                                <span class="bg-blue-50 text-blue-700 text-xs font-bold px-3 py-1 rounded-full">Interactive</span>
+                                <span class="bg-blue-50 text-blue-700 text-xs font-bold px-3 py-1 rounded-full">Google Meet</span>
                             </div>
 
                             <div class="flex items-center justify-between pb-3 border-b border-gray-100">
@@ -397,23 +378,23 @@
                                     <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                                     Recorded Classes
                                 </div>
-                                <span class="bg-blue-50 text-blue-700 text-xs font-bold px-3 py-1 rounded-full">On-Demand</span>
+                                <span class="bg-blue-50 text-blue-700 text-xs font-bold px-3 py-1 rounded-full">After Every Class</span>
                             </div>
 
                             <div class="flex items-center justify-between pb-3 border-b border-gray-100">
                                 <div class="flex items-center gap-2.5 text-xs font-bold text-muted">
                                     <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                                    Duration
+                                    Schedule
                                 </div>
-                                <span class="text-xs font-bold text-charcoal">90 Minutes</span>
+                                <span class="text-xs font-bold text-charcoal">In your timetable</span>
                             </div>
 
                             <div class="flex items-center justify-between pb-3 border-b border-gray-100">
                                 <div class="flex items-center gap-2.5 text-xs font-bold text-muted">
                                     <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-                                    Frequency
+                                    Free Trial
                                 </div>
-                                <span class="text-xs font-bold text-charcoal">2 - 3 Classes / Week</span>
+                                <span class="text-xs font-bold text-charcoal">First 1-hour class</span>
                             </div>
 
                             <div class="flex items-center justify-between">
@@ -421,7 +402,7 @@
                                     <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
                                     Class Size
                                 </div>
-                                <span class="text-xs font-bold text-charcoal">Small & Focused</span>
+                                <span class="text-xs font-bold text-charcoal">Small Groups</span>
                             </div>
                         </div>
                     </div>
@@ -435,11 +416,11 @@
 
                         <div class="space-y-3.5">
                             @foreach ([
-                                ['icon' => 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2', 'title' => 'Weekly Quiz'],
-                                ['icon' => 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z', 'title' => 'Monthly Assessment'],
-                                ['icon' => 'M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 012.828 0L20.17 4.172a2 2 0 010 2.828l-8.486 8.486L7 16l1.514-4.514 8.486-8.486z', 'title' => 'Mock Examination'],
-                                ['icon' => 'M13 7h8m0 0v8m0-8l-8 8-4-4-6 6', 'title' => 'AI-Powered Progress Analytics'],
-                                ['icon' => 'M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z', 'title' => 'Personalised Mentor Feedback'],
+                                ['icon' => 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2', 'title' => 'Quizzes & Practice Drills'],
+                                ['icon' => 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z', 'title' => 'Tasks & Assignments'],
+                                ['icon' => 'M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 012.828 0L20.17 4.172a2 2 0 010 2.828l-8.486 8.486L7 16l1.514-4.514 8.486-8.486z', 'title' => 'Teacher Marking & Feedback'],
+                                ['icon' => 'M13 7h8m0 0v8m0-8l-8 8-4-4-6 6', 'title' => 'Progress Reports'],
+                                ['icon' => 'M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z', 'title' => 'Parent Portal'],
                             ] as $ass)
                             <div class="flex items-center gap-3 p-3 bg-surface rounded-2xl border border-gray-100">
                                 <div class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center flex-shrink-0">
@@ -452,37 +433,26 @@
                     </div>
                 </div>
 
-                {{-- Student Success --}}
+                {{-- Pricing for this subject (config/pricing.php) --}}
                 <div class="bg-white rounded-3xl p-6 sm:p-8 border border-gray-100 shadow-sm flex flex-col justify-between">
                     <div>
-                        <span class="text-xs font-extrabold text-primary uppercase tracking-wider">Results</span>
-                        <h2 class="font-heading font-extrabold text-charcoal text-xl sm:text-2xl mb-6 mt-0.5">Student Success</h2>
-
-                        <div class="bg-blue-50/60 rounded-2xl p-4 border border-blue-100 mb-6 text-center">
-                            <p class="text-charcoal italic text-xs leading-relaxed mb-3">
-                                "Olympian Scholars helped me understand concepts better and improved my confidence in solving difficult questions."
-                            </p>
-                            <p class="text-blue-900 font-extrabold text-xs">&mdash; Lim Wei Xuan, SPM Student</p>
-                        </div>
-
-                        <div class="grid grid-cols-3 gap-2 text-center">
-                            <div class="p-2.5 bg-surface rounded-2xl border border-gray-100">
-                                <div class="font-stats font-bold text-lg text-primary">95%</div>
-                                <div class="text-muted text-[10px] leading-tight font-medium">Students Improved Grades</div>
+                        <span class="text-xs font-extrabold text-primary uppercase tracking-wider">Fees</span>
+                        <h2 class="font-heading font-extrabold text-charcoal text-xl sm:text-2xl mb-6 mt-0.5">Pricing</h2>
+                        @if ($perSubjectPrice)
+                            <div class="bg-emerald-50 rounded-2xl p-4 border border-emerald-100 mb-4 flex items-center justify-between gap-3">
+                                <div>
+                                    <p class="text-sm font-bold text-charcoal">{{ $subject->name }} only</p>
+                                    <p class="text-xs text-muted">per subject, per month</p>
+                                </div>
+                                <span class="font-stats font-bold text-2xl text-emerald-700">{{ config('pricing.currency') }}{{ $perSubjectPrice }}</span>
                             </div>
-                            <div class="p-2.5 bg-surface rounded-2xl border border-gray-100">
-                                <div class="font-stats font-bold text-lg text-accent">A / A+</div>
-                                <div class="text-muted text-[10px] leading-tight font-medium">SPM Top Achievers</div>
-                            </div>
-                            <div class="p-2.5 bg-surface rounded-2xl border border-gray-100">
-                                <div class="font-stats font-bold text-lg text-primary">1000+</div>
-                                <div class="text-muted text-[10px] leading-tight font-medium">Students Empowered</div>
-                            </div>
-                        </div>
+                        @endif
+                        <p class="text-muted text-xs leading-relaxed mb-4">Or take every core subject for your level with a monthly package, from {{ config('pricing.currency') }}{{ collect(config('pricing.packages'))->min('standard') }} a month. Early bird families get {{ config('pricing.currency') }}{{ config('pricing.early_bird_discount') }} off the first month.</p>
+                        <div class="rounded-2xl bg-amber-50 border border-amber-100 px-4 py-3 text-xs text-amber-900"><strong>Free trial:</strong> your first 1-hour class is free.</div>
                     </div>
+                    <a href="{{ route('pricing') }}" class="btn-secondary w-full justify-center mt-6">See All Prices</a>
                 </div>
             </div>
-
             {{-- ══════════════════════════════════════════════
                  SECTION 6: FREQUENTLY ASKED QUESTIONS (PREMIUM DROPDOWNS)
             ══════════════════════════════════════════════ --}}
@@ -502,11 +472,11 @@
                 @php
                     $faqs = [
                         ['q' => 'Is this programme suitable for beginners?', 'a' => 'Yes! Our structured approach starts from fundamental concepts before progressing step-by-step to advanced examination topics.'],
-                        ['q' => 'What is the class schedule?', 'a' => 'Classes are held 2-3 times per week in the evenings and weekends. Recorded replays are available on-demand 24/7 on your student portal.'],
-                        ['q' => 'What materials will I receive?', 'a' => 'You receive complete digital access to Olympian Notes, Formula Books, Question Banks, and Exam Worksheets.'],
-                        ['q' => 'Are the classes recorded?', 'a' => 'Yes, all live interactive sessions are recorded HD and uploaded to your dashboard within 24 hours.'],
-                        ['q' => 'How long can I access the recordings?', 'a' => 'You have unlimited 24/7 access to all class recordings throughout your active subscription period.'],
-                        ['q' => 'How can I book a free trial?', 'a' => 'Simply click the "Book Free Trial" button, select your preferred subject slot, and join your first live class completely free!'],
+                        ['q' => 'What is the class schedule?', 'a' => 'Each class has its own times in the timetable. After you register, you see your class schedule in the student portal, and the Join button opens 15 minutes before each class.'],
+                        ['q' => 'What materials will I receive?', 'a' => 'Your teacher shares learning materials, tasks and quizzes in the student portal for your class.'],
+                        ['q' => 'Are the classes recorded?', 'a' => 'Yes. Classes are recorded, and the recording is added to the student portal after the class.'],
+                        ['q' => 'How long can I access the recordings?', 'a' => 'You can watch your class recordings any time while your subscription is active.'],
+                        ['q' => 'How can I book a free trial?', 'a' => 'Register as a student or parent. Your first 1-hour class is free, and we will arrange it with you.'],
                     ];
                 @endphp
 

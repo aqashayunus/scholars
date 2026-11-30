@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class Subject extends Model
 {
@@ -81,7 +82,8 @@ class Subject extends Model
         return (float) ($this->monthly_fee ?? 0);
     }
 
-    public function teachers()
+    /** @return BelongsToMany<Teacher, $this> */
+    public function teachers(): BelongsToMany
     {
         return $this->belongsToMany(Teacher::class, 'teacher_subject');
     }
@@ -259,5 +261,50 @@ class Subject extends Model
     public function getRouteKeyName()
     {
         return 'slug';
+    }
+
+    // ── Public website ───────────────────────────────────────────────────────
+
+    /** Per-subject monthly price for this subject's level (config/pricing.php), or null. */
+    public function perSubjectPrice(): ?int
+    {
+        $year = (string) $this->form_year;
+        $index = match (true) {
+            str_starts_with($year, 'Year') => 0,
+            in_array($year, ['Form 1', 'Form 2', 'Form 3'], true) => 1,
+            in_array($year, ['Form 4', 'Form 5'], true) => 2,
+            default => null,
+        };
+
+        return $index === null ? null : (config('pricing.per_subject')[$index]['price'] ?? null);
+    }
+
+    /**
+     * What the public subject pop-up shows: real data only. Loads teachers.user
+     * when it is not loaded yet.
+     *
+     * @return array<string, mixed>
+     */
+    public function publicPreview(): array
+    {
+        $this->loadMissing('teachers.user');
+
+        $teachers = [];
+        foreach ($this->teachers as $t) {
+            if ($t->isListedPublicly()) {
+                $teachers[] = ['name' => (string) $t->user?->name, 'url' => route('teacher.show', $t->id)];
+            }
+        }
+
+        return [
+            'name' => (string) $this->name,
+            'title' => $this->display_name,
+            'level' => (string) $this->form_year,
+            'track' => str_starts_with((string) $this->form_year, 'Year') ? 'Primary' : 'Secondary',
+            'description' => (string) ($this->description ?? ''),
+            'price' => $this->perSubjectPrice(),
+            'teachers' => $teachers,
+            'url' => $this->slug ? route('subject.show', $this) : route('subjects'),
+        ];
     }
 }

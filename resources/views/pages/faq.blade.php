@@ -15,14 +15,14 @@
         <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8" x-data="{ open: null }">
             @php
                 $faqs = [
-                    ['q'=>'How do online classes work?','a'=>'All classes are conducted via HD video conferencing. Students join a live session with their teacher and classmates, can ask questions in real time, and access recordings afterward.'],
-                    ['q'=>'What subjects are available?','a'=>'We currently offer Mathematics, Additional Mathematics, Science, Physics, Chemistry, Biology, Bahasa Melayu, and English, all aligned with the SPM and IGCSE syllabus.'],
+                    ['q'=>'How do online classes work?','a'=>'Classes are live and online on Google Meet, in small groups. Students log in to the student portal and press Join when the class opens (15 minutes before it starts), ask questions in real time, and can watch the recording afterwards.'],
+                    ['q'=>'What subjects are available?','a'=>'Primary (Year 4–6): Bahasa Melayu, English, Mathematics and Science. Lower and Upper Secondary (Form 1–5): Bahasa Melayu, English, Mathematics, Science and History. Lessons follow the Malaysian KSSR and KSSM syllabus.'],
                     ['q'=>'How much does it cost?','a'=>(function () { $c = config('pricing'); $pk = collect($c['packages'])->map(fn ($x) => $x['name'].' '.$c['currency'].$x['standard'])->join(', '); $ps = collect($c['per_subject'])->map(fn ($x) => $c['currency'].$x['price'])->join(' / '); return 'Monthly packages with all core subjects: '.$pk.' per month. Or pay per subject: '.$ps.' per subject per month (Primary / Lower Secondary / Upper Secondary). Early bird families get '.$c['currency'].$c['early_bird_discount'].' off the first month and free registration. See the Pricing page for details.'; })()],
-                    ['q'=>'Is there a free trial?','a'=>'Yes! Every new student gets one free trial class with no commitment required. Simply fill in the Free Trial form and we\'ll schedule your session within 24 hours.'],
-                    ['q'=>'Can parents monitor their child\'s progress?','a'=>'Absolutely. Every student account is linked to a Parent Portal where you can view attendance, homework status, assignment scores, teacher feedback, and payment history anytime.'],
-                    ['q'=>'What if my child misses a class?','a'=>'All live classes are recorded and made available in the student portal within 24 hours, so no one ever falls behind.'],
-                    ['q'=>'Are your teachers qualified?','a'=>'All our teachers hold relevant university degrees and have 8-14 years of SPM/IGCSE teaching experience. They are carefully vetted and continuously trained.'],
-                    ['q'=>'How do I contact support?','a'=>'You can reach us via email at hello@olympianscholars.my or WhatsApp at +60 12-345 6789. We respond within 4 business hours.'],
+                    ['q'=>'Is there a free trial?','a'=>'Yes. Your first 1-hour class is free, with no commitment. Register as a student or parent and we will arrange the trial class with you.'],
+                    ['q'=>'Can parents monitor their child\'s progress?','a'=>'Yes. Parents get their own portal, linked to their child, showing the timetable, attendance, tasks and marks, progress and invoices.'],
+                    ['q'=>'What if my child misses a class?','a'=>'Classes are recorded, and the recording is added to the student portal after the class, so your child can catch up.'],
+                    ['q'=>'Who are the teachers?','a'=>'Every teacher applies with their qualifications, IC and documents, and is reviewed and approved by our team before teaching. You can see our teachers and the subjects they teach on the Our Teachers page.'],
+                    ['q'=>'How do I contact you?','a'=>'Email us at '.config('company.email').' or call '.config('company.phone').'.'],
                 ];
             @endphp
             <div class="space-y-3">
@@ -40,7 +40,8 @@
             </div>
             <div class="text-center mt-10">
                 <p class="text-muted mb-4">Still have questions?</p>
-                <a href="{{ route('register') }}" class="btn-primary">Contact Us</a>
+                <a href="mailto:{{ config('company.email') }}" class="btn-primary">Email Us</a>
+                <a href="tel:{{ config('company.phone_tel') }}" class="btn-secondary ml-2">Call {{ config('company.phone') }}</a>
             </div>
         </div>
     </section>

@@ -34,8 +34,8 @@ class SettingsController extends Controller
         $platformSettings = [
             'platform_name' => Setting::get('platform_name', 'OlympiaScholar'),
             'platform_tagline' => Setting::get('platform_tagline', 'Excel Beyond Limits'),
-            'support_email' => Setting::get('support_email', 'support@olympiascholar.com'),
-            'support_phone' => Setting::get('support_phone', '+60 12-345 6789'),
+            'support_email' => Setting::get('support_email', config('company.email')),
+            'support_phone' => Setting::get('support_phone', config('company.phone')),
             'teacher_cut_pct' => Setting::get('teacher_cut_pct', 65),
             'currency_code' => Setting::get('currency_code', 'MYR'),
             'currency_symbol' => Setting::get('currency_symbol', 'RM'),

@@ -285,7 +285,7 @@
                                                 <span>{{ $subject->topics->count() }} Ch.</span>
                                             </span>
 
-                                            <button type="button" @click="openSubjectModal('{{ $subject->display_name ?? $subject->name }}')" class="px-3 py-1 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white text-xs font-semibold rounded-lg shadow-xs hover:shadow transition-all flex items-center gap-1 cursor-pointer">
+                                            <button type="button" @click="openSubjectModal(@js($subject->publicPreview()))" class="px-3 py-1 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white text-xs font-semibold rounded-lg shadow-xs hover:shadow transition-all flex items-center gap-1 cursor-pointer">
                                                 <span>Preview</span>
                                                 <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
                                             </button>
@@ -315,6 +315,5 @@
     </section>
 
     {{-- Subject Preview Modal Component --}}
-    <x-subject-modal />
 
 </x-app-layout>

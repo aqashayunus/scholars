@@ -28,8 +28,8 @@ class FreeTrialConfirmation extends Mailable
     {
         $this->data = $data;
         $this->platformName = Setting::get('platform_name', 'OlympiaScholar');
-        $this->supportEmail = Setting::get('support_email', 'support@olympiascholar.com');
-        $this->supportPhone = Setting::get('support_phone', '+60 12-345 6789');
+        $this->supportEmail = Setting::get('support_email', config('company.email'));
+        $this->supportPhone = Setting::get('support_phone', config('company.phone'));
     }
 
     /**

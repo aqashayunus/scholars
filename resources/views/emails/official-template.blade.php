@@ -122,7 +122,7 @@
                             style="padding: 18px 42px 32px 42px; border-top: 1px solid #e2e8f0;
                                    text-align: center; background-color: #ffffff;">
                             @php
-                                $supportEmail = \App\Models\Setting::get('official_support_email', 'info@olympianscholars.com');
+                                $supportEmail = \App\Models\Setting::get('official_support_email', config('company.email'));
                                 $websiteUrl   = \App\Models\Setting::get('official_website_url', 'https://olympianscholars.com');
                                 $footerNotice = \App\Models\Setting::get('official_email_footer', 'Olympian Scholars • Tuition & Learning Centre • Kuala Lumpur, Malaysia');
                             @endphp

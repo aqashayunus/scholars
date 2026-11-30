@@ -180,7 +180,7 @@
                     };
                 @endphp
                 <div class="flex-none w-[170px] sm:w-[190px]">
-                    <a href="{{ route('subject.show', $subject) }}" @click.prevent="openSubjectModal('{{ $subject->display_name ?? $subject->name }}')" class="group relative overflow-hidden rounded-2xl p-3 text-center flex flex-col items-center justify-between h-[130px] sm:h-[140px] shadow-md hover:shadow-2xl border border-white/20 hover:-translate-y-1 transition-all duration-300 block cursor-pointer">
+                    <a href="{{ route('subject.show', $subject) }}" @click.prevent="openSubjectModal(@js($subject->publicPreview()))" class="group relative overflow-hidden rounded-2xl p-3 text-center flex flex-col items-center justify-between h-[130px] sm:h-[140px] shadow-md hover:shadow-2xl border border-white/20 hover:-translate-y-1 transition-all duration-300 block cursor-pointer">
                         {{-- Background Picture --}}
                         <img src="{{ $bgImg }}" alt="{{ $subject->display_name ?? $subject->name }}" class="absolute inset-0 w-full h-full object-cover group-hover:scale-110 transition-transform duration-500">
                         {{-- Original Gradient Overlay (Dark bottom for text clarity, transparent top for photo) --}}
@@ -217,7 +217,7 @@
             <div class="text-center mb-14">
                 <p class="section-label mb-2">Why Choose Us</p>
                 <h2 class="section-title">Why Olympian Scholars?</h2>
-                <p class="font-heading font-bold text-accent text-lg sm:text-xl mt-2">60 Strengths, Summarised into 6 Core Pillars</p>
+                <p class="font-heading font-bold text-accent text-lg sm:text-xl mt-2">Six Things We Focus On</p>
                 <p class="section-subtitle mt-1">Learn Today. Excel Tomorrow.</p>
             </div>
 
@@ -265,7 +265,7 @@
                             'title' => 'Digital<br>Innovation',
                             'points' => [
                                 '- Smart online learning ecosystem',
-                                '- AI-supported learning tools',
+                                '- Online tasks, quizzes and practice drills',
                                 '- Flexible access anytime, anywhere',
                             ],
                         ],
@@ -309,10 +309,10 @@
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-8 text-center">
                 @php
                     $stats = [
-                        ['value' => '10,000+', 'label' => 'Students Enrolled'],
-                        ['value' => '95%',     'label' => 'Improvement Rate'],
-                        ['value' => '8',       'label' => 'Core Subjects'],
-                        ['value' => 'Since 2015', 'label' => 'Proven Track Record'],
+                        ['value' => 'Year 4 – Form 5', 'label' => 'Primary & Secondary'],
+                        ['value' => '5',               'label' => 'Core Subjects'],
+                        ['value' => 'Live',            'label' => 'Online Classes + Recordings'],
+                        ['value' => 'Free',            'label' => '1-Hour Trial Class'],
                     ];
                 @endphp
                 @foreach ($stats as $stat)
@@ -328,16 +328,17 @@
     {{-- ══════════════════════════════════════════════
          SECTION 6: TESTIMONIALS
     ══════════════════════════════════════════════ --}}
+    @if ($testimonials->isNotEmpty())
     <section class="py-20 bg-surface">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="text-center mb-14">
                 <p class="section-label mb-2">Success Stories</p>
                 <h2 class="section-title">What Our Students Say</h2>
-                <p class="section-subtitle mt-4">Real results from real students and parents across Malaysia.</p>
+                <p class="section-subtitle mt-4">What our students and parents tell us.</p>
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                @forelse ($testimonials as $t)
+                @foreach ($testimonials as $t)
                 <div class="card relative overflow-hidden">
                     {{-- Quote mark --}}
                     <div class="absolute top-4 right-5 text-8xl text-primary-50 font-serif leading-none select-none">"</div>
@@ -359,53 +360,7 @@
                         </div>
                     </div>
                 </div>
-                @empty
-                {{-- Fallback Card 1 --}}
-                <div class="card relative overflow-hidden">
-                    <div class="absolute top-4 right-5 text-8xl text-primary-50 font-serif leading-none select-none">"</div>
-                    <div class="flex items-center gap-1 mb-4 text-amber-400">
-                        ★★★★★
-                    </div>
-                    <p class="text-charcoal text-sm leading-relaxed mb-4 relative z-10 italic">"I went from a C to an A+ in Mathematics after just 3 months with Olympian Scholars. The teachers are patient, thorough, and truly care about your progress."</p>
-                    <div class="flex items-center gap-3 mt-4 pt-4 border-t border-gray-100">
-                        <div class="w-10 h-10 bg-gradient-brand rounded-full flex items-center justify-center text-white font-bold text-sm">M</div>
-                        <div>
-                            <p class="font-heading font-bold text-charcoal text-sm">Muhammad Hariz</p>
-                            <p class="text-muted text-xs">SPM Student</p>
-                        </div>
-                    </div>
-                </div>
-                {{-- Fallback Card 2 --}}
-                <div class="card relative overflow-hidden">
-                    <div class="absolute top-4 right-5 text-8xl text-primary-50 font-serif leading-none select-none">"</div>
-                    <div class="flex items-center gap-1 mb-4 text-amber-400">
-                        ★★★★★
-                    </div>
-                    <p class="text-charcoal text-sm leading-relaxed mb-4 relative z-10 italic">"As a parent, I can see the real improvement in my daughter's confidence and grades. The portal makes it easy for me to track her progress weekly."</p>
-                    <div class="flex items-center gap-3 mt-4 pt-4 border-t border-gray-100">
-                        <div class="w-10 h-10 bg-gradient-brand rounded-full flex items-center justify-center text-white font-bold text-sm">P</div>
-                        <div>
-                            <p class="font-heading font-bold text-charcoal text-sm">Puan Rosmah</p>
-                            <p class="text-muted text-xs">Parent</p>
-                        </div>
-                    </div>
-                </div>
-                {{-- Fallback Card 3 --}}
-                <div class="card relative overflow-hidden">
-                    <div class="absolute top-4 right-5 text-8xl text-primary-50 font-serif leading-none select-none">"</div>
-                    <div class="flex items-center gap-1 mb-4 text-amber-400">
-                        ★★★★★
-                    </div>
-                    <p class="text-charcoal text-sm leading-relaxed mb-4 relative z-10 italic">"The interactive lessons and live Q&A sessions made learning Chemistry so much less intimidating. I'm now consistently scoring above 90% in my practice papers."</p>
-                    <div class="flex items-center gap-3 mt-4 pt-4 border-t border-gray-100">
-                        <div class="w-10 h-10 bg-gradient-brand rounded-full flex items-center justify-center text-white font-bold text-sm">P</div>
-                        <div>
-                            <p class="font-heading font-bold text-charcoal text-sm">Priya Nair</p>
-                            <p class="text-muted text-xs">IGCSE Student</p>
-                        </div>
-                    </div>
-                </div>
-                @endforelse
+                @endforeach
             </div>
 
             <div class="text-center mt-10">
@@ -413,6 +368,7 @@
             </div>
         </div>
     </section>
+    @endif
 
 
 

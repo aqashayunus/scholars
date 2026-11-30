@@ -492,8 +492,8 @@ class DashboardMetricsService
         $emailSettings = [
             'sender_display_name' => Setting::get('sender_display_name', config('mail.from.name', 'Olympia Scholars')),
             'sender_email_address' => Setting::get('sender_email_address', config('mail.from.address', 'noreply@olympiascholars.edu.my')),
-            'reply_to_email' => Setting::get('reply_to_email', config('mail.from.address', 'support@olympiascholars.edu.my')),
-            'official_support_email' => Setting::get('official_support_email', 'support@olympiascholars.edu.my'),
+            'reply_to_email' => Setting::get('reply_to_email', config('mail.from.address', config('company.email'))),
+            'official_support_email' => Setting::get('official_support_email', config('company.email')),
             'official_website_url' => Setting::get('official_website_url', config('app.url', 'https://olympiascholars.edu.my')),
             'official_email_footer' => Setting::get('official_email_footer', 'Olympia Scholars • Dedicated to Educational Excellence • Kuala Lumpur, Malaysia'),
             'email_banner_url' => Setting::get('email_banner_url', asset('images/email-banner.png')),
