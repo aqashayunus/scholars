@@ -372,6 +372,8 @@
                     <button @click="showEditModal = false" class="text-gray-400 hover:text-gray-600 font-bold text-xl cursor-pointer">✕</button>
                 </div>
 
+                {{-- Rendered only once an item is picked: x-model="editingMaterial.*" threw on page load while editingMaterial was null --}}
+                <template x-if="editingMaterial">
                 <form :action="'/teacher/learning-materials/' + editingMaterial?.id" method="POST" enctype="multipart/form-data" class="space-y-6">
                     @csrf
                     @method('PUT')
@@ -449,6 +451,7 @@
                     </div>
 
                 </form>
+                </template>
 
             </div>
         </div>

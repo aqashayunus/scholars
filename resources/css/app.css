@@ -261,3 +261,11 @@ select.form-input:not([multiple]):not(.appearance-none) {
     padding-right: 2.75rem !important;
     background-position: right 0.85rem center !important;
 }
+/* ── Full-screen overlays (modal backdrops) ── */
+/* A `fixed inset-0` backdrop must always start at the very top of the screen.
+   Inside a `space-y-*` / `space-x-*` parent, Tailwind gives every later child a
+   margin (e.g. 24px for space-y-6), which pushed modal backdrops down and left
+   an undimmed strip across the top of the page (2026-11-30). */
+.fixed.inset-0 {
+    margin: 0 !important;
+}

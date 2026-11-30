@@ -1074,6 +1074,8 @@
                     <button type="button" @click="showEditModal = false" class="text-gray-400 hover:text-gray-600 font-bold text-xl cursor-pointer">✕</button>
                 </div>
 
+                {{-- Rendered only once a task is picked: x-model="editingTask.*" threw on page load while editingTask was null --}}
+                <template x-if="editingTask">
                 <form :action="'/teacher/tasks-and-assessments/' + editingTask?.id" method="POST" enctype="multipart/form-data" class="space-y-4">
                     @csrf
                     @method('PUT')
@@ -1146,6 +1148,7 @@
                         <button type="submit" class="py-2.5 px-6 bg-blue-600 hover:bg-blue-700 text-white rounded-xl transition-colors shadow-sm cursor-pointer hover:shadow-md">Update Item</button>
                     </div>
                 </form>
+                </template>
             </div>
         </div>
 

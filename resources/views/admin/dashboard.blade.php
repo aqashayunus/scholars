@@ -7707,7 +7707,7 @@
     </div>
 
     {{-- ── 12. INTERACTIVE PDF MANUAL CROP MODAL ── --}}
-    <div id="interactivePdfCropModal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-xs z-60 hidden flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div id="interactivePdfCropModal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-xs z-[60] hidden flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
         <div class="bg-white rounded-2xl max-w-4xl w-full p-4 sm:p-5 shadow-2xl border border-gray-100 flex flex-col max-h-[94vh]">
             <div class="flex items-center justify-between pb-3 border-b border-gray-100 shrink-0">
                 <div>
@@ -7747,7 +7747,7 @@
     </div>
 
     {{-- ── 13. ADMIN IMAGE FULL ZOOM MODAL ── --}}
-    <div id="adminImageZoomModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-xs z-70 hidden flex items-center justify-center p-4">
+    <div id="adminImageZoomModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-xs z-[70] hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-4xl w-full p-4 shadow-2xl flex flex-col max-h-[92vh]">
             <div class="flex items-center justify-between pb-2 border-b border-gray-100 shrink-0">
                 <h3 class="font-bold text-xs text-gray-800">Question Visual Preview</h3>

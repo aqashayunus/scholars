@@ -1356,7 +1356,8 @@
                     <h3 class="text-base font-bold text-gray-900">Email Dispatch Audit Record</h3>
                     <button type="button" @click="showLogDetailsModal = false" class="text-gray-400 hover:text-gray-600 text-lg font-bold">&times;</button>
                 </div>
-                <div class="p-6 space-y-3 text-xs" x-show="selectedLog">
+                <template x-if="selectedLog">
+                <div class="p-6 space-y-3 text-xs">
                     <div class="bg-gray-50 p-4 rounded-xl border border-gray-200 space-y-2">
                         <div class="flex justify-between">
                             <span class="text-gray-400">Log ID:</span>
@@ -1395,6 +1396,7 @@
                         <div class="font-mono text-[11px]" x-text="selectedLog.error_message"></div>
                     </div>
                 </div>
+                </template>
                 <div class="px-6 py-3 border-t border-gray-100 bg-gray-50 flex justify-end">
                     <button type="button" @click="showLogDetailsModal = false" class="px-4 py-1.5 bg-gray-200 hover:bg-gray-300 text-gray-700 font-medium rounded-lg text-xs">Close</button>
                 </div>

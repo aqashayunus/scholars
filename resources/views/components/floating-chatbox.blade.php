@@ -26,10 +26,13 @@
 {{-- OLYMPIA SCHOLARS FLOATING CHATBOX WIDGET                                    --}}
 {{-- Fully responsive, role-aware, zero-emoji, blue-tick verified architecture   --}}
 {{-- ═══════════════════════════════════════════════════════════════════════════ --}}
+{{-- z-[45]: above page content and sidebars, below every modal backdrop (z-50+), so an
+     open modal dims the chat bubble too. Hidden while the mobile menu is open. --}}
 <div id="chat-widget"
      x-data="OlympiaChatWidget()"
      x-init="init()"
-     class="fixed bottom-6 right-6 z-[9999] font-sans select-none print:hidden">
+     x-show="!(typeof mobileMenuOpen !== 'undefined' && mobileMenuOpen)"
+     class="fixed bottom-6 right-6 z-[45] font-sans select-none print:hidden">
 
     {{-- ── CHAT POPUP WINDOW ─────────────────────────────────────────────── --}}
     <div x-show="open" x-cloak
