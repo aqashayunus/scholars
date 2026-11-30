@@ -100,7 +100,7 @@
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-gray-100 pb-4">
                         
                         {{-- Task Filter Tabs --}}
-                        <div class="flex flex-wrap gap-4 text-xs font-extrabold">
+                        <div class="tab-scroll flex flex-wrap gap-4 text-xs font-extrabold">
                             <button @click="tab = 'all'" 
                                     :class="tab === 'all' ? 'text-blue-600 border-b-2 border-blue-600 pb-3 -mb-4' : 'text-gray-500 hover:text-gray-900 pb-3'"
                                     class="transition-colors cursor-pointer">
@@ -227,7 +227,7 @@
                     </div>
 
                     <div class="pt-2 text-center border-t border-gray-50">
-                        <button @click="tab = 'all'; selectedSubject = 'all'" class="text-xs font-extrabold text-blue-600 hover:text-blue-800 cursor-pointer">
+                        <button @click="tab = 'all'; selectedSubject = 'all'" class="tap-pad text-xs font-extrabold text-blue-600 hover:text-blue-800 cursor-pointer">
                             View All Tasks
                         </button>
                     </div>
@@ -248,7 +248,7 @@
                             </div>
                             <h4 class="font-heading font-extrabold text-sm text-gray-900">Upcoming Deadlines</h4>
                         </div>
-                        <a href="{{ route('student.classes') }}" class="text-[11px] font-extrabold text-blue-600 hover:underline">View Calendar</a>
+                        <a href="{{ route('student.classes') }}" class="tap-pad text-[11px] font-extrabold text-blue-600 hover:underline">View Calendar</a>
                     </div>
 
                     <div class="space-y-3 max-h-64 overflow-y-auto no-scrollbar">
@@ -268,7 +268,7 @@
                     </div>
 
                     <div class="pt-2 border-t border-gray-50">
-                        <a href="{{ route('student.classes') }}" class="text-xs font-extrabold text-blue-600 hover:text-blue-800 inline-flex items-center gap-1">
+                        <a href="{{ route('student.classes') }}" class="tap-pad text-xs font-extrabold text-blue-600 hover:text-blue-800 inline-flex items-center gap-1">
                             View Calendar <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
                         </a>
                     </div>

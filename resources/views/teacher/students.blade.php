@@ -151,7 +151,7 @@
             </div>
 
             {{-- 5 Sub-Tabs Filter Bar --}}
-            <div class="flex flex-wrap gap-4 text-xs font-extrabold border-t border-gray-100 pt-4">
+            <div class="tab-scroll flex flex-wrap gap-4 text-xs font-extrabold border-t border-gray-100 pt-4">
                 <button @click="tab = 'all'" :class="tab === 'all' ? 'text-blue-600 border-b-2 border-blue-600 pb-2 -mb-4' : 'text-gray-500 hover:text-gray-900 pb-2'" class="transition-colors cursor-pointer">
                     <span x-text="'All Students (' + students.length + ')'"></span>
                 </button>

@@ -78,7 +78,7 @@
             <div class="mt-4 pt-3 border-t border-gray-100 flex items-center justify-between text-xs">
                 <span class="text-slate-500 font-medium">{{ $rec->views_count }} views</span>
                 @if($rec->video_url)
-                    <a href="{{ route('student.recordings.show', $rec->id) }}" class="text-primary font-bold hover:underline flex items-center gap-1">
+                    <a href="{{ route('student.recordings.show', $rec->id) }}" class="tap-pad text-primary font-bold hover:underline flex items-center gap-1">
                         <span>Watch Recording</span>
                         <span>&rarr;</span>
                     </a>

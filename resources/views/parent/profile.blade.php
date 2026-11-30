@@ -26,7 +26,7 @@
             @endif
         @endforeach
 
-        <div class="flex flex-wrap gap-2 border-b border-gray-200 pb-3">
+        <div class="tab-scroll flex flex-wrap gap-2 border-b border-gray-200 pb-3">
             <button type="button" @click="tab = 'profile'" :class="tab === 'profile' ? @js($on) : @js($off)" class="{{ $tabBtn }}">Parent Details</button>
             <button type="button" @click="tab = 'security'" :class="tab === 'security' ? @js($on) : @js($off)" class="{{ $tabBtn }}">Password</button>
             <button type="button" @click="tab = 'subscription'" :class="tab === 'subscription' ? @js($on) : @js($off)" class="{{ $tabBtn }}">Subscription</button>

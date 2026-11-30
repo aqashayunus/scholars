@@ -155,7 +155,7 @@
         </div>
 
         {{-- ── 2. TABBED NAVIGATION MENU ── --}}
-        <div class="flex flex-wrap items-center gap-2 border-b border-gray-200/80 pb-2">
+        <div class="tab-scroll flex flex-wrap items-center gap-2 border-b border-gray-200/80 pb-2">
             <button type="button" @click="tab = 'documents'"
                     :class="tab === 'documents' ? 'bg-primary-950 text-white font-bold shadow-sm' : 'bg-white text-gray-700 hover:bg-gray-50 border border-gray-200 font-medium'"
                     class="px-4 py-2.5 rounded-2xl text-xs sm:text-sm flex items-center gap-2 transition-all cursor-pointer">

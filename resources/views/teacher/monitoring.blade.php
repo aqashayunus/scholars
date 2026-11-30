@@ -147,7 +147,7 @@
         </div>
 
         {{-- ── 2. SUB-TAB NAVIGATION BAR ── --}}
-        <div class="bg-white rounded-2xl p-1.5 border border-gray-100 shadow-sm flex flex-wrap gap-1">
+        <div class="tab-scroll bg-white rounded-2xl p-1.5 border border-gray-100 shadow-sm flex flex-wrap gap-1">
             <button @click="tab = 'overview'" 
                     :class="tab === 'overview' ? 'bg-blue-600 text-white shadow-sm font-extrabold' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50 font-bold'"
                     class="px-6 py-2.5 rounded-xl text-xs transition-all cursor-pointer">
@@ -388,7 +388,7 @@
                         <div class="space-y-2 pt-2 border-t border-gray-100" x-show="currentStudent">
                             <div class="flex items-center justify-between">
                                 <h4 class="font-heading font-black text-xs text-gray-400 uppercase tracking-wider">Teacher Note (Internal)</h4>
-                                <button @click="openNoteModal()" class="text-[11px] font-extrabold text-blue-600 hover:underline cursor-pointer">
+                                <button @click="openNoteModal()" class="tap-pad text-[11px] font-extrabold text-blue-600 hover:underline cursor-pointer">
                                     Edit Note
                                 </button>
                             </div>

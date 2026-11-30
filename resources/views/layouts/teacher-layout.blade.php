@@ -166,8 +166,8 @@
     <div :class="sidebarOpen ? 'lg:ml-64' : 'lg:ml-20'" class="flex-1 flex flex-col min-w-0 transition-all duration-300 min-h-screen ml-0">
         {{-- Top bar --}}
         <header class="sticky top-0 z-20 bg-surface sm:bg-transparent sm:pt-4 pb-2">
-            <div class="flex items-center justify-between px-4 sm:px-6 py-3">
-                <div class="flex items-center gap-3">
+            <div class="flex items-center justify-between gap-3 px-4 sm:px-6 py-3">
+                <div class="flex items-center gap-3 min-w-0">
                     {{-- Mobile menu toggle --}}
                     <button @click="mobileMenuOpen = !mobileMenuOpen"
                             class="lg:hidden p-2 -ml-1 text-charcoal hover:text-primary rounded-xl hover:bg-surface transition-colors focus:outline-none"
@@ -176,8 +176,8 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
                         </svg>
                     </button>
-                    <div class="flex flex-col sm:flex-row sm:items-center sm:gap-3">
-                        <h1 class="text-base sm:text-2xl font-heading font-black text-gray-900">{{ $title ?? 'Teacher Dashboard' }}</h1>
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:gap-3 min-w-0">
+                        <h1 class="text-base sm:text-2xl font-heading font-black text-gray-900 truncate">{{ \Illuminate\Support\Str::of($title ?? 'Teacher Dashboard')->replace(' - Teacher Portal', '')->trim() }}</h1>
                         <span class="hidden sm:inline-block text-gray-300 font-light">|</span>
                         <span class="hidden sm:flex text-xs font-extrabold text-gray-500 items-center gap-1.5 bg-white sm:bg-gray-50 px-3 py-1.5 rounded-xl border border-gray-100">
                             <svg class="w-3.5 h-3.5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>

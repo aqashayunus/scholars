@@ -32,7 +32,7 @@
                 <h4 class="font-heading font-bold text-white text-base mb-4">Quick Links</h4>
                 <ul class="space-y-2.5">
                     @foreach ([['About Us', 'about'], ['Programmes', 'programmes'], ['Our Teachers', 'teachers'], ['Pricing', 'pricing'], ['Register', 'register']] as [$label, $route])
-                    <li><a href="{{ route($route) }}" class="text-gray-400 text-sm hover:text-accent transition-colors">{{ $label }}</a></li>
+                    <li><a href="{{ route($route) }}" class="tap-pad text-gray-400 text-sm hover:text-accent transition-colors">{{ $label }}</a></li>
                     @endforeach
                 </ul>
             </div>
@@ -42,7 +42,7 @@
                 <h4 class="font-heading font-bold text-white text-base mb-4">Support</h4>
                 <ul class="space-y-2.5">
                     @foreach ([['FAQ', 'faq'], ['Success Stories', 'success-stories'], ['Blog', 'blog'], ['Login', 'login']] as [$label, $route])
-                    <li><a href="{{ route($route) }}" class="text-gray-400 text-sm hover:text-accent transition-colors">{{ $label }}</a></li>
+                    <li><a href="{{ route($route) }}" class="tap-pad text-gray-400 text-sm hover:text-accent transition-colors">{{ $label }}</a></li>
                     @endforeach
                 </ul>
             </div>

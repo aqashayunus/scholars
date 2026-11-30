@@ -83,8 +83,8 @@
     <div :class="sidebarOpen ? 'lg:ml-64' : 'lg:ml-20'" class="flex-1 flex flex-col min-w-0 transition-all duration-300 min-h-screen ml-0">
         {{-- Top bar --}}
         <header class="sticky top-0 z-20 bg-white border-b border-gray-100 shadow-sm">
-            <div class="flex items-center justify-between px-4 sm:px-6 py-3">
-                <div class="flex items-center gap-3">
+            <div class="flex items-center justify-between gap-3 px-4 sm:px-6 py-3">
+                <div class="flex items-center gap-3 min-w-0">
                     {{-- Mobile menu toggle --}}
                     <button @click="mobileMenuOpen = !mobileMenuOpen"
                             class="lg:hidden p-2 -ml-1 text-charcoal hover:text-primary rounded-xl hover:bg-surface transition-colors focus:outline-none"
@@ -93,8 +93,8 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
                         </svg>
                     </button>
-                    <div>
-                        <h1 class="text-base sm:text-lg font-heading font-bold text-charcoal">{{ $title ?? 'Dashboard' }}</h1>
+                    <div class="min-w-0">
+                        <h1 class="text-base sm:text-lg font-heading font-bold text-charcoal truncate">{{ $title ?? 'Dashboard' }}</h1>
                         <p class="text-xs text-muted hidden sm:block">{{ now()->format('l, d F Y') }}</p>
                     </div>
                 </div>

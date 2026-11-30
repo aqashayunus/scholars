@@ -186,7 +186,7 @@
                             <p>Attended: <strong class="text-emerald-600">{{ $attendanceStats['attended'] ?? 0 }}</strong></p>
                             <p>Absent / Unmarked: <strong class="text-red-500">{{ $attendanceStats['absent'] ?? 0 }}</strong></p>
                         </div>
-                        <a href="{{ route('student.progress') }}" class="inline-block mt-4 text-xs font-extrabold text-blue-600 hover:text-blue-800">
+                        <a href="{{ route('student.progress') }}" class="tap-pad inline-block mt-4 text-xs font-extrabold text-blue-600 hover:text-blue-800">
                             View Attendance →
                         </a>
                     </div>

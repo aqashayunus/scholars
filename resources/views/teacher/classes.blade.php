@@ -175,7 +175,7 @@
 
         {{-- ── 2. TABS + LISTS (one card, like the Tasks table) ── --}}
         <div class="bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden">
-            <div class="px-6 pt-5 border-b border-gray-100 flex flex-wrap gap-5 text-xs font-extrabold">
+            <div class="tab-scroll px-6 pt-5 border-b border-gray-100 flex flex-wrap gap-5 text-xs font-extrabold">
                 <button @click="activeTab = 'courses'" :class="activeTab === 'courses' ? 'text-blue-600 border-b-2 border-blue-600' : 'text-gray-500 hover:text-gray-900 border-b-2 border-transparent'" class="pb-3 transition-colors cursor-pointer">
                     Course Sections & Tasks ({{ $teacher->courses->count() }})
                 </button>

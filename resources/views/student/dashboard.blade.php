@@ -256,7 +256,7 @@
                 </div>
 
                 <div class="pt-6 border-t border-gray-50 mt-6">
-                    <a href="{{ route('student.learning') }}" class="text-xs font-bold text-blue-600 hover:text-blue-800 inline-flex items-center gap-1">
+                    <a href="{{ route('student.learning') }}" class="tap-pad text-xs font-bold text-blue-600 hover:text-blue-800 inline-flex items-center gap-1">
                         View All Subjects <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
                     </a>
                 </div>
@@ -302,7 +302,7 @@
                 </div>
 
                 <div class="pt-6 border-t border-gray-50 mt-6">
-                    <a href="{{ route('student.tasks') }}" class="text-xs font-bold text-amber-600 hover:text-amber-800 inline-flex items-center gap-1">
+                    <a href="{{ route('student.tasks') }}" class="tap-pad text-xs font-bold text-amber-600 hover:text-amber-800 inline-flex items-center gap-1">
                         View All Tasks <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
                     </a>
                 </div>
@@ -318,7 +318,7 @@
                     <h3 class="font-heading font-extrabold text-base text-gray-900">Weekly Schedule at a Glance</h3>
                     <p class="text-xs text-gray-500 font-medium">Your live class timetable for the next 7 days</p>
                 </div>
-                <a href="{{ route('student.classes') }}" class="text-xs font-extrabold text-blue-600 hover:underline">Full Schedule →</a>
+                <a href="{{ route('student.classes') }}" class="tap-pad text-xs font-extrabold text-blue-600 hover:underline">Full Schedule →</a>
             </div>
 
             <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3 text-center">

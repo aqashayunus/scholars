@@ -42,7 +42,7 @@
             <div class="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3 w-full sm:w-auto">
                 <div class="flex items-center gap-2 bg-gray-50 px-3.5 py-2.5 rounded-2xl border border-gray-200/70 w-full sm:w-auto min-w-0">
                     <span class="text-xs font-bold text-gray-500 shrink-0">Viewing:</span>
-                    <select onchange="window.location.href='{{ route('parent.dashboard') }}?child_id=' + this.value" class="bg-transparent border-0 text-xs font-extrabold text-gray-900 focus:ring-0 cursor-pointer py-0 pl-1 pr-6 outline-none truncate w-full sm:max-w-[240px]">
+                    <select onchange="window.location.href='{{ route('parent.dashboard') }}?child_id=' + this.value" class="bg-transparent border-0 text-xs font-extrabold text-gray-900 focus:ring-0 cursor-pointer py-2 pl-1 pr-6 outline-none truncate w-full sm:max-w-[240px]">
                         @forelse ($children as $ch)
                             <option value="{{ $ch->id }}" {{ $child && $child->id === $ch->id ? 'selected' : '' }}>
                                 {{ $ch->user->name ?? 'Student' }} – {{ $ch->level ?? 'N/A' }} ({{ ($ch->is_restricted ?? false) ? 'Overdue 🔒' : 'Paid ✓' }})
@@ -277,7 +277,7 @@
         </div>
 
         {{-- ── 2. MIDDLE ROW: Academic + Needs Attention side-by-side on mobile, 3-col on desktop ── --}}
-        <div class="grid grid-cols-2 lg:grid-cols-3 gap-3 lg:gap-5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 lg:gap-5">
 
             {{-- Academic Performance --}}
             <div class="bg-white rounded-3xl p-3 lg:p-6 border border-gray-100 shadow-sm flex flex-col justify-between space-y-3 lg:space-y-4">
@@ -311,7 +311,7 @@
                 </div>
 
                 <div class="pt-4 border-t border-gray-50">
-                    <a href="{{ route('parent.progress') }}" class="text-xs font-extrabold text-blue-600 hover:text-blue-800 inline-flex items-center gap-1">
+                    <a href="{{ route('parent.progress') }}" class="tap-pad text-xs font-extrabold text-blue-600 hover:text-blue-800 inline-flex items-center gap-1">
                         View all subjects <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
                     </a>
                 </div>
@@ -349,8 +349,8 @@
                 </div>
             </div>
 
-            {{-- Coming Up — spans full width on mobile (col-span-2), 1 col on desktop ── --}}
-            <div class="col-span-2 lg:col-span-1 bg-white rounded-3xl p-3 lg:p-6 border border-gray-100 shadow-sm flex flex-col justify-between space-y-3 lg:space-y-4">
+            {{-- Coming Up — full width on phones and tablets (sm:col-span-2), 1 col on desktop ── --}}
+            <div class="sm:col-span-2 lg:col-span-1 bg-white rounded-3xl p-3 lg:p-6 border border-gray-100 shadow-sm flex flex-col justify-between space-y-3 lg:space-y-4">
                 <div>
                     <div class="flex items-center gap-2.5 mb-3 lg:mb-4">
                         <div class="w-7 h-7 lg:w-8 lg:h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
@@ -385,7 +385,7 @@
                 </div>
 
                 <div class="pt-3 lg:pt-4 border-t border-gray-50">
-                    <a href="{{ route('parent.classes') }}" class="text-xs font-extrabold text-blue-600 hover:text-blue-800 inline-flex items-center gap-1">
+                    <a href="{{ route('parent.classes') }}" class="tap-pad text-xs font-extrabold text-blue-600 hover:text-blue-800 inline-flex items-center gap-1">
                         View full schedule <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
                     </a>
                 </div>
@@ -427,7 +427,7 @@
                 </div>
 
                 <div class="pt-4 border-t border-gray-50">
-                    <a href="{{ route('parent.attendance') }}" class="text-xs font-extrabold text-blue-600 hover:text-blue-800 inline-flex items-center gap-1">
+                    <a href="{{ route('parent.attendance') }}" class="tap-pad text-xs font-extrabold text-blue-600 hover:text-blue-800 inline-flex items-center gap-1">
                         View attendance details <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
                     </a>
                 </div>
@@ -478,7 +478,7 @@
                 </div>
 
                 <div class="pt-4 border-t border-gray-50">
-                    <a href="#" class="text-xs font-extrabold text-blue-600 hover:text-blue-800 inline-flex items-center gap-1">
+                    <a href="#" class="tap-pad text-xs font-extrabold text-blue-600 hover:text-blue-800 inline-flex items-center gap-1">
                         View payment history <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
                     </a>
                 </div>

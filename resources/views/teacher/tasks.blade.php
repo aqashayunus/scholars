@@ -357,7 +357,7 @@
             <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 
                 {{-- Category Sub-Tabs --}}
-                <div class="flex flex-wrap gap-4 text-xs font-extrabold">
+                <div class="tab-scroll flex flex-wrap gap-4 text-xs font-extrabold">
                     <button @click="categoryTab = 'all'" :class="categoryTab === 'all' ? 'text-blue-600 border-b-2 border-blue-600 pb-2' : 'text-gray-500 hover:text-gray-900 pb-2'" class="transition-colors cursor-pointer">
                         All Items (<span x-text="tasks.length"></span>)
                     </button>
@@ -376,24 +376,24 @@
                 </div>
 
                 {{-- Search & Dropdown Filters --}}
-                <div class="flex flex-wrap items-center gap-2">
-                    <input type="text" x-model="searchQuery" placeholder="Search tasks or topics..." class="bg-gray-50 border border-gray-200/80 rounded-2xl px-3.5 py-2 text-xs outline-none focus:ring-2 focus:ring-blue-500">
+                <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
+                    <input type="text" x-model="searchQuery" placeholder="Search tasks or topics..." class="col-span-2 w-full sm:w-auto bg-gray-50 border border-gray-200/80 rounded-2xl px-3.5 py-2 text-xs outline-none focus:ring-2 focus:ring-blue-500">
                     
-                    <select x-model="selectedClass" class="bg-gray-50 border border-gray-200/80 rounded-2xl pl-3.5 pr-8 py-2 text-xs font-bold text-gray-700 outline-none cursor-pointer min-w-[130px]">
+                    <select x-model="selectedClass" class="w-full sm:w-auto bg-gray-50 border border-gray-200/80 rounded-2xl pl-3.5 pr-8 py-2 text-xs font-bold text-gray-700 outline-none cursor-pointer min-w-[130px]">
                         <option value="all">All Classes</option>
                         @foreach($courses->pluck('level')->unique() as $lvl)
                             <option value="{{ $lvl }}">{{ $lvl }}</option>
                         @endforeach
                     </select>
 
-                    <select x-model="selectedSubject" class="bg-gray-50 border border-gray-200/80 rounded-2xl pl-3.5 pr-8 py-2 text-xs font-bold text-gray-700 outline-none cursor-pointer min-w-[140px]">
+                    <select x-model="selectedSubject" class="w-full sm:w-auto bg-gray-50 border border-gray-200/80 rounded-2xl pl-3.5 pr-8 py-2 text-xs font-bold text-gray-700 outline-none cursor-pointer min-w-[140px]">
                         <option value="all">All Subjects</option>
                         @foreach($courses->map(fn($c) => $c->subject->display_name ?? $c->subject->name ?? null)->filter()->unique() as $sName)
                             <option value="{{ $sName }}">{{ $sName }}</option>
                         @endforeach
                     </select>
 
-                    <select x-model="selectedStatus" class="bg-gray-50 border border-gray-200/80 rounded-2xl pl-3.5 pr-8 py-2 text-xs font-bold text-gray-700 outline-none cursor-pointer min-w-[130px]">
+                    <select x-model="selectedStatus" class="w-full sm:w-auto bg-gray-50 border border-gray-200/80 rounded-2xl pl-3.5 pr-8 py-2 text-xs font-bold text-gray-700 outline-none cursor-pointer min-w-[130px]">
                         <option value="all">All Status</option>
                         <option value="Active">Active</option>
                         <option value="Completed">Completed</option>
