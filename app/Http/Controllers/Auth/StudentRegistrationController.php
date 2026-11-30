@@ -12,7 +12,6 @@ use App\Models\StudentAssignment;
 use App\Models\Subject;
 use App\Models\Teacher;
 use App\Models\User;
-use App\Services\Admin\LevelCleanupService;
 use App\Services\Email\EmailAutomationService;
 use App\Services\InvoiceService;
 use Illuminate\Http\Request;
@@ -338,7 +337,7 @@ class StudentRegistrationController extends Controller
             // Only for concrete levels ("Form 3", "Year 5"); labels like "SPM" keep the old behaviour.
             $concreteLevels = array_values(array_filter($levels, fn (string $l): bool => preg_match('/^(Form|Year) \d$/', $l) === 1));
             if ($subject && $concreteLevels !== []) {
-                $fits = collect($concreteLevels)->contains(fn ($lvl) => LevelCleanupService::subjectFitsLevel($subject, $lvl));
+                $fits = collect($concreteLevels)->contains(fn ($lvl) => $subject->fitsLevel($lvl));
                 if (! $fits) {
                     Log::warning("[enrollInSubjects] Skipped \"{$subjectName}\" for student #{$student->id}: matched subject #{$subject->id} is {$subject->form_year}, student is ".implode(', ', $levels).'.');
 

@@ -237,6 +237,25 @@ class Subject extends Model
         return 'KSSM SPM ('.($this->category === 'Core' ? 'Teras' : 'Elektif').')';
     }
 
+    /**
+     * Whether this subject belongs to the given level: no form_year, the same
+     * one, or a band that covers it ("Form 4–5").
+     */
+    public function fitsLevel(string $level): bool
+    {
+        $year = trim((string) $this->form_year);
+        if ($year === '' || $year === $level) {
+            return true;
+        }
+        if (preg_match('/^(Form|Year)\s*(\d)\s*[–-]\s*(\d)$/u', $year, $band)
+            && preg_match('/^(Form|Year)\s*(\d)$/', $level, $lv)
+            && $band[1] === $lv[1]) {
+            return (int) $lv[2] >= (int) $band[2] && (int) $lv[2] <= (int) $band[3];
+        }
+
+        return false;
+    }
+
     public function getRouteKeyName()
     {
         return 'slug';

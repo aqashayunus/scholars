@@ -5,7 +5,6 @@ namespace Tests\Feature\Admin;
 use App\Enums\InvoiceStatus;
 use App\Http\Controllers\Auth\StudentRegistrationController;
 use App\Models\Course;
-use App\Models\Enrollment;
 use App\Models\Invoice;
 use App\Models\InvoiceReminder;
 use App\Models\Payment;
@@ -169,31 +168,5 @@ class FreeTrialBillingTest extends TestCase
         $this->assertStringContainsString('INV-WAIT-01', $table);
         $this->assertStringContainsString('INV-PIVOT-01', $table);
         $this->assertStringNotContainsString('INV-NOPAY-01', $table);
-    }
-
-    public function test_level_cleanup_does_not_reissue_during_a_free_trial(): void
-    {
-        Setting::set(InvoiceService::FREE_TRIAL_UNTIL, now()->addDays(10)->toDateString());
-        $teacher = Teacher::factory()->create(['application_status' => 'active']);
-        $student = Student::factory()->create(['user_id' => User::factory()->create(['role' => 'student'])->id, 'level' => 'Form 4, Form 5']);
-        foreach (['Form 4', 'Form 5'] as $lvl) {
-            $s = Subject::create(['name' => 'Trial English', 'slug' => str()->slug("trial english {$lvl}"), 'code' => 'TE'.substr($lvl, -1),
-                'education_type' => 'secondary', 'form_year' => $lvl, 'category' => 'Core', 'monthly_fee' => 69, 'is_active' => true]);
-            $c = Course::create(['title' => 'Trial English', 'teacher_id' => $teacher->id, 'subject_id' => $s->id, 'level' => 'SPM', 'price' => 0, 'status' => 'published']);
-            Enrollment::create(['student_id' => $student->id, 'course_id' => $c->id])->forceFill(['status' => 'active'])->save();
-        }
-        $old = Invoice::factory()->create(['student_id' => $student->id, 'total_amount' => 138, 'subtotal' => 138]);
-
-        $this->actingAs($this->admin)
-            ->get(route('admin.students.level-cleanup.preview', ['student' => $student->id, 'level' => 'Form 4']))
-            ->assertSee('no new invoice');
-
-        $this->actingAs($this->admin)
-            ->post(route('admin.students.level-cleanup.apply', $student->id), ['level' => 'Form 4', 'confirm' => '1'])
-            ->assertSessionHas('success');
-
-        $this->assertSame(InvoiceStatus::Cancelled, $old->fresh()->status);
-        $this->assertSame(1, Invoice::where('student_id', $student->id)->count());
-        $this->assertSame('Form 4', $student->fresh()->level);
     }
 }

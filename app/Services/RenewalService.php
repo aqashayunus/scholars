@@ -15,7 +15,6 @@ use App\Models\Student;
 use App\Models\StudentRenewal;
 use App\Models\Subject;
 use App\Models\User;
-use App\Services\Admin\LevelCleanupService;
 use App\Services\Email\EmailAutomationService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -199,7 +198,7 @@ class RenewalService
             throw ValidationException::withMessages(['subject_ids' => 'Choose at least one subject.']);
         }
         foreach ($subjects as $s) {
-            if (! LevelCleanupService::subjectFitsLevel($s, $level)) {
+            if (! $s->fitsLevel($level)) {
                 throw ValidationException::withMessages(['subject_ids' => "{$s->name} ({$s->form_year}) is not a {$level} subject."]);
             }
         }
@@ -391,7 +390,7 @@ class RenewalService
             ->orderByRaw("CASE WHEN LOWER(COALESCE(category, 'core')) = 'core' THEN 0 ELSE 1 END")
             ->orderBy('name')
             ->get()
-            ->filter(fn (Subject $s) => trim((string) $s->form_year) !== '' && LevelCleanupService::subjectFitsLevel($s, $level))
+            ->filter(fn (Subject $s) => trim((string) $s->form_year) !== '' && $s->fitsLevel($level))
             ->unique(fn (Subject $s) => mb_strtolower((string) $s->name))
             ->values();
     }
