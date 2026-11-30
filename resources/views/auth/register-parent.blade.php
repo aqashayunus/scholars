@@ -1777,6 +1777,16 @@ function parentRegData() {
                         </div>
                     </template>
 
+                    {{-- Free trial: no price summary, so families don't think they must pay now (2026-11-30) --}}
+                    @if (\App\Services\InvoiceService::freeTrialUntil())
+                    <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 text-xs text-emerald-900 flex items-start gap-2.5">
+                        <svg class="w-5 h-5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        <div>
+                            <p class="font-bold text-sm">Free trial: nothing to pay now</p>
+                            <p class="mt-0.5 text-emerald-800">Classes are free until {{ \App\Services\InvoiceService::freeTrialUntil()->format('j F Y') }}. No invoice is sent during the trial. Before it ends, we will ask whether you want to continue, and only then send the first invoice.</p>
+                        </div>
+                    </div>
+                    @else
                     {{-- Dynamic Tuition Summary Box --}}
                     <div class="bg-gray-50 border border-gray-200/80 rounded-2xl p-3.5 space-y-2 text-xs">
                         <div class="flex items-center justify-between">
@@ -1799,6 +1809,7 @@ function parentRegData() {
                         </div>
                         <p class="text-[10px] text-gray-400">Formal invoice with <span x-text="invoiceDueDays"></span>-day payment window issued upon signup. No upfront payment required.</p>
                     </div>
+                    @endif
                 </div>
 
                 <div class="flex gap-3 pt-2">
