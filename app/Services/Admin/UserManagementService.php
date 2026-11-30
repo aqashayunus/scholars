@@ -14,6 +14,8 @@ use App\Models\User;
 use App\Models\UserNotification;
 use App\Services\BillingNotificationService;
 use App\Services\InvoiceService;
+use App\Support\MyKad;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -40,6 +42,18 @@ class UserManagementService
         ]);
         $user->role = $validated['role'];
         $user->must_change_password = true;
+        // The IC admin types in (StoreUserRequest already rejected a bad or used
+        // MyKad): kept on the student profile for students, on the account for
+        // everyone else. Anything that is not a MyKad is a passport number.
+        $ic = (string) ($validated['ic_number'] ?? '');
+        $isMyKad = preg_match('/^[\d\s\-]+$/', $ic) === 1 && strlen(MyKad::digits($ic)) === 12;
+        if ($user->role !== 'student') {
+            if ($isMyKad) {
+                $user->setIcNumber($ic);
+            } elseif ($ic !== '') {
+                $user->passport_number = strtoupper(trim($ic));
+            }
+        }
         $user->save();
 
         if ($user->role === 'student') {
@@ -49,6 +63,12 @@ class UserManagementService
                 'total_points' => 0,
             ]);
             $student->parent_user_id = $validated['parent_user_id'] ?? null;
+            if ($isMyKad) {
+                $student->setIcNumber($ic);
+                $dob = Student::dobFromIc($ic);
+                $student->date_of_birth = $dob ? Carbon::parse($dob) : null;
+                $student->gender = Student::genderFromIc($ic);
+            }
             $student->save();
 
             if (! empty($validated['courses'])) {

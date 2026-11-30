@@ -3,20 +3,22 @@
 namespace App\Models;
 
 use App\Enums\StudentStatus;
+use App\Support\MyKad;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
 /**
- * @property string|null $ic_masked Masked IC, e.g. "******-**-1234" (the full IC is never stored)
+ * @property string|null $ic_masked Masked IC, e.g. "******-**-1234"
+ * @property string|null $ic_number Full IC, encrypted at rest (since 2026-11-30; older rows have only the hash)
  */
 class User extends Authenticatable
 {
     use HasFactory, Notifiable;
 
     protected $fillable = [
-        'name', 'email', 'password', 'phone', 'avatar', 'ic_number_hash', 'ic_masked',
+        'name', 'email', 'password', 'phone', 'avatar', 'ic_number_hash', 'ic_masked', 'ic_number',
         'nationality_type', 'passport_number', 'address_line_1', 'address_line_2',
         'postcode', 'city', 'state', 'country',
     ];
@@ -59,6 +61,7 @@ class User extends Authenticatable
     {
         $this->ic_number_hash = self::hashIc($ic);
         $this->ic_masked = Student::maskedIc($ic);
+        $this->ic_number = MyKad::format($ic);
     }
 
     /**
@@ -70,7 +73,7 @@ class User extends Authenticatable
     }
 
     protected $hidden = [
-        'password', 'remember_token',
+        'password', 'remember_token', 'ic_number',
     ];
 
     protected function casts(): array
@@ -80,6 +83,7 @@ class User extends Authenticatable
             'password' => 'hashed',
             'is_active' => 'boolean',
             'must_change_password' => 'boolean',
+            'ic_number' => 'encrypted',
         ];
     }
 

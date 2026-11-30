@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Parent;
 
+use App\Rules\ValidMyKad;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreChildRequest extends FormRequest
@@ -15,7 +16,7 @@ class StoreChildRequest extends FormRequest
     {
         return [
             'name' => 'required|string|min:2|max:255',
-            'child_ic_number' => ['required', 'string', 'regex:/^[0-9]{6}-[0-9]{2}-[0-9]{4}$/'],
+            'child_ic_number' => ['required', 'string', 'regex:/^[0-9]{6}-[0-9]{2}-[0-9]{4}$/', new ValidMyKad],
             'level' => 'required|string|max:100',
             'relationship' => 'nullable|string|max:30',
             'school_name' => 'nullable|string|max:255',

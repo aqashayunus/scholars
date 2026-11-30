@@ -8,8 +8,10 @@ use App\Models\Setting;
 use App\Models\Student;
 use App\Models\Subject;
 use App\Models\User;
+use App\Rules\ValidMyKad;
 use App\Services\Email\EmailAutomationService;
 use App\Services\ParentLinkService;
+use App\Support\MyKad;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -124,7 +126,7 @@ class ParentRegistrationController extends Controller
         ];
 
         if ($isLocal) {
-            $rules['parent_ic_number'] = ['required', 'string', 'regex:/^[0-9]{6}-[0-9]{2}-[0-9]{4}$/'];
+            $rules['parent_ic_number'] = ['required', 'string', 'regex:/^[0-9]{6}-[0-9]{2}-[0-9]{4}$/', new ValidMyKad];
         } else {
             $rules['passport_number'] = ['required', 'string', 'max:50'];
         }
@@ -135,7 +137,7 @@ class ParentRegistrationController extends Controller
         } else {
             // New child account → need name + education details
             $rules['child_name'] = ['required', 'string', 'min:2', 'max:255'];
-            $rules['child_ic_number'] = ['required', 'string', 'regex:/^[0-9]{6}-[0-9]{2}-[0-9]{4}$/'];
+            $rules['child_ic_number'] = ['required', 'string', 'regex:/^[0-9]{6}-[0-9]{2}-[0-9]{4}$/', new ValidMyKad];
             $rules['programme'] = ['required', 'string', 'max:50'];
             $rules['level'] = ['nullable', 'string', 'max:100'];
             $rules['school_name'] = ['nullable', 'string', 'max:255'];
@@ -174,7 +176,7 @@ class ParentRegistrationController extends Controller
         $parentIcHash = null;
         if ($isLocal && ! empty($validated['parent_ic_number'])) {
             $parentIcHash = User::hashIc($validated['parent_ic_number']);
-            if (User::where('ic_number_hash', $parentIcHash)->exists()) {
+            if (MyKad::isTaken($validated['parent_ic_number'])) {
                 return back()->withInput()->withErrors([
                     'parent_ic_number' => 'An account with this IC number is already registered.',
                 ]);
@@ -183,8 +185,7 @@ class ParentRegistrationController extends Controller
 
         // Check child IC uniqueness if creating new child
         if (! $hasExistingChild) {
-            $childIcHash = Student::hashIc($validated['child_ic_number']);
-            if (Student::where('ic_number_hash', $childIcHash)->exists()) {
+            if (MyKad::isTaken($validated['child_ic_number'])) {
                 return back()->withInput()->withErrors([
                     'child_ic_number' => 'A student account with this IC number already exists. Use "Link Existing Child" instead.',
                 ]);
@@ -208,6 +209,7 @@ class ParentRegistrationController extends Controller
                     'country' => $validated['country'] ?? 'Malaysia',
                     'ic_number_hash' => $parentIcHash,
                     'ic_masked' => $parentIcHash ? Student::maskedIc($validated['parent_ic_number']) : null,
+                    'ic_number' => $parentIcHash ? MyKad::format($validated['parent_ic_number']) : null,
                     'password' => Hash::make($validated['password']),
                 ]);
                 $parentUser->role = 'parent';
@@ -284,6 +286,7 @@ class ParentRegistrationController extends Controller
                         'user_id' => $childUser->id,
                         'ic_number_hash' => $childIcHash,
                         'ic_masked' => Student::maskedIc($validated['child_ic_number']),
+                        'ic_number' => MyKad::format($validated['child_ic_number']),
                         'gender' => $gender,
                         'date_of_birth' => $dob,
                         'level' => $validated['level'] ?? 'Form 5',

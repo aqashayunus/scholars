@@ -43,7 +43,7 @@
                         <th class="py-3 px-4">Ref</th>
                         <th class="py-3 px-4">Parent Name</th>
                         <th class="py-3 px-4">Email &amp; Contact</th>
-                        <th class="py-3 px-4">Nationality / Passport</th>
+                        <th class="py-3 px-4">Nationality / IC / Passport</th>
                         <th class="py-3 px-4">Linked Children</th>
                         <th class="py-3 px-4">Joined Date</th>
                         <th class="py-3 px-4 text-right">Actions</th>
@@ -76,6 +76,9 @@
                                 <div class="text-gray-800 font-normal">{{ ucfirst($p->nationality_type ?? 'local') }}</div>
                                 @if(!empty($p->passport_number))
                                     <div class="font-mono text-[11px] text-gray-400">{{ $p->passport_number }}</div>
+                                @endif
+                                @if($p->ic_number_hash || $p->getRawOriginal('ic_number'))
+                                    <div class="font-mono text-[11px] text-gray-600">IC: {{ \App\Support\MyKad::forAdmin($p) }}</div>
                                 @endif
                             </td>
                             <td class="py-3 px-4">

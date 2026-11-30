@@ -13,6 +13,7 @@ use App\Http\Controllers\Admin\SettingsController as AdminSettingsController;
 use App\Http\Controllers\Admin\StudentIcController;
 use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\Auth\ParentRegistrationController;
+use App\Http\Controllers\Auth\RegistrationCheckController;
 use App\Http\Controllers\Auth\StudentRegistrationController;
 use App\Http\Controllers\Auth\TeacherApplicationController;
 use App\Http\Controllers\Billing\BillplzController;
@@ -81,6 +82,7 @@ Route::get('/register/student/success', [StudentRegistrationController::class, '
 // Parent Registration + IC-based AJAX verification
 Route::get('/register/parent', [ParentRegistrationController::class, 'create'])->name('register.parent')->middleware('guest');
 Route::post('/register/parent', [ParentRegistrationController::class, 'store'])->name('register.parent.submit')->middleware(['guest', 'throttle:6,1']);
+Route::post('/register/check', RegistrationCheckController::class)->name('register.check')->middleware(['guest', 'throttle:30,1']);
 Route::post('/api/verify-student-ic', [ParentRegistrationController::class, 'verifyStudentIc'])->name('register.verify.ic')->middleware('throttle:10,1');
 Route::get('/register/parent/success', [ParentRegistrationController::class, 'success'])->name('register.parent.success');
 

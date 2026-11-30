@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Student;
 use App\Models\User;
+use App\Support\MyKad;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -12,10 +13,11 @@ use Illuminate\Support\Facades\Log;
 /**
  * Admin > Student Relationship & Linkages > Verify IC (2026-11-28).
  *
- * Only a one-way hash of each IC is stored, so admin cannot read an IC. Admin
- * can check one given to them (e.g. by a parent on the phone) against the
- * student's or a linked parent's hash. A match also saves the masked IC
- * ("******-**-1234") so it shows next time. The IC typed in is never stored.
+ * Accounts registered before 2026-11-30 only have a one-way hash of the IC,
+ * so admin cannot read it. Admin checks an IC given to them (e.g. by a parent
+ * on the phone) against the student's or a linked parent's hash. A match saves
+ * the full IC (encrypted) and the masked IC, so the details show it from then on.
+ * A number that does not match is never stored.
  */
 class StudentIcController extends Controller
 {
@@ -51,10 +53,9 @@ class StudentIcController extends Controller
         $masked = null;
         if ($match) {
             $masked = Student::maskedIc($data['ic']);
-            if (! $target->ic_masked) {
-                $target->ic_masked = $masked;
-                $target->save();
-            }
+            $target->ic_masked = $masked;
+            $target->ic_number = MyKad::format($data['ic']);
+            $target->save();
         }
 
         Log::info('[VerifyIc] admin #'.$request->user()?->id." checked {$data['who']} of student #{$student->id}: ".($match ? 'match' : 'no match'));
@@ -62,6 +63,7 @@ class StudentIcController extends Controller
         return response()->json([
             'match' => $match,
             'masked' => $masked,
+            'ic' => $match ? MyKad::format($data['ic']) : null,
             'message' => $match
                 ? "✓ Matches the IC registered for {$label} ({$masked})."
                 : "✗ Does not match the IC registered for {$label}.",

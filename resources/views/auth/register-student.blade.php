@@ -421,11 +421,37 @@ function studentRegData() {
             }
         },
 
-        nextStep() {
+        // Ask the server whether the email / IC can be used, before leaving
+        // the step (2026-11-30). If the check itself fails (offline, expired
+        // page), let the user continue: the final submit checks again.
+        async registrationProblems(payload) {
+            try {
+                const res = await fetch('{{ route('register.check') }}', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}' },
+                    body: JSON.stringify(payload),
+                });
+                if (!res.ok) return [];
+                const data = await res.json();
+                return Object.values(data.errors || {});
+            } catch (e) {
+                return [];
+            }
+        },
+
+        async nextStep() {
             if (this.step === 1) {
                 let digits = this.icRaw.replace(/\D/g, '');
                 if (digits.length !== 12) {
                     alert('Please enter a valid 12-digit IC number in the format XXXXXX-XX-XXXX.');
+                    return;
+                }
+                const problems = await this.registrationProblems({
+                    ic: this.icRaw,
+                    email: document.getElementById('email')?.value?.trim() || '',
+                });
+                if (problems.length) {
+                    alert(problems.join('\n'));
                     return;
                 }
             }

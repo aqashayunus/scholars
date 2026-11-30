@@ -3,13 +3,15 @@
 namespace App\Models;
 
 use App\Enums\StudentStatus;
+use App\Support\MyKad;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * @property string|null $ic_masked Masked IC, e.g. "******-**-1234" (the full IC is never stored)
+ * @property string|null $ic_masked Masked IC, e.g. "******-**-1234"
+ * @property string|null $ic_number Full IC, encrypted at rest (since 2026-11-30; older rows have only the hash)
  */
 class Student extends Model
 {
@@ -18,7 +20,7 @@ class Student extends Model
     protected $fillable = [
         'user_id', 'level', 'school_name', 'programme',
         'total_points', 'streak_days', 'last_active_at', 'parent_phone',
-        'ic_number_hash', 'ic_masked', 'gender', 'nationality', 'state', 'date_of_birth',
+        'ic_number_hash', 'ic_masked', 'ic_number', 'gender', 'nationality', 'state', 'date_of_birth',
         'parent_user_id',
     ];
 
@@ -49,6 +51,7 @@ class Student extends Model
     {
         $this->ic_number_hash = self::hashIc($ic);
         $this->ic_masked = self::maskedIc($ic);
+        $this->ic_number = MyKad::format($ic);
     }
 
     /**
@@ -61,7 +64,6 @@ class Student extends Model
 
     /**
      * Return a masked IC string (e.g. ******-**-1234) from the raw IC.
-     * Only call this with the raw IC at the moment of registration — we do not store plaintext.
      */
     public static function maskedIc(string $ic): string
     {
@@ -135,7 +137,10 @@ class Student extends Model
         'last_active_at' => 'datetime',
         'date_of_birth' => 'date',
         'status' => StudentStatus::class,
+        'ic_number' => 'encrypted',
     ];
+
+    protected $hidden = ['ic_number'];
 
     public function user()
     {

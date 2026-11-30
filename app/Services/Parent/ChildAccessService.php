@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\Email\EmailAutomationService;
 use App\Services\ParentLinkService;
 use App\Services\StudentAccessRestrictionService;
+use App\Support\MyKad;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -80,7 +81,7 @@ class ChildAccessService
     public function createChild(User $parent, array $validated): array
     {
         $childIcHash = Student::hashIc($validated['child_ic_number']);
-        if (Student::where('ic_number_hash', $childIcHash)->exists()) {
+        if (MyKad::isTaken($validated['child_ic_number'])) {
             return ['status' => 'duplicate_ic'];
         }
 
@@ -118,6 +119,7 @@ class ChildAccessService
                     'user_id' => $childUser->id,
                     'ic_number_hash' => $childIcHash,
                     'ic_masked' => Student::maskedIc($validated['child_ic_number']),
+                    'ic_number' => MyKad::format($validated['child_ic_number']),
                     'gender' => $gender,
                     'date_of_birth' => $dob,
                     'level' => $validated['level'],

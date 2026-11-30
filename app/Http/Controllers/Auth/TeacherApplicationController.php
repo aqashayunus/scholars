@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\TeacherApplication;
+use App\Models\User;
+use App\Support\MyKad;
 use Illuminate\Http\Request;
 
 class TeacherApplicationController extends Controller
@@ -71,6 +73,18 @@ class TeacherApplicationController extends Controller
                 ->withErrors(['email' => 'An application already exists for this email address. Please contact us if you need assistance.']);
         }
 
+        if (User::where('email', $validated['email'])->exists()) {
+            return redirect()->back()
+                ->withInput()
+                ->withErrors(['email' => 'This email address is already registered. Please use another email address, or contact us.']);
+        }
+
+        if ($icError = self::icProblem($validated['ic_number'])) {
+            return redirect()->back()
+                ->withInput()
+                ->withErrors(['ic_number' => $icError]);
+        }
+
         $teachingLevels = $request->input('teaching_level');
         $teachingLevelStr = null;
         if (is_array($teachingLevels)) {
@@ -130,5 +144,32 @@ class TeacherApplicationController extends Controller
         $email = session('teacher_app_email', '');
 
         return view('auth.teacher-application-success', compact('name', 'email'));
+    }
+
+    /**
+     * Why this IC / passport cannot be used, or null. An all-digit 12-character
+     * value is a MyKad and must have a real birth date; any IC or passport
+     * already on a pending or approved application, or (MyKad) already held by
+     * a student or user, is rejected.
+     */
+    public static function icProblem(string $ic): ?string
+    {
+        $key = strtoupper(preg_replace('/[\s\-]/', '', $ic) ?? '');
+        $isMyKad = preg_match('/^\d{12}$/', $key) === 1;
+
+        if ($isMyKad && ! MyKad::isValid($key)) {
+            return 'This IC number is not valid: the first 6 digits must be a real date of birth (YYMMDD).';
+        }
+
+        $onApplication = TeacherApplication::whereIn('status', ['pending', 'approved'])
+            ->whereNotNull('ic_number')
+            ->get(['ic_number'])
+            ->contains(fn ($a) => strtoupper(preg_replace('/[\s\-]/', '', (string) $a->ic_number) ?? '') === $key);
+
+        if ($onApplication || ($isMyKad && MyKad::isTaken($key))) {
+            return 'This IC / passport number is already registered. Please contact us if this is a mistake.';
+        }
+
+        return null;
     }
 }

@@ -413,6 +413,7 @@
                                         'name' => $t->user->name ?? 'Teacher #' . $t->id,
                                         'email' => $t->user->email ?? '—',
                                         'phone' => $t->user->phone ?? '—',
+                                        'ic' => ($tApp && $tApp->ic_number) ? $tApp->ic_number : ($t->user ? \App\Support\MyKad::forAdmin($t->user) : 'Not provided'),
                                         'specialization' => $t->specialization ?? 'General',
                                         'qualification' => $t->qualification ?? '—',
                                         'experience_years' => $t->experience_years ?? 3,
@@ -616,8 +617,8 @@
                                             'relationship' => $rel,
                                             'is_primary' => $isPrimary,
                                             'status' => $p->pivot->status ?? 'active',
-                                            // Only a one-way hash of the IC is stored; ic_masked is "******-**-1234".
-                                            'ic' => $p->ic_masked ?: ($p->ic_number_hash ? 'On file (verify to show)' : ($p->passport_number ? 'Passport holder' : 'Not provided')),
+                                            // Full IC when on file (encrypted, since 2026-11-30), else masked / passport.
+                                            'ic' => $p->passport_number && ! $p->ic_number_hash ? 'Passport: '.$p->passport_number : \App\Support\MyKad::forAdmin($p),
                                         ];
                                     }
 
@@ -681,7 +682,7 @@
                                         'level' => $st->level ?: '—',
                                         'school' => $st->school_name ?: '—',
                                         'gender' => $st->gender ? ucfirst($st->gender) : '—',
-                                        'ic' => $st->ic_masked ?: ($st->ic_number_hash ? 'On file (verify to show)' : 'Not provided'),
+                                        'ic' => \App\Support\MyKad::forAdmin($st),
                                         'dob' => $st->date_of_birth ? $st->date_of_birth->format('d M Y').' (age '.$st->date_of_birth->age.')' : '—',
                                         'nationality' => $st->nationality ?: '—',
                                         'verify_ic_url' => route('admin.students.verify-ic', $st->id),
@@ -4987,7 +4988,7 @@
                             </div>
                         </div>
                     </div>
-                    {{-- Identity (IC is stored only as a one-way hash + masked "******-**-1234") --}}
+                    {{-- Identity: full IC when on file; older accounts show the masked IC until Verify IC confirms it --}}
                     <div class="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-gray-200 border-t border-gray-200">
                         <div class="p-3.5 space-y-2">
                             <div class="flex items-baseline justify-between gap-4">
@@ -5167,6 +5168,10 @@
                             <div class="flex items-baseline justify-between gap-4 border-t border-gray-100 pt-2">
                                 <span class="text-gray-500 text-[11px] font-medium uppercase tracking-wider">Contact Phone</span>
                                 <span id="modalTeacherDetailPhone" class="text-gray-900 font-normal text-right">—</span>
+                            </div>
+                            <div class="flex items-baseline justify-between gap-4 border-t border-gray-100 pt-2">
+                                <span class="text-gray-500 text-[11px] font-medium uppercase tracking-wider">IC / Passport</span>
+                                <span id="modalTeacherDetailIc" class="text-gray-900 font-mono text-right">—</span>
                             </div>
                             <div class="flex items-baseline justify-between gap-4 border-t border-gray-100 pt-2">
                                 <span class="text-gray-500 text-[11px] font-medium uppercase tracking-wider">Specialization</span>
@@ -10127,11 +10132,11 @@
                 const j = await r.json().catch(() => ({}));
                 if (!r.ok) { show(false, j.message || 'Could not check the IC.'); return; }
                 show(j.match, j.message);
-                if (j.match && j.masked) {
+                if (j.match && (j.ic || j.masked)) {
                     const cell = who.value === 'student'
                         ? document.getElementById(cfg.studentIcId)
                         : document.querySelector('[data-parent-ic="' + who.value.split(':')[1] + '"]');
-                    if (cell) cell.textContent = j.masked;
+                    if (cell) cell.textContent = j.ic || j.masked;
                 }
             } catch (e) {
                 show(false, 'Could not check the IC. Please try again.');
@@ -10322,6 +10327,7 @@
                 setTxt('modalTeacherDetailRef', data.id ? '#' + data.id : '—');
                 setTxt('modalTeacherDetailEmail', data.email);
                 setTxt('modalTeacherDetailPhone', data.phone);
+                setTxt('modalTeacherDetailIc', data.ic);
                 setTxt('modalTeacherDetailSpecialization', data.specialization);
                 setTxt('modalTeacherDetailQualification', data.qualification);
                 setTxt('modalTeacherDetailExperience', data.experience_years ? data.experience_years + ' Years' : '—');

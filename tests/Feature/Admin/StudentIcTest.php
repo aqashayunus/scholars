@@ -60,7 +60,7 @@ class StudentIcTest extends TestCase
         $this->actingAs($this->admin)->get(route('admin.dashboard'))
             ->assertOk()
             ->assertSee('id="modalStudentIc"', false)
-            ->assertSee('On file (verify to show)')
+            ->assertSee('On file (use Verify IC to show it)')
             ->assertSee('12 May 2008 (age', false)
             ->assertSee('Verify IC');
     }

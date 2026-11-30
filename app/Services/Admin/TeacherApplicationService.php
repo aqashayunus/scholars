@@ -10,6 +10,7 @@ use App\Models\Teacher;
 use App\Models\TeacherApplication;
 use App\Models\User;
 use App\Models\UserNotification;
+use App\Support\MyKad;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
@@ -121,6 +122,7 @@ class TeacherApplicationService
         if (! $takenByOther) {
             $user->ic_number_hash = $hash;
             $user->ic_masked = Student::maskedIc($icNumber);
+            $user->ic_number = MyKad::format($icNumber);
         }
     }
 

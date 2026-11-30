@@ -250,7 +250,7 @@ class ParentLinkSecurityTest extends TestCase
             'password_confirmation' => 'Password1!',
             'relationship' => 'Guardian',
             'child_has_account' => 'yes',
-            'parent_ic_number' => '999999-99-9999',
+            'parent_ic_number' => '850909-10-1999',
             'child_ic_number' => '060708-09-1011',
             'address_line_1' => 'Test Address',
             'postcode' => '12345',

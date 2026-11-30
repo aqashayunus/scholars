@@ -1073,7 +1073,25 @@ function parentRegData() {
             return true;
         },
 
-        nextStep() {
+        // Ask the server whether the email / IC can be used, before leaving
+        // the step (2026-11-30). If the check itself fails (offline, expired
+        // page), let the user continue: the final submit checks again.
+        async registrationProblems(payload) {
+            try {
+                const res = await fetch('{{ route('register.check') }}', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}' },
+                    body: JSON.stringify(payload),
+                });
+                if (!res.ok) return [];
+                const data = await res.json();
+                return Object.values(data.errors || {});
+            } catch (e) {
+                return [];
+            }
+        },
+
+        async nextStep() {
             if (this.step === 1) {
                 const name = document.getElementById('parent_name')?.value?.trim();
                 const email = document.getElementById('email')?.value?.trim();
@@ -1128,6 +1146,15 @@ function parentRegData() {
                     return;
                 }
                 this.parentPasswordError = '';
+
+                const problems = await this.registrationProblems({
+                    email: email,
+                    ic: this.nationalityType === 'local' ? this.parentIcRaw : '',
+                });
+                if (problems.length) {
+                    alert(problems.join('\n'));
+                    return;
+                }
             }
 
             if (this.step === 2) {
@@ -1144,6 +1171,11 @@ function parentRegData() {
                     const childName = document.getElementById('child_name')?.value?.trim();
                     if (!childName) {
                         alert('Please enter your child\'s full name.');
+                        return;
+                    }
+                    const problems = await this.registrationProblems({ ic: this.childIcRaw });
+                    if (problems.length) {
+                        alert(problems.join('\n'));
                         return;
                     }
                 }

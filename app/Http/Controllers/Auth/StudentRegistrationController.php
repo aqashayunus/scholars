@@ -12,8 +12,10 @@ use App\Models\StudentAssignment;
 use App\Models\Subject;
 use App\Models\Teacher;
 use App\Models\User;
+use App\Rules\ValidMyKad;
 use App\Services\Email\EmailAutomationService;
 use App\Services\InvoiceService;
+use App\Support\MyKad;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -78,7 +80,7 @@ class StudentRegistrationController extends Controller
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'min:2', 'max:255'],
-            'ic_number' => ['required', 'string', 'regex:/^[0-9]{6}-[0-9]{2}-[0-9]{4}$/'],
+            'ic_number' => ['required', 'string', 'regex:/^[0-9]{6}-[0-9]{2}-[0-9]{4}$/', new ValidMyKad],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'phone' => ['required', 'string', 'min:8', 'max:50', 'regex:/^[0-9\s\-\+\(\)]+$/'],
             'password' => ['required', 'string', 'min:8', 'confirmed', 'regex:/^(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9]).+$/'],
@@ -137,11 +139,11 @@ class StudentRegistrationController extends Controller
             }
         }
 
-        // Normalise IC and check uniqueness
+        // Normalise IC and check uniqueness (students and users: one IC, one person)
         $icHash = Student::hashIc($validated['ic_number']);
-        if (Student::where('ic_number_hash', $icHash)->exists()) {
+        if (MyKad::isTaken($validated['ic_number'])) {
             return back()->withInput()->withErrors([
-                'ic_number' => 'A student account with this IC number is already registered.',
+                'ic_number' => 'This IC number is already registered. Please log in, or contact us if this is a mistake.',
             ]);
         }
 
@@ -169,6 +171,7 @@ class StudentRegistrationController extends Controller
                     'user_id' => $user->id,
                     'ic_number_hash' => $icHash,
                     'ic_masked' => Student::maskedIc($validated['ic_number']),
+                    'ic_number' => MyKad::format($validated['ic_number']),
                     'gender' => $gender,
                     'nationality' => $validated['nationality'],
                     'state' => $validated['state'],
