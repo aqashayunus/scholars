@@ -2055,6 +2055,32 @@
         {{-- TAB: MASTER TIMETABLE & ACADEMIC CALENDAR                         --}}
         {{-- ══════════════════════════════════════════════════════════════════ --}}
         <div id="tab-timetable" class="admin-tab-content hidden space-y-6">
+            {{-- Google Calendar sync status + Sync now --}}
+            @if (! empty($googleSync['connected']))
+                <div class="flex flex-col gap-3 rounded-2xl border border-primary-100 bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div class="flex items-start gap-3">
+                        <span class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-50 text-primary">
+                            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                        </span>
+                        <div>
+                            <p class="text-sm font-semibold text-slate-800">Google Calendar sync</p>
+                            <p class="text-xs text-slate-500">
+                                Last synced:
+                                {{ $googleSync['lastRunAt'] ? $googleSync['lastRunAt']->timezone(config('app.timezone'))->format('d M Y, g:ia').' ('.$googleSync['lastRunAt']->diffForHumans().')' : 'never' }}
+                                · {{ $googleSync['auto'] ? 'Auto-sync every 5 minutes is on' : 'Auto-sync is off' }}
+                            </p>
+                        </div>
+                    </div>
+                    <form method="POST" action="{{ route('admin.google.sync-calendar') }}" x-data="{ busy: false }" @submit="busy = true">
+                        @csrf
+                        <button type="submit" :disabled="busy" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-900 disabled:cursor-wait disabled:opacity-70 sm:w-auto">
+                            <svg class="h-4 w-4" :class="busy && 'animate-spin'" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                            <span x-text="busy ? 'Syncing…' : 'Sync now'">Sync now</span>
+                        </button>
+                    </form>
+                </div>
+            @endif
+
             {{-- Calendar Component --}}
             <x-calendar.google-calendar 
                 role="admin"

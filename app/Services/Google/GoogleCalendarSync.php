@@ -7,6 +7,7 @@ use App\Models\LiveClass;
 use App\Models\Teacher;
 use App\Services\TimetableService;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * Google Calendar → Scholars. The admin creates classes in admin@'s Google
@@ -22,6 +23,8 @@ class GoogleCalendarSync
 {
     /** Matches "[OS-12]", "[os-012]", "[ OS-7 ]" in an event title. */
     private const CODE_PATTERN = '/\[\s*OS-(\d+)\s*\]/i';
+
+    public const LAST_RUN_KEY = 'google-calendar-sync:last-run';
 
     public function __construct(
         private GoogleWorkspaceClient $google,
@@ -147,7 +150,19 @@ class GoogleCalendarSync
             }
         }
 
+        if (! $dryRun) {
+            Cache::forever(self::LAST_RUN_KEY, now()->toIso8601String());
+        }
+
         return $result;
+    }
+
+    /** When the last real (not dry-run) sync finished, from the button or the scheduler. */
+    public static function lastRunAt(): ?Carbon
+    {
+        $at = Cache::get(self::LAST_RUN_KEY);
+
+        return is_string($at) ? Carbon::parse($at) : null;
     }
 
     private function courseFromTitle(string $summary): ?Course

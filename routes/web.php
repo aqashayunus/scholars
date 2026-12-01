@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\CourseRosterController as AdminCourseRosterContro
 use App\Http\Controllers\Admin\CurriculumController as AdminCurriculumController;
 use App\Http\Controllers\Admin\EmailManagementController;
 use App\Http\Controllers\Admin\FinanceController as AdminFinanceController;
+use App\Http\Controllers\Admin\GoogleCalendarSyncController;
 use App\Http\Controllers\Admin\RenewalAdminController;
 use App\Http\Controllers\Admin\SettingsController as AdminSettingsController;
 use App\Http\Controllers\Admin\StudentIcController;
@@ -515,6 +516,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     // ── Admin Master Timetable & Academic Calendar Management ──
     Route::get('/timetable', [TimetableController::class, 'adminIndex'])->name('timetable');
     Route::post('/classes/quick-create', [TimetableController::class, 'adminQuickCreateSession'])->name('classes.quick-create');
+    Route::post('/google/sync-calendar', GoogleCalendarSyncController::class)->middleware('throttle:6,1')->name('google.sync-calendar');
     Route::post('/classes/{id}/reschedule-direct', [TimetableController::class, 'adminReschedule'])->name('classes.reschedule-direct');
     Route::post('/academic-events', [TimetableController::class, 'storeAcademicEvent'])->name('academic-events.store');
     Route::put('/academic-events/{id}', [TimetableController::class, 'updateAcademicEvent'])->name('academic-events.update');

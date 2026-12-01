@@ -38,6 +38,7 @@ use App\Models\Testimonial;
 use App\Models\User;
 use App\Services\Email\AudienceResolverService;
 use App\Services\Email\EmailVariableRegistry;
+use App\Services\Google\GoogleCalendarSync;
 use App\Services\StudentAccessRestrictionService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -469,6 +470,11 @@ class DashboardMetricsService
         ];
         $allBlogPosts = BlogPost::with('author')->latest('created_at')->get();
         $allTestimonials = Testimonial::latest()->get();
+        $googleSync = [
+            'connected' => (bool) config('services.google_workspace.credentials'),
+            'auto' => (bool) config('services.google_workspace.calendar_sync'),
+            'lastRunAt' => GoogleCalendarSync::lastRunAt(),
+        ];
         $allTasks = Assignment::with(['course.subject', 'results.student.user'])
             ->latest('id')
             ->get();
@@ -578,7 +584,7 @@ class DashboardMetricsService
             'recentLogs' => $recentLogs, 'restrictedStudentsCount' => $restrictedStudentsCount,
             'nonActiveUsers' => $nonActiveUsers, 'nonActiveUsersCount' => $nonActiveUsersCount, 'nonActiveStudentsCount' => $nonActiveStudentsCount, 'nonActiveTeachersCount' => $nonActiveTeachersCount, 'nonActiveParentsCount' => $nonActiveParentsCount,
             'totalClassesThisWeek' => $totalClassesThisWeek, 'classesToday' => $classesToday, 'rescheduledCount' => $rescheduledCount, 'academicEventsCount' => $academicEventsCount,
-            'popupSettings' => $popupSettings, 'allBlogPosts' => $allBlogPosts, 'allTestimonials' => $allTestimonials,
+            'popupSettings' => $popupSettings, 'allBlogPosts' => $allBlogPosts, 'allTestimonials' => $allTestimonials, 'googleSync' => $googleSync,
             'allDiagnosticStudents' => $allDiagnosticStudents, 'diagnosticTotalStudents' => $diagnosticTotalStudents, 'diagnosticCompletedCount' => $diagnosticCompletedCount, 'diagnosticPendingCount' => $diagnosticPendingCount,
             'diagnosticCompletionRate' => $diagnosticCompletionRate, 'diagnosticAvgScore' => $diagnosticAvgScore, 'diagnosticCemerlangCount' => $diagnosticCemerlangCount, 'diagnosticBaikCount' => $diagnosticBaikCount,
             'diagnosticSederhanaCount' => $diagnosticSederhanaCount, 'diagnosticPerluBimbinganCount' => $diagnosticPerluBimbinganCount,
