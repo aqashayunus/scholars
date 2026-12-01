@@ -3,26 +3,34 @@
 
     <div class="screen-only space-y-6">
 
-        {{-- ── FLASH ALERTS (CRUD Feedback) ── --}}
-        @if(session('success'))
-            <div class="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-2xl text-xs flex items-center justify-between shadow-2xs">
-                <div class="flex items-center gap-2.5">
-                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-                    <span class="font-medium">{{ session('success') }}</span>
+        {{-- ── FLASH TOASTS (CRUD Feedback) ──
+             Slide in at the top right and fade out by themselves
+             (success 3.5s, error 6s); hovering keeps them open. --}}
+        @foreach (['success' => 3500, 'error' => 6000] as $type => $ms)
+            @if (session($type))
+                <div x-data="{ show: false, timer: null, hide() { this.timer = setTimeout(() => this.show = false, {{ $ms }}) } }"
+                     x-init="$nextTick(() => { show = true; hide() })"
+                     x-show="show" x-cloak
+                     @mouseenter="clearTimeout(timer)" @mouseleave="hide()"
+                     x-transition:enter="transition ease-out duration-300"
+                     x-transition:enter-start="opacity-0 -translate-y-2"
+                     x-transition:enter-end="opacity-100 translate-y-0"
+                     x-transition:leave="transition ease-in duration-500"
+                     x-transition:leave-start="opacity-100"
+                     x-transition:leave-end="opacity-0"
+                     role="{{ $type === 'error' ? 'alert' : 'status' }}"
+                     class="fixed top-4 right-4 left-4 sm:left-auto sm:w-96 z-[80] flex items-center gap-3 bg-white border border-gray-200 rounded-xl shadow-lg px-4 py-3">
+                    <span class="w-8 h-8 rounded-full flex items-center justify-center shrink-0 {{ $type === 'error' ? 'bg-rose-50 text-rose-600' : 'bg-blue-50 text-blue-600' }}">
+                        @if ($type === 'error')
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 8v4m0 4h.01"/></svg>
+                        @else
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                        @endif
+                    </span>
+                    <p class="text-sm font-medium text-gray-800">{{ session($type) }}</p>
                 </div>
-                <button onclick="this.parentElement.remove()" class="text-emerald-500 hover:text-emerald-800 text-sm font-normal">×</button>
-            </div>
-        @endif
-
-        @if(session('error'))
-            <div class="bg-rose-50 border border-rose-200 text-rose-800 px-4 py-3 rounded-2xl text-xs flex items-center justify-between shadow-2xs">
-                <div class="flex items-center gap-2.5">
-                    <span class="w-2 h-2 rounded-full bg-rose-500"></span>
-                    <span class="font-medium">{{ session('error') }}</span>
-                </div>
-                <button onclick="this.parentElement.remove()" class="text-rose-500 hover:text-rose-800 text-sm font-normal">×</button>
-            </div>
-        @endif
+            @endif
+        @endforeach
 
         @if(isset($errors) && $errors->any())
             <div class="bg-rose-50 border border-rose-200 text-rose-800 px-4 py-3 rounded-2xl text-xs space-y-1 shadow-2xs">
