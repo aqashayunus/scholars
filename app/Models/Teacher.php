@@ -40,6 +40,12 @@ class Teacher extends Model
         return $this->belongsToMany(Subject::class, 'teacher_subject');
     }
 
+    /** The teacher's reference code, e.g. "OST-007" (from the id, like a course's "OS-012"). */
+    public function getCodeAttribute(): string
+    {
+        return sprintf('OST-%03d', $this->id);
+    }
+
     public function getNameAttribute()
     {
         return $this->user->name;

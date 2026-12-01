@@ -33,6 +33,7 @@ use App\Models\Subject;
 use App\Models\SubjectTopic;
 use App\Models\Teacher;
 use App\Models\TeacherApplication;
+use App\Models\TeacherClassClaim;
 use App\Models\TeachingGig;
 use App\Models\Testimonial;
 use App\Models\User;
@@ -98,6 +99,20 @@ class DashboardMetricsService
         $teacherPayoutEst = $totalRevenue * ($teacherCutPct / 100);
         $netPlatformMargin = $totalRevenue * ((100 - $teacherCutPct) / 100);
         $avgTeacherRating = round((float) Teacher::avg('rating') ?: 4.85, 2);
+
+        // Teacher Payout card: from the teachers' real class claims, so it moves
+        // as soon as a claim is submitted (not only once it is approved and paid).
+        $claimTotals = TeacherClassClaim::query()
+            ->selectRaw('status, COUNT(*) as n, COALESCE(SUM(amount), 0) as total')
+            ->groupBy('status')->get()->keyBy('status');
+        $claimTotal = fn (string $status, string $field = 'total') => (float) ($claimTotals->get($status)?->getAttribute($field) ?? 0);
+        $teacherPayout = [
+            'owed' => $claimTotal('pending') + $claimTotal('approved'),
+            'pending_count' => (int) $claimTotal('pending', 'n'),
+            'approved_count' => (int) $claimTotal('approved', 'n'),
+            'paid_this_month' => (float) TeacherClassClaim::where('status', 'paid')
+                ->whereBetween('paid_at', [$now->copy()->startOfMonth(), $now->copy()->endOfMonth()])->sum('amount'),
+        ];
 
         // ── 3. Full Database Collections ─────────────────────────────────────
         $allPayments = Payment::with(['user', 'course.subject', 'student.user', 'payer', 'invoice'])->latest('id')->get();
@@ -574,7 +589,7 @@ class DashboardMetricsService
             'activeEnrollments' => $activeEnrollments, 'totalSubjects' => $totalSubjects, 'totalLiveClasses' => $totalLiveClasses, 'totalGigs' => $totalGigs,
             'totalRecordings' => $totalRecordings, 'totalMasteries' => $totalMasteries,
             'totalRevenue' => $totalRevenue, 'totalInvoicesCount' => $totalInvoicesCount, 'paidInvoicesCount' => $paidInvoicesCount, 'pendingInvoicesCount' => $pendingInvoicesCount,
-            'teacherPayoutEst' => $teacherPayoutEst, 'netPlatformMargin' => $netPlatformMargin, 'avgTeacherRating' => $avgTeacherRating,
+            'teacherPayoutEst' => $teacherPayoutEst, 'teacherPayout' => $teacherPayout, 'netPlatformMargin' => $netPlatformMargin, 'avgTeacherRating' => $avgTeacherRating,
             'teacherCutPct' => $teacherCutPct, 'currencySymbol' => $currencySymbol,
             'allPayments' => $allPayments, 'allFeeStructures' => $allFeeStructures, 'allInvoices' => $allInvoices, 'allStudentsList' => $allStudentsList, 'allCertificates' => $allCertificates, 'financialLogs' => $financialLogs, 'pendingProofPayments' => $pendingProofPayments, 'allVerificationPayments' => $allVerificationPayments,
             'allEnrollments' => $allEnrollments, 'allTeachers' => $allTeachers, 'allCourses' => $allCourses, 'allUsers' => $allUsers, 'allGigs' => $allGigs, 'allMasteries' => $allMasteries,

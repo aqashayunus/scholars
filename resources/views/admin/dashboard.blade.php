@@ -148,20 +148,21 @@
                     </div>
                 </div>
 
-                {{-- Card 5: Teacher Payout Est. (DB-configured cut %) --}}
-                <div class="admin-kpi-card">
+                {{-- Card 5: Teacher Payout, from the teachers' class claims (submitted + approved, not yet paid) --}}
+                <button type="button" onclick="if (typeof switchTab === 'function') switchTab('tab-teacher-claims')" class="admin-kpi-card text-left cursor-pointer hover:border-amber-200 transition" title="Open Teacher Claims">
                     <div>
                         <div class="flex items-center justify-between text-gray-500">
                             <span class="text-[11px] font-medium text-gray-500 uppercase tracking-wider">Teacher Payout</span>
                             <svg class="w-4 h-4 text-amber-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
                         </div>
-                        <h3 class="text-xl text-gray-900 mt-2 font-semibold tracking-tight">{{ $currencySymbol }} {{ number_format($teacherPayoutEst, 2) }}</h3>
+                        <h3 class="text-xl text-gray-900 mt-2 font-semibold tracking-tight">{{ $currencySymbol }} {{ number_format($teacherPayout['owed'], 2) }}</h3>
+                        <p class="text-[10px] text-gray-400 mt-0.5">To pay: {{ $teacherPayout['pending_count'] }} awaiting approval · {{ $teacherPayout['approved_count'] }} approved</p>
                     </div>
                     <div class="flex items-center justify-between text-[11px] font-normal text-amber-700 pt-2 border-t border-gray-100">
-                        <span class="px-1.5 py-0.2 rounded bg-amber-50 text-amber-800 font-medium text-[10px]">{{ $teacherCutPct }}% Cut</span>
-                        <span class="text-gray-500 font-normal truncate">{{ $totalTeachers }} Mentors</span>
+                        <span class="px-1.5 py-0.2 rounded bg-amber-50 text-amber-800 font-medium text-[10px]">{{ $teacherPayout['pending_count'] }} to review</span>
+                        <span class="text-gray-500 font-normal truncate">{{ $currencySymbol }} {{ number_format($teacherPayout['paid_this_month'], 2) }} paid this month</span>
                     </div>
-                </div>
+                </button>
 
                 {{-- Card 6: Average Rating --}}
                 <div class="admin-kpi-card">
@@ -418,6 +419,7 @@
                                     });
                                     $teacherDetailsPayload = [
                                         'id' => $t->id,
+                                        'code' => $t->code,
                                         'name' => $t->user->name ?? 'Teacher #' . $t->id,
                                         'email' => $t->user->email ?? '—',
                                         'phone' => $t->user->phone ?? '—',
@@ -470,6 +472,7 @@
                                                 <span class="text-[10px] text-gray-400 font-normal italic">(Inactive)</span>
                                             @endif
                                         </div>
+                                        <div class="text-[11px] text-gray-500 mt-0.5">Teacher code: <span class="font-mono font-semibold text-blue-700">{{ $t->code }}</span></div>
                                     </td>
                                     <td class="py-3.5 px-4 text-gray-500 font-normal">{{ $t->user->email ?? '—' }}</td>
                                     <td class="py-3.5 px-4 font-normal text-gray-800">{{ $t->specialization ?? 'General' }}</td>
@@ -4674,7 +4677,7 @@
                                 <td class="py-3.5 px-4 font-medium text-gray-900">Educator Payroll &amp; Allocations</td>
                                 <td class="py-3.5 px-4 text-gray-600 font-normal">Verified Teaching Staff</td>
                                 <td class="py-3.5 px-4 text-blue-600 font-medium">{{ $allTeachers->count() }} Active Teachers</td>
-                                <td class="py-3.5 px-4 text-amber-700 font-semibold">RM {{ number_format($teacherPayoutEst, 2) }}</td>
+                                <td class="py-3.5 px-4 text-amber-700 font-semibold">RM {{ number_format($teacherPayout['owed'], 2) }} <span class="block text-[10px] text-gray-400 font-normal">to pay from claims</span></td>
                                 <td class="py-3.5 px-4"><span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-medium text-[10px]">CURRENT</span></td>
                                 <td class="py-3.5 px-4 text-right"><button onclick="switchTab('tab-teachers')" class="text-blue-600 hover:text-blue-800 font-medium">View Mentors →</button></td>
                             </tr>
@@ -5190,7 +5193,7 @@
                             <h4 id="modalTeacherDetailName" class="text-sm font-semibold text-gray-900 mt-0.5 tracking-tight">—</h4>
                         </div>
                         <div class="text-right">
-                            <span class="text-[10px] font-semibold uppercase tracking-wider text-gray-500">Teacher ID</span>
+                            <span class="text-[10px] font-semibold uppercase tracking-wider text-gray-500">Teacher Code</span>
                             <div id="modalTeacherDetailRef" class="font-mono text-xs font-medium text-gray-800 mt-0.5">—</div>
                         </div>
                     </div>
@@ -10359,7 +10362,7 @@
                 };
 
                 setTxt('modalTeacherDetailName', data.name);
-                setTxt('modalTeacherDetailRef', data.id ? '#' + data.id : '—');
+                setTxt('modalTeacherDetailRef', data.code || (data.id ? '#' + data.id : '—'));
                 setTxt('modalTeacherDetailEmail', data.email);
                 setTxt('modalTeacherDetailPhone', data.phone);
                 setTxt('modalTeacherDetailIc', data.ic);

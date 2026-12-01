@@ -15,7 +15,7 @@
         <div class="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
                 <h1 class="font-heading font-black text-2xl text-gray-900">Welcome back, {{ $firstName }}</h1>
-                <p class="text-xs text-gray-500 font-medium mt-0.5">{{ now()->format('l, d F Y') }} • Manage your classes, learning materials and student progress in one place.</p>
+                <p class="text-xs text-gray-500 font-medium mt-0.5">@isset($teacher)<span class="font-mono font-semibold text-blue-700">{{ $teacher->code }}</span> • @endisset{{ now()->format('l, d F Y') }} • Manage your classes, learning materials and student progress in one place.</p>
             </div>
 
             <div class="flex flex-wrap items-center gap-2 shrink-0">

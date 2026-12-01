@@ -93,6 +93,7 @@
                             <td class="py-3.5 px-4">
                                 <div class="font-medium text-gray-900">{{ $teacherName }}</div>
                                 <div class="text-[11px] text-gray-500 font-normal">{{ $teacherEmail }}</div>
+                                @if($claim->teacher)<div class="text-[11px] font-mono font-semibold text-blue-700">{{ $claim->teacher->code }}</div>@endif
                             </td>
 
                             {{-- 3. Class & Subject --}}
