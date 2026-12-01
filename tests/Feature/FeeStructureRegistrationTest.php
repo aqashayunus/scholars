@@ -117,11 +117,14 @@ class FeeStructureRegistrationTest extends TestCase
         // Verify redirect to success page
         $response->assertRedirect(route('register.student.success', ['id' => $student->id]));
 
-        // Verify success page shows invoice and FPX payment option
+        // The success page shows next steps only: no invoice, price or pay button (2026-12-01)
         $successResponse = $this->actingAs($user)->get(route('register.student.success', ['id' => $student->id]));
         $successResponse->assertStatus(200);
-        $successResponse->assertSee($invoice->invoice_number);
-        $successResponse->assertSee('Pay Tuition Now via FPX');
+        $successResponse->assertSee('What happens next');
+        $successResponse->assertSee('Nothing needs to be paid on this page.');
+        $successResponse->assertDontSee($invoice->invoice_number);
+        $successResponse->assertDontSee('Pay Tuition Now');
+        $successResponse->assertDontSee('RM '.number_format($invoice->total_amount, 2));
 
         // Cleanup test data
         $invoice->items()->delete();

@@ -239,9 +239,8 @@ class StudentRegistrationController extends Controller
         }
 
         $maskedIc = session('reg_ic_masked');
-        $invoice = $student->invoices()->with(['items', 'feeStructure'])->latest('id')->first();
 
-        return view('auth.register-success-student', compact('student', 'maskedIc', 'invoice'));
+        return view('auth.register-success-student', compact('student', 'maskedIc'));
     }
 
     /**
