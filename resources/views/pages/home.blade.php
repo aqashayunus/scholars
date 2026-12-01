@@ -328,7 +328,6 @@
     {{-- ══════════════════════════════════════════════
          SECTION 6: TESTIMONIALS
     ══════════════════════════════════════════════ --}}
-    @if ($testimonials->isNotEmpty())
     <section class="py-20 bg-surface">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="text-center mb-14">
@@ -337,6 +336,7 @@
                 <p class="section-subtitle mt-4">What our students and parents tell us.</p>
             </div>
 
+            @if ($testimonials->isNotEmpty())
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                 @foreach ($testimonials as $t)
                 <div class="card relative overflow-hidden">
@@ -366,9 +366,19 @@
             <div class="text-center mt-10">
                 <a href="{{ route('success-stories') }}" class="btn-secondary">Read More Stories</a>
             </div>
+            @else
+            {{-- No real testimonials yet: an honest note, never made-up quotes --}}
+            <div class="card max-w-2xl mx-auto text-center py-10">
+                <div class="text-6xl text-primary-100 font-serif leading-none select-none mb-2">"</div>
+                <h3 class="font-heading font-bold text-xl text-charcoal mb-3">Our first stories are on their way</h3>
+                <p class="text-muted text-sm leading-relaxed">Olympian Scholars started in {{ config('company.since') }}. As our students progress, we will share their stories here, with their permission.</p>
+                <div class="mt-6">
+                    <a href="{{ route('register') }}" class="btn-primary">Start Your Success Story</a>
+                </div>
+            </div>
+            @endif
         </div>
     </section>
-    @endif
 
 
 

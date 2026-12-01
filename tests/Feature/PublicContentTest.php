@@ -52,12 +52,14 @@ class PublicContentTest extends TestCase
 
     public function test_testimonials_appear_only_when_real_ones_exist(): void
     {
-        $this->get(route('home'))->assertDontSee('What Our Students Say');
+        $this->get(route('home'))->assertSee('What Our Students Say')
+            ->assertSee('Our first stories are on their way')->assertDontSee('Read More Stories');
         $this->get(route('success-stories'))->assertSee('Our first stories are on their way');
 
         Testimonial::create(['name' => 'Puan Aminah', 'role' => 'Parent', 'quote' => 'Anak saya lebih yakin.', 'rating' => 5, 'is_active' => true]);
 
-        $this->get(route('home'))->assertSee('What Our Students Say')->assertSee('Puan Aminah');
+        $this->get(route('home'))->assertSee('What Our Students Say')->assertSee('Puan Aminah')
+            ->assertDontSee('Our first stories are on their way');
         $this->get(route('success-stories'))->assertSee('Anak saya lebih yakin.');
     }
 
