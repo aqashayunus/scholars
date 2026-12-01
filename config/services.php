@@ -42,4 +42,12 @@ return [
         'sandbox' => env('BILLPLZ_SANDBOX', true),
     ],
 
+    // Google Workspace (one user: admin@). The service account acts as that
+    // user through domain-wide delegation. Keep the key outside public_html.
+    'google_workspace' => [
+        'credentials' => env('GOOGLE_SA_KEY_PATH'),
+        'impersonate' => env('GOOGLE_IMPERSONATE', 'admin@olympianscholars.com'),
+        'calendar_id' => env('GOOGLE_CALENDAR_ID', 'primary'),
+    ],
+
 ];
