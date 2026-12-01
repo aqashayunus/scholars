@@ -4,18 +4,51 @@ namespace App\Models;
 
 use App\Enums\StudentStatus;
 use App\Support\MyKad;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 /**
  * @property string|null $ic_masked Masked IC, e.g. "******-**-1234"
  * @property string|null $ic_number Full IC, encrypted at rest (since 2026-11-30; older rows have only the hash)
  */
-class User extends Authenticatable
+class User extends Authenticatable implements MustVerifyEmail
 {
     use HasFactory, Notifiable;
+
+    /**
+     * Email verification (2026-12-01) is only for people who sign themselves
+     * up: accounts made by admin, by a parent (child accounts) or by imports
+     * count as verified unless email_verified_at is set explicitly (null or a date).
+     * Self-registration calls requireEmailVerification() right after creating the user.
+     */
+    protected static function booted(): void
+    {
+        static::creating(function (User $user) {
+            if (! array_key_exists('email_verified_at', $user->getAttributes())) {
+                $user->email_verified_at = now();
+            }
+        });
+    }
+
+    /** Mark this self-registered account as unverified and email the verification link. */
+    public function requireEmailVerification(bool $send = true): void
+    {
+        $this->forceFill(['email_verified_at' => null])->save();
+
+        if ($send) {
+            try {
+                $this->sendEmailVerificationNotification();
+            } catch (Throwable $e) {
+                // They can press "Resend" on the verify page; don't fail the registration.
+                Log::warning("Verification email to user #{$this->id} failed: ".$e->getMessage());
+            }
+        }
+    }
 
     protected $fillable = [
         'name', 'email', 'password', 'phone', 'avatar', 'ic_number_hash', 'ic_masked', 'ic_number',

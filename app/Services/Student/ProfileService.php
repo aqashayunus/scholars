@@ -108,16 +108,19 @@ class ProfileService
         }
 
         $user->name = $validated['name'];
+        $emailChanged = ! empty($validated['email']) && $user->email !== $validated['email'];
         if (! empty($validated['email'])) {
-            if ($user->email !== $validated['email']) {
-                $user->email_verified_at = null;
-            }
             $user->email = $validated['email'];
         }
         if (isset($validated['phone'])) {
             $user->phone = $validated['phone'];
         }
         $user->save();
+
+        // A new email must be verified too: send the link to the new address.
+        if ($emailChanged) {
+            $user->requireEmailVerification();
+        }
 
         if ($student) {
             $student->update([

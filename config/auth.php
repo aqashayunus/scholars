@@ -114,4 +114,10 @@ return [
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
+    /*
+    | Self-registration: also reject emails whose domain has no mail server
+    | (DNS lookup). Off in tests so they never touch the network.
+    */
+    'registration_email_dns' => (bool) env('REGISTRATION_EMAIL_DNS_CHECK', true),
+
 ];

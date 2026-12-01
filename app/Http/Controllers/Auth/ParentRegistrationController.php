@@ -8,6 +8,7 @@ use App\Models\Setting;
 use App\Models\Student;
 use App\Models\Subject;
 use App\Models\User;
+use App\Rules\RealEmailAddress;
 use App\Rules\ValidMyKad;
 use App\Services\Email\EmailAutomationService;
 use App\Services\ParentLinkService;
@@ -110,7 +111,7 @@ class ParentRegistrationController extends Controller
         $rules = [
             'nationality_type' => ['required', 'in:local,international'],
             'parent_name' => ['required', 'string', 'min:2', 'max:255'],
-            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'email' => ['required', 'email', 'max:255', 'unique:users,email', new RealEmailAddress],
             'phone' => ['required', 'string', 'min:8', 'max:50', 'regex:/^[0-9\s\-\+\(\)]+$/'],
             'password' => ['required', 'string', 'min:8', 'confirmed', 'regex:/^(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9]).+$/'],
             'relationship' => ['required', 'string', 'max:30'],
@@ -213,6 +214,7 @@ class ParentRegistrationController extends Controller
                     'password' => Hash::make($validated['password']),
                 ]);
                 $parentUser->role = 'parent';
+                $parentUser->email_verified_at = null; // self-registered: must click the verification link
                 $parentUser->save();
 
                 if ($hasExistingChild) {
@@ -316,6 +318,9 @@ class ParentRegistrationController extends Controller
             });
 
             Auth::login($result['parent']);
+
+            // Email the verification link (the parent portal stays locked until it is clicked)
+            $result['parent']->requireEmailVerification();
 
             // A 'pending' link (existing student already has another guardian on
             // file) grants no access yet — do not expose that child's billing

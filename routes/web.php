@@ -100,7 +100,7 @@ require __DIR__.'/auth.php';
 // ──────────────────────────────────────────────────
 // STUDENT DASHBOARD (7 MAIN MENU STRUCTURE)
 // ──────────────────────────────────────────────────
-Route::prefix('student')->name('student.')->middleware(['auth', 'role:student'])->group(function () {
+Route::prefix('student')->name('student.')->middleware(['auth', 'verified', 'role:student'])->group(function () {
     Route::get('/dashboard', [StudentDashboardController::class, 'dashboard'])->name('dashboard');
 
     // Protected Academic Routes (blocked if student has overdue payment)
@@ -158,7 +158,7 @@ Route::prefix('student')->name('student.')->middleware(['auth', 'role:student'])
 // ──────────────────────────────────────────────────
 // PARENT DASHBOARD
 // ──────────────────────────────────────────────────
-Route::prefix('parent')->name('parent.')->middleware(['auth', 'role:parent'])->group(function () {
+Route::prefix('parent')->name('parent.')->middleware(['auth', 'verified', 'role:parent'])->group(function () {
     Route::get('/dashboard', [ParentDashboardController::class, 'dashboard'])->name('dashboard');
     Route::post('/children', [ParentDashboardController::class, 'storeChild'])->name('children.store');
     Route::post('/connect-child', [ParentDashboardController::class, 'connectChild'])->name('children.connect')->middleware('throttle:10,1');

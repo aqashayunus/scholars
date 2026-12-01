@@ -12,6 +12,7 @@ use App\Models\StudentAssignment;
 use App\Models\Subject;
 use App\Models\Teacher;
 use App\Models\User;
+use App\Rules\RealEmailAddress;
 use App\Rules\ValidMyKad;
 use App\Services\Email\EmailAutomationService;
 use App\Services\InvoiceService;
@@ -81,7 +82,7 @@ class StudentRegistrationController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'min:2', 'max:255'],
             'ic_number' => ['required', 'string', 'regex:/^[0-9]{6}-[0-9]{2}-[0-9]{4}$/', new ValidMyKad],
-            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'email' => ['required', 'email', 'max:255', 'unique:users,email', new RealEmailAddress],
             'phone' => ['required', 'string', 'min:8', 'max:50', 'regex:/^[0-9\s\-\+\(\)]+$/'],
             'password' => ['required', 'string', 'min:8', 'confirmed', 'regex:/^(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9]).+$/'],
             'nationality' => ['required', 'string', 'max:50'],
@@ -164,6 +165,7 @@ class StudentRegistrationController extends Controller
                     'password' => Hash::make($validated['password']),
                 ]);
                 $user->role = 'student';
+                $user->email_verified_at = null; // self-registered: must click the verification link
                 $user->save();
 
                 // 2. Create Student profile
@@ -192,6 +194,9 @@ class StudentRegistrationController extends Controller
 
                 return $student;
             });
+
+            // Email the verification link (the student portal stays locked until it is clicked)
+            $request->user()?->requireEmailVerification(); // logged in just above
 
             // Trigger automated email communication (sent synchronously for immediate greeting delivery)
             try {

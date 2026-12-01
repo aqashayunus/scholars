@@ -28,6 +28,15 @@
                 'text' => 'Any fees will be sent to your email and shown under Fees in your portal. Nothing needs to be paid on this page.',
             ],
     ];
+
+    // Self-registered accounts must verify their email first (2026-12-01).
+    $user = auth()->user();
+    if ($user && ! $user->hasVerifiedEmail()) {
+        array_unshift($steps, [
+            'title' => 'Verify your email',
+            'text' => 'We sent a verification link to '.$user->email.'. Open it to unlock your portal. Check Spam or Promotions if you don\'t see it.',
+        ]);
+    }
 @endphp
 
 <div class="card mb-6 text-left">
