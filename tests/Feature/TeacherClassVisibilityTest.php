@@ -87,6 +87,27 @@ class TeacherClassVisibilityTest extends TestCase
         $this->assertSame([$relief->id], $reliefIds);
     }
 
+    public function test_the_dashboard_todays_classes_card_lists_the_relief_class_for_the_relief_teacher_only(): void
+    {
+        $this->travelTo(now()->setTime(9, 0));
+        $class = $this->classFor($this->relief, 'Relief class');
+        $class->update(['meeting_url' => 'https://meet.google.com/abc-defg-hij']);
+        $this->classFor($this->owner, 'Ended class', -3);
+
+        $this->actingAs(User::findOrFail($this->relief->user_id))
+            ->get(route('teacher.dashboard'))->assertOk()
+            ->assertSee('Relief class')
+            ->assertDontSee('No running or upcoming classes today.')
+            // Not the relief teacher's course, so Join goes to the Meet link
+            ->assertSee('https://meet.google.com/abc-defg-hij');
+
+        $this->actingAs(User::findOrFail($this->owner->user_id))
+            ->get(route('teacher.dashboard'))->assertOk()
+            ->assertDontSee('Relief class')
+            ->assertDontSee('Ended class')
+            ->assertSee('No running or upcoming classes today.');
+    }
+
     public function test_changing_the_course_teacher_hands_over_upcoming_classes_but_not_relief_ones(): void
     {
         $newTeacher = Teacher::factory()->create();

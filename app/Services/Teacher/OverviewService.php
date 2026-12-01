@@ -177,6 +177,8 @@ class OverviewService
             ->orderBy('scheduled_at')
             ->get();
 
+        $dashboardClasses = $this->dashboardClassItems($todaysClasses, $courseIds->all());
+
         $upcomingClass = LiveClass::where(function ($q) use ($courseIds, $teacher) {
             $q->taughtBy($teacher, $courseIds);
         })
@@ -232,11 +234,60 @@ class OverviewService
         ];
 
         return compact(
-            'teacher', 'courses', 'totalStudents', 'todaysClasses',
+            'teacher', 'courses', 'totalStudents', 'todaysClasses', 'dashboardClasses',
             'upcomingClass', 'openGigsCount', 'claimedGigs', 'recentEarnings',
             'attStats', 'pendingReviews', 'pendingReviewCount',
             'catchUpStudents', 'attentionStudents', 'performanceBySubject', 'announcements'
         );
+    }
+
+    /**
+     * Rows for the dashboard's "Today's Classes" card: today's classes that
+     * are not cancelled and have not ended, with the times the card's timer
+     * needs. Join opens 15 minutes before the start. For a class on someone
+     * else's course (relief / Google Calendar co-host) the button goes straight
+     * to the Meet link, since the course workspace is the owner's.
+     *
+     * @param  Collection<int, LiveClass>  $classes
+     * @param  array<int, int>  $ownCourseIds
+     * @return list<array<string, mixed>>
+     */
+    private function dashboardClassItems($classes, array $ownCourseIds): array
+    {
+        $now = now();
+        $items = [];
+
+        foreach ($classes as $class) {
+            if ($class->getRawOriginal('status') === 'cancelled') {
+                continue;
+            }
+            $start = $class->scheduled_at;
+            $end = $start->copy()->addMinutes((int) ($class->duration_minutes ?: 60));
+            if ($now->gte($end)) {
+                continue;
+            }
+            $joinFrom = $start->copy()->subMinutes(15);
+            $isLive = $now->gte($start);
+            $isStartingSoon = ! $isLive && $now->gte($joinFrom);
+            $ownCourse = in_array((int) $class->course_id, array_map('intval', $ownCourseIds), true);
+
+            $items[] = [
+                'title' => $class->title,
+                'subtitle' => trim(($class->course->subject->name ?? $class->course->title ?? 'Class').' · '.$start->format('g:i A').' – '.$end->format('g:i A')),
+                'schedule_text' => $start->format('g:i A'),
+                'badge_text' => null,
+                'can_join' => $isLive || $isStartingSoon,
+                'is_live' => $isLive,
+                'is_starting_soon' => $isStartingSoon,
+                'join_window_ms' => $joinFrom->getTimestampMs(),
+                'start_ms' => $start->getTimestampMs(),
+                'end_ms' => $end->getTimestampMs(),
+                'course_id' => $ownCourse ? $class->course_id : null,
+                'meeting_url' => $class->meeting_url ?: route('teacher.classes'),
+            ];
+        }
+
+        return $items;
     }
 
     public function classesData(): array
