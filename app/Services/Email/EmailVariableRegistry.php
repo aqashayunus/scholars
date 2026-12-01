@@ -168,7 +168,7 @@ class EmailVariableRegistry
             $s = $context['student'];
             $sUser = $s->user;
             $data['student_name'] = $sUser?->name ?? 'Student #'.$s->id;
-            $data['student_id'] = 'STU-'.str_pad($s->id, 5, '0', STR_PAD_LEFT);
+            $data['student_id'] = $s->code;
             $data['student_email'] = $sUser?->email ?? '';
             $data['student_level'] = $s->level ?? 'General';
             $data['programme_name'] = $s->programme ?? 'Olympia Scholar Programme';
@@ -201,7 +201,7 @@ class EmailVariableRegistry
 
             if ($inv->student && ! isset($data['student_name'])) {
                 $data['student_name'] = $inv->student->user?->name ?? 'Student';
-                $data['student_id'] = 'STU-'.str_pad($inv->student_id, 5, '0', STR_PAD_LEFT);
+                $data['student_id'] = Student::codeFor((int) $inv->student_id);
             }
         }
 

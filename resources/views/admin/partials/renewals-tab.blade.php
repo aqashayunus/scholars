@@ -142,14 +142,14 @@
                                 $r = $row['renewal'];
                                 $name = $s->user->name ?? 'Student #'.$s->id;
                                 $parentName = $s->parents->first()?->name;
-                                $search = mb_strtolower($name.' '.($parentName ?? '').' '.($s->level ?? '').' '.($r?->level ?? '').' STU-'.str_pad($s->id, 4, '0', STR_PAD_LEFT));
+                                $search = mb_strtolower($name.' '.($parentName ?? '').' '.($s->level ?? '').' '.($r?->level ?? '').' '.$s->code);
                                 [$bLabel, $bClass] = $badge[$row['status']] ?? [ucfirst($row['status']), 'bg-gray-50 text-gray-600 border-gray-200'];
                             @endphp
                             <tr class="hover:bg-gray-50/60 transition"
                                 x-show="(status === 'all' || status === @js($row['status'])) && (q === '' || @js($search).includes(q.toLowerCase()))">
                                 <td class="py-3 px-4">
                                     <p class="font-semibold text-gray-900">{{ $name }}</p>
-                                    <p class="text-[10px] text-gray-400 font-normal">STU-{{ str_pad($s->id, 4, '0', STR_PAD_LEFT) }}{{ $parentName ? ' · '.$parentName : '' }}</p>
+                                    <p class="text-[10px] text-gray-400 font-normal">{{ $s->code }}{{ $parentName ? ' · '.$parentName : '' }}</p>
                                 </td>
                                 <td class="py-3 px-4 whitespace-nowrap">{{ $s->level ?: '—' }}</td>
                                 <td class="py-3 px-4 whitespace-nowrap {{ $r?->level ? 'text-gray-900 font-semibold' : 'text-gray-400' }}">{{ $r?->level ?: '—' }}</td>

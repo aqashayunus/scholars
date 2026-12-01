@@ -36,7 +36,7 @@
         <div class="bg-white rounded-3xl p-4 sm:p-6 border border-gray-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
                 <h1 class="font-heading font-black text-xl sm:text-2xl text-gray-900">Parent Dashboard</h1>
-                <p class="text-xs text-gray-500 font-medium mt-0.5">{{ now()->format('l, j F Y') }}</p>
+                <p class="text-xs text-gray-500 font-medium mt-0.5"><span class="font-mono font-semibold text-blue-700">{{ auth()->user()->parent_code }}</span> • {{ now()->format('l, j F Y') }}</p>
             </div>
 
             <div class="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3 w-full sm:w-auto">

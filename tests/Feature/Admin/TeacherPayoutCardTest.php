@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Models\Student;
 use App\Models\Teacher;
 use App\Models\TeacherClassClaim;
 use App\Models\User;
@@ -11,7 +12,7 @@ use Tests\TestCase;
 
 /**
  * The admin dashboard's Teacher Payout card counts the teachers' class claims
- * from the moment they are submitted, and each teacher has an OST-xxx code.
+ * from the moment they are submitted, and each teacher has an OS-Txxx code.
  */
 class TeacherPayoutCardTest extends TestCase
 {
@@ -85,7 +86,23 @@ class TeacherPayoutCardTest extends TestCase
 
     public function test_the_teacher_code_is_padded_from_the_id(): void
     {
-        $this->assertSame(sprintf('OST-%03d', $this->teacher->id), $this->teacher->code);
-        $this->assertMatchesRegularExpression('/^OST-\d{3,}$/', $this->teacher->code);
+        $this->assertSame(sprintf('OS-T%03d', $this->teacher->id), $this->teacher->code);
+        $this->assertMatchesRegularExpression('/^OS-T\d{3,}$/', $this->teacher->code);
+        $this->assertSame('OS-T007', Teacher::codeFor(7));
+        $this->assertSame('OS-T1234', Teacher::codeFor(1234));
+    }
+
+    public function test_students_and_parents_have_codes_on_their_dashboards(): void
+    {
+        $this->assertSame('OS-S042', Student::codeFor(42));
+        $this->assertSame('OS-P215', User::parentCodeFor(215));
+
+        $student = Student::factory()->create();
+        $this->actingAs(User::findOrFail($student->user_id))->get(route('student.dashboard'))->assertOk()
+            ->assertSee($student->code);
+
+        $parent = User::factory()->create(['role' => 'parent']);
+        $this->actingAs($parent)->get(route('parent.dashboard'))->assertOk()
+            ->assertSee($parent->parent_code);
     }
 }

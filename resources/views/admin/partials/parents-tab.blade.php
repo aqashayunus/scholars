@@ -61,7 +61,7 @@
                         <tr class="hover:bg-gray-50/60 transition target-row parent-account-row"
                             data-has-children="{{ $hasChildren ? 'yes' : 'no' }}">
                             <td class="py-3 px-4 font-mono text-gray-500 font-normal">
-                                PAR-{{ str_pad($p->id, 4, '0', STR_PAD_LEFT) }}
+                                {{ $p->parent_code }}
                             </td>
                             <td class="py-3 px-4">
                                 <div class="font-medium text-gray-900">{{ $p->name }}</div>

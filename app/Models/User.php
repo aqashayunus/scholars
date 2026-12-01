@@ -202,6 +202,17 @@ class User extends Authenticatable implements MustVerifyEmail
         };
     }
 
+    /** A parent's reference code, e.g. "OS-P215", from the user id (see Teacher::codeFor). */
+    public static function parentCodeFor(int $userId): string
+    {
+        return sprintf('OS-P%03d', $userId);
+    }
+
+    public function getParentCodeAttribute(): string
+    {
+        return self::parentCodeFor($this->id);
+    }
+
     public function teacherProfile()
     {
         return $this->hasOne(Teacher::class);

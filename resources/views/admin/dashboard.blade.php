@@ -667,7 +667,7 @@
                                     $studentName = $st->user->name ?? ('Student #' . $st->id);
                                     $studentEmail = $st->user->email ?? '—';
                                     $studentPhone = $st->user->phone ?? $st->parent_phone ?? '—';
-                                    $studentRef = 'STU-' . str_pad($st->id, 4, '0', STR_PAD_LEFT);
+                                    $studentRef = $st->code;
                                     $totalEnrollments = $st->enrollments->count();
                                     $activeEnrollments = $st->activeEnrollments->count();
                                     $parentCount = count($parentsData);
@@ -10195,7 +10195,7 @@
 
                 // Student Profile
                 setTxt('modalStudentName', data.name || 'Student');
-                setTxt('modalStudentRef', data.ref || 'STU-0000');
+                setTxt('modalStudentRef', data.ref || '—');
                 setTxt('modalStudentEmail', data.email);
                 setTxt('modalStudentPhone', data.phone);
                 setTxt('modalStudentLevel', data.level);

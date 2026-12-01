@@ -250,6 +250,17 @@ class Student extends Model
         );
     }
 
+    /** The student's reference code, e.g. "OS-S042" (see Teacher::codeFor). */
+    public static function codeFor(int $id): string
+    {
+        return sprintf('OS-S%03d', $id);
+    }
+
+    public function getCodeAttribute(): string
+    {
+        return self::codeFor($this->id);
+    }
+
     public function getNameAttribute()
     {
         return $this->user->name;

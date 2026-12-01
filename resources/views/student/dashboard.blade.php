@@ -40,7 +40,7 @@
         <div class="bg-white rounded-3xl p-6 sm:p-8 border border-gray-100 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
             <div class="space-y-1">
                 <h1 class="font-heading font-black text-2xl sm:text-3xl text-gray-900">Welcome back, {{ explode(' ', auth()->user()->name ?? 'Muhammad')[0] }}</h1>
-                <p class="text-xs sm:text-sm text-gray-500 font-medium">{{ $student->level ? $student->level . ' Student' : 'Student' }} • Olympian Scholars Learning Portal</p>
+                <p class="text-xs sm:text-sm text-gray-500 font-medium"><span class="font-mono font-semibold text-blue-700">{{ $student->code }}</span> • {{ $student->level ? $student->level . ' Student' : 'Student' }} • Olympian Scholars Learning Portal</p>
             </div>
 
             <div class="flex items-center gap-3 shrink-0 w-full sm:w-auto">
