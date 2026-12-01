@@ -3355,12 +3355,6 @@ parameters:
 			path: app/Http/Controllers/TimetableController.php
 
 		-
-			message: '#^Parameter \#3 \$actorId of method App\\Services\\TimetableService\:\:rescheduleByAdmin\(\) expects int, int\|string\|null given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/TimetableController.php
-
-		-
 			message: '#^Relation ''course'' is not found in App\\Models\\LiveClass model\.$#'
 			identifier: larastan.relationExistence
 			count: 1
@@ -9621,24 +9615,6 @@ parameters:
 		-
 			message: '#^Access to an undefined property App\\Models\\Course\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Course\>\:\:\$id\.$#'
 			identifier: property.notFound
-			count: 3
-			path: app/Services/TimetableService.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Course\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Course\>\:\:\$level\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/TimetableService.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Course\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Course\>\:\:\$subject\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/TimetableService.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Course\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Course\>\:\:\$teacher_id\.$#'
-			identifier: property.notFound
 			count: 1
 			path: app/Services/TimetableService.php
 
@@ -9655,20 +9631,8 @@ parameters:
 			path: app/Services/TimetableService.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\Teacher\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Teacher\>\:\:\$user\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/TimetableService.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$theme\.$#'
 			identifier: property.notFound
-			count: 1
-			path: app/Services/TimetableService.php
-
-		-
-			message: '#^Call to an undefined method App\\Models\\Course\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Course\>\:\:enrollments\(\)\.$#'
-			identifier: method.notFound
 			count: 1
 			path: app/Services/TimetableService.php
 

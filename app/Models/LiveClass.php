@@ -25,10 +25,13 @@ class LiveClass extends Model
         'original_scheduled_at',
         'reschedule_reason',
         'rescheduled_by',
+        'google_event_id',
+        'google_synced_at',
     ];
 
     protected $casts = [
         'scheduled_at' => 'datetime',
+        'google_synced_at' => 'datetime',
         'original_scheduled_at' => 'datetime',
         'duration_minutes' => 'integer',
         'is_rescheduled' => 'boolean',

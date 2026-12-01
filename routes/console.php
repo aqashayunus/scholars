@@ -46,6 +46,14 @@ Schedule::command('emails:process-class-reminders')
     ->runInBackground()
     ->appendOutputTo(storage_path('logs/class-reminders.log'));
 
+// ── Google Calendar → Scholars timetable every 5 minutes (only when enabled) ──
+Schedule::command('google:sync-calendar')
+    ->everyFiveMinutes()
+    ->when(fn () => (bool) config('services.google_workspace.calendar_sync'))
+    ->withoutOverlapping(10)
+    ->runInBackground()
+    ->appendOutputTo(storage_path('logs/google-calendar-sync.log'));
+
 // ── Queue worker: send queued emails (invoice issued, reminders, renewals) ────
 // Nothing consumed the jobs table on the cPanel hosts (docs/architecture.md,
 // Phase 5a), so queued emails stayed "Queued" forever. The cron already runs

@@ -123,6 +123,49 @@ class GoogleWorkspaceClient
         return array_values($response->json('items', []));
     }
 
+    /**
+     * Every event occurrence between two times, recurring events expanded and
+     * cancelled occurrences included (status "cancelled"), across all pages.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function eventsBetween(\DateTimeInterface $from, \DateTimeInterface $to): array
+    {
+        $events = [];
+        $pageToken = null;
+
+        do {
+            $query = [
+                'timeMin' => $from->format(DATE_RFC3339),
+                'timeMax' => $to->format(DATE_RFC3339),
+                'singleEvents' => 'true',
+                'showDeleted' => 'true',
+                'maxResults' => 250,
+            ];
+            if ($pageToken) {
+                $query['pageToken'] = $pageToken;
+            }
+
+            $response = Http::withToken($this->accessToken())->timeout(30)
+                ->get(self::CALENDAR_URL.rawurlencode($this->calendarId()).'/events', $query);
+
+            if ($response->failed()) {
+                $message = (string) $response->json('error.message', $response->body());
+
+                throw new RuntimeException("Google Calendar returned HTTP {$response->status()}: {$message}");
+            }
+
+            foreach ((array) $response->json('items', []) as $item) {
+                if (is_array($item)) {
+                    $events[] = $item;
+                }
+            }
+            $pageToken = $response->json('nextPageToken');
+        } while ($pageToken);
+
+        return $events;
+    }
+
     /** @param array<string, mixed> $creds */
     private function signedJwt(array $creds, string $scope): string
     {

@@ -1164,6 +1164,7 @@
                                     <tr class="hover:bg-gray-50/60 transition target-row" data-course-level="{{ $c->level }}">
                                         <td class="py-3 px-4">
                                             <div class="font-semibold text-gray-900">{{ $c->title }}</div>
+                                            <div class="text-[11px] text-gray-500 mt-0.5" title="Put this code in the Google Calendar event title, e.g. [{{ $c->sync_code }}] {{ $c->title }}">Calendar code: <span class="font-mono font-semibold text-blue-700">[{{ $c->sync_code }}]</span></div>
                                         </td>
                                         <td class="py-3 px-4 font-normal text-gray-700">
                                             <div>{{ $c->subject->display_name ?? $c->subject->name ?? 'General' }}</div>

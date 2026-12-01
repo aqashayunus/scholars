@@ -5,6 +5,9 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * @property-read Subject|null $subject
+ */
 class Course extends Model
 {
     use HasFactory;
@@ -13,6 +16,15 @@ class Course extends Model
         'subject_id', 'teacher_id', 'title', 'description',
         'level', 'price', 'status', 'total_lessons', 'schedule', 'thumbnail',
     ];
+
+    /**
+     * The code the admin types in a Google Calendar event title, e.g.
+     * "[OS-012] Mathematics Form 1", so the Calendar sync knows the course.
+     */
+    public function getSyncCodeAttribute(): string
+    {
+        return sprintf('OS-%03d', $this->id);
+    }
 
     public function subject()
     {

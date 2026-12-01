@@ -291,7 +291,7 @@ class TimetableService
     // ADMIN RESCHEDULE & QUICK CREATE
     // ─────────────────────────────────────────────────────────────────────────
 
-    public function rescheduleByAdmin(int $liveClassId, array $validated, int $actorId): array
+    public function rescheduleByAdmin(int $liveClassId, array $validated, int|string|null $actorId): array
     {
         $liveClass = LiveClass::with(['course.subject', 'course.teacher.user', 'teacher.user', 'course.enrollments.student.user'])
             ->findOrFail($liveClassId);
@@ -380,7 +380,7 @@ class TimetableService
 
     public function quickCreateByAdmin(array $validated): LiveClass
     {
-        $course = Course::findOrFail($validated['course_id']);
+        $course = Course::whereKey($validated['course_id'])->firstOrFail();
         $teacherId = (! empty($validated['teacher_id'])) ? $validated['teacher_id'] : $course->teacher_id;
         $scheduledAt = Carbon::parse($validated['scheduled_date'].' '.$validated['scheduled_time']);
 
@@ -414,15 +414,28 @@ class TimetableService
             }
         }
 
-        $liveClass = LiveClass::create([
+        return $this->createSession($course, $teacherId, $validated['title'], $scheduledAt, (int) $validated['duration_minutes'], $validated['meeting_url'] ?? null);
+    }
+
+    /**
+     * Create a session for a course and notify its teacher, enrolled students
+     * and their parents. Used by the admin quick-create and the Google
+     * Calendar sync (which passes google_event_id in $extra and never
+     * auto-enrols anyone).
+     *
+     * @param  array<string, mixed>  $extra
+     */
+    public function createSession(Course $course, ?int $teacherId, string $title, Carbon $scheduledAt, int $durationMinutes, ?string $meetingUrl, array $extra = []): LiveClass
+    {
+        $liveClass = LiveClass::create(array_merge([
             'course_id' => $course->id,
             'teacher_id' => $teacherId,
-            'title' => $validated['title'],
+            'title' => $title,
             'scheduled_at' => $scheduledAt,
-            'duration_minutes' => $validated['duration_minutes'],
-            'meeting_url' => $validated['meeting_url'] ?? null,
+            'duration_minutes' => $durationMinutes,
+            'meeting_url' => $meetingUrl,
             'status' => 'upcoming',
-        ]);
+        ], $extra));
 
         $teacher = Teacher::with('user')->find($teacherId);
         if ($teacher?->user) {

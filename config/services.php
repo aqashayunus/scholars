@@ -48,6 +48,8 @@ return [
         'credentials' => env('GOOGLE_SA_KEY_PATH'),
         'impersonate' => env('GOOGLE_IMPERSONATE', 'admin@olympianscholars.com'),
         'calendar_id' => env('GOOGLE_CALENDAR_ID', 'primary'),
+        // Off by default: when true, google:sync-calendar runs every 5 minutes.
+        'calendar_sync' => (bool) env('GOOGLE_CALENDAR_SYNC', false),
     ],
 
 ];
