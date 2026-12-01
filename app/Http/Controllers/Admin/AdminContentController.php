@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\BlogPost;
 use App\Models\Setting;
+use App\Models\Testimonial;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
@@ -172,5 +174,60 @@ class AdminContentController extends Controller
 
         return redirect()->to(route('admin.dashboard').'#content')
             ->with('success', 'Article deleted successfully.');
+    }
+
+    /**
+     * Testimonials for the home page "What Our Students Say" section and the
+     * Success Stories page. Only real quotes, shared with permission.
+     */
+    public function storeTestimonial(Request $request): RedirectResponse
+    {
+        Testimonial::create($this->validatedTestimonial($request));
+
+        return $this->backToTestimonials('Testimonial added.');
+    }
+
+    public function updateTestimonial(Request $request, Testimonial $testimonial): RedirectResponse
+    {
+        $testimonial->update($this->validatedTestimonial($request));
+
+        return $this->backToTestimonials('Testimonial updated.');
+    }
+
+    public function toggleTestimonial(Testimonial $testimonial): RedirectResponse
+    {
+        $testimonial->update(['is_active' => ! $testimonial->is_active]);
+
+        return $this->backToTestimonials($testimonial->is_active ? 'Testimonial is now shown on the website.' : 'Testimonial is now hidden from the website.');
+    }
+
+    public function destroyTestimonial(Testimonial $testimonial): RedirectResponse
+    {
+        $testimonial->delete();
+
+        return $this->backToTestimonials('Testimonial deleted.');
+    }
+
+    /** @return array<string, mixed> */
+    private function validatedTestimonial(Request $request): array
+    {
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'role' => 'required|string|max:100',
+            'subject' => 'nullable|string|max:100',
+            'quote' => 'required|string|max:1000',
+            'rating' => 'required|integer|between:1,5',
+            'is_active' => 'nullable|boolean',
+        ]);
+        $validated['is_active'] = $request->boolean('is_active');
+
+        return $validated;
+    }
+
+    private function backToTestimonials(string $message): RedirectResponse
+    {
+        return redirect()->to(route('admin.dashboard').'#content')
+            ->with('success', $message)
+            ->with('content_subtab', 'testimonials');
     }
 }

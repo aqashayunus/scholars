@@ -34,6 +34,7 @@ use App\Models\SubjectTopic;
 use App\Models\Teacher;
 use App\Models\TeacherApplication;
 use App\Models\TeachingGig;
+use App\Models\Testimonial;
 use App\Models\User;
 use App\Services\Email\AudienceResolverService;
 use App\Services\Email\EmailVariableRegistry;
@@ -467,6 +468,7 @@ class DashboardMetricsService
             'image' => Setting::get('parent_greeting_image', 'images/welcome-parent-greeting.jpg'),
         ];
         $allBlogPosts = BlogPost::with('author')->latest('created_at')->get();
+        $allTestimonials = Testimonial::latest()->get();
         $allTasks = Assignment::with(['course.subject', 'results.student.user'])
             ->latest('id')
             ->get();
@@ -576,7 +578,7 @@ class DashboardMetricsService
             'recentLogs' => $recentLogs, 'restrictedStudentsCount' => $restrictedStudentsCount,
             'nonActiveUsers' => $nonActiveUsers, 'nonActiveUsersCount' => $nonActiveUsersCount, 'nonActiveStudentsCount' => $nonActiveStudentsCount, 'nonActiveTeachersCount' => $nonActiveTeachersCount, 'nonActiveParentsCount' => $nonActiveParentsCount,
             'totalClassesThisWeek' => $totalClassesThisWeek, 'classesToday' => $classesToday, 'rescheduledCount' => $rescheduledCount, 'academicEventsCount' => $academicEventsCount,
-            'popupSettings' => $popupSettings, 'allBlogPosts' => $allBlogPosts,
+            'popupSettings' => $popupSettings, 'allBlogPosts' => $allBlogPosts, 'allTestimonials' => $allTestimonials,
             'allDiagnosticStudents' => $allDiagnosticStudents, 'diagnosticTotalStudents' => $diagnosticTotalStudents, 'diagnosticCompletedCount' => $diagnosticCompletedCount, 'diagnosticPendingCount' => $diagnosticPendingCount,
             'diagnosticCompletionRate' => $diagnosticCompletionRate, 'diagnosticAvgScore' => $diagnosticAvgScore, 'diagnosticCemerlangCount' => $diagnosticCemerlangCount, 'diagnosticBaikCount' => $diagnosticBaikCount,
             'diagnosticSederhanaCount' => $diagnosticSederhanaCount, 'diagnosticPerluBimbinganCount' => $diagnosticPerluBimbinganCount,

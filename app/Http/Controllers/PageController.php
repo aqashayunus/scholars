@@ -38,7 +38,7 @@ class PageController extends Controller
     public function home()
     {
         $teachers = Teacher::with('user', 'subjects')->take(5)->get();
-        $testimonials = Testimonial::where('is_active', true)->take(3)->get();
+        $testimonials = Testimonial::where('is_active', true)->latest()->take(3)->get();
         $subjects = Subject::where('is_active', true)->with('teachers.user')->take(8)->get();
         $posts = BlogPost::whereNotNull('published_at')->latest('published_at')->take(3)->get();
 

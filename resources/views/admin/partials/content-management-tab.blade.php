@@ -1,5 +1,11 @@
-<div x-data="{ 
-        contentSubTab: 'popup',
+<div x-data="{
+        contentSubTab: @js(session('content_subtab', 'popup')),
+        testimonialModalOpen: false,
+        tForm: { id: null, name: '', role: 'Parent', subject: '', quote: '', rating: 5, is_active: true },
+        openTestimonial(t = null) {
+            this.tForm = t ? { ...t } : { id: null, name: '', role: 'Parent', subject: '', quote: '', rating: 5, is_active: true };
+            this.testimonialModalOpen = true;
+        },
         showCreateModal: false,
         editModalOpen: false,
         editPost: { id: null, title: '', category: '', excerpt: '', body: '', is_published: true, thumbnail_url: '' },
@@ -24,7 +30,7 @@
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-5 rounded-2xl border border-gray-200/80 shadow-xs">
         <div>
             <h2 class="font-semibold text-lg text-gray-900 tracking-tight">Content &amp; Media Management</h2>
-            <p class="text-xs text-gray-400 font-normal mt-0.5">Control the parent dashboard greeting popup and publish homepage blog articles</p>
+            <p class="text-xs text-gray-400 font-normal mt-0.5">Control the parent dashboard greeting popup, homepage blog articles and testimonials</p>
         </div>
         
         {{-- Internal Subtab Switcher (No Emojis) --}}
@@ -46,6 +52,15 @@
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2m-4-3H9M7 16h6M7 8h6v4H7V8z"/>
                 </svg>
                 <span>Homepage &amp; Blog Articles</span>
+            </button>
+            <button type="button"
+                    @click="contentSubTab = 'testimonials'"
+                    :class="contentSubTab === 'testimonials' ? 'bg-white text-blue-700 shadow-xs' : 'text-gray-600 hover:text-gray-900'"
+                    class="px-3.5 py-1.5 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/>
+                </svg>
+                <span>Testimonials</span>
             </button>
         </div>
     </div>
@@ -294,6 +309,147 @@
             </div>
         </div>
 
+    </div>
+
+    {{-- ══════════════════════════════════════════════
+         PANEL 3: TESTIMONIALS ("What Our Students Say")
+    ══════════════════════════════════════════════ --}}
+    <div x-show="contentSubTab === 'testimonials'" x-cloak class="space-y-6">
+
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-gray-200/80 shadow-xs">
+            <div>
+                <h3 class="font-semibold text-base text-gray-900">Testimonials</h3>
+                <p class="text-xs text-gray-500 font-normal">Shown testimonials appear in "What Our Students Say" on the homepage (latest 3) and on the Success Stories page. Only post real quotes, with the student's or parent's permission.</p>
+            </div>
+            <button type="button"
+                    @click="openTestimonial()"
+                    class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-xl shadow-xs transition flex items-center gap-1.5 cursor-pointer shrink-0 self-start sm:self-auto">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                <span>New Testimonial</span>
+            </button>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-gray-200/80 shadow-xs overflow-hidden">
+            <div class="overflow-x-auto admin-scrollbar">
+                <table class="w-full text-left border-collapse text-xs">
+                    <thead>
+                        <tr class="bg-gray-50 text-gray-500 font-semibold border-b border-gray-100">
+                            <th class="py-3 px-4">Name</th>
+                            <th class="py-3 px-4">Quote</th>
+                            <th class="py-3 px-4">Rating</th>
+                            <th class="py-3 px-4">Status</th>
+                            <th class="py-3 px-4 text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100">
+                        @forelse($allTestimonials ?? [] as $t)
+                            <tr class="hover:bg-gray-50/70 transition-colors">
+                                <td class="py-3 px-4 whitespace-nowrap">
+                                    <p class="font-semibold text-gray-900">{{ $t->name }}</p>
+                                    <p class="text-gray-500 text-[11px]">{{ collect([$t->role, $t->subject])->filter()->join(' · ') }}</p>
+                                </td>
+                                <td class="py-3 px-4 max-w-md">
+                                    <p class="text-gray-700 line-clamp-2 italic">"{{ $t->quote }}"</p>
+                                </td>
+                                <td class="py-3 px-4 whitespace-nowrap text-gray-700">{{ (int) $t->rating }} / 5</td>
+                                <td class="py-3 px-4">
+                                    <form action="{{ route('admin.content.testimonials.toggle', $t) }}" method="POST">
+                                        @csrf
+                                        @method('PATCH')
+                                        <button type="submit" title="Click to {{ $t->is_active ? 'hide' : 'show' }}" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold border cursor-pointer {{ $t->is_active ? 'bg-blue-50 text-blue-700 border-blue-200' : 'bg-gray-100 text-gray-600 border-gray-200' }}">
+                                            <span class="w-1.5 h-1.5 rounded-full {{ $t->is_active ? 'bg-blue-500' : 'bg-gray-400' }}"></span>
+                                            {{ $t->is_active ? 'Shown' : 'Hidden' }}
+                                        </button>
+                                    </form>
+                                </td>
+                                <td class="py-3 px-4 text-right">
+                                    <div class="flex items-center justify-end gap-2">
+                                        <button type="button"
+                                                @click="openTestimonial(@js(['id' => $t->id, 'name' => $t->name, 'role' => $t->role, 'subject' => $t->subject ?? '', 'quote' => $t->quote, 'rating' => (int) $t->rating, 'is_active' => (bool) $t->is_active]))"
+                                                class="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition cursor-pointer"
+                                                title="Edit Testimonial">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                                        </button>
+                                        <form action="{{ route('admin.content.testimonials.destroy', $t) }}" method="POST" onsubmit="return confirm('Delete this testimonial?');" class="inline">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition cursor-pointer" title="Delete Testimonial">
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="5" class="py-12 text-center text-gray-400">
+                                    No testimonials yet. The homepage shows "Our first stories are on their way" until you add one.
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    {{-- ══════════════════════════════════════════════
+         MODAL: ADD / EDIT TESTIMONIAL
+    ══════════════════════════════════════════════ --}}
+    <div x-show="testimonialModalOpen" x-cloak class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl border border-gray-100 w-full max-w-xl p-6 space-y-5"
+             @click.away="testimonialModalOpen = false">
+            <div class="flex items-center justify-between border-b border-gray-100 pb-3">
+                <h3 class="font-bold text-base text-gray-900" x-text="tForm.id ? 'Edit Testimonial' : 'New Testimonial'"></h3>
+                <button type="button" @click="testimonialModalOpen = false" class="text-gray-400 hover:text-gray-600 font-bold">&times;</button>
+            </div>
+
+            <form :action="tForm.id ? '{{ url('admin/content/testimonials') }}/' + tForm.id : '{{ route('admin.content.testimonials.store') }}'" method="POST" class="space-y-4 text-xs">
+                @csrf
+                <template x-if="tForm.id"><input type="hidden" name="_method" value="PUT"></template>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block font-bold text-gray-700 mb-1">Name <span class="text-red-500">*</span></label>
+                        <input type="text" name="name" x-model="tForm.name" required maxlength="255" placeholder="e.g. Puan Aminah" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-gray-700 mb-1">Role <span class="text-red-500">*</span></label>
+                        <input type="text" name="role" x-model="tForm.role" required maxlength="100" placeholder="e.g. Parent, Form 3 Student" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block font-bold text-gray-700 mb-1">Subject (optional)</label>
+                        <input type="text" name="subject" x-model="tForm.subject" maxlength="100" placeholder="e.g. Mathematics" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-gray-700 mb-1">Rating <span class="text-red-500">*</span></label>
+                        <select name="rating" x-model.number="tForm.rating" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs outline-none focus:ring-2 focus:ring-blue-500">
+                            @for ($r = 5; $r >= 1; $r--)
+                                <option value="{{ $r }}">{{ $r }} star{{ $r > 1 ? 's' : '' }}</option>
+                            @endfor
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block font-bold text-gray-700 mb-1">Quote <span class="text-red-500">*</span></label>
+                    <textarea name="quote" rows="4" x-model="tForm.quote" required maxlength="1000" placeholder="What the student or parent said, in their own words" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs outline-none focus:ring-2 focus:ring-blue-500 leading-relaxed"></textarea>
+                </div>
+
+                <label class="inline-flex items-center gap-2 cursor-pointer text-xs text-gray-700 font-medium">
+                    <input type="checkbox" name="is_active" value="1" x-model="tForm.is_active" class="rounded border-gray-300 text-blue-600 focus:ring-blue-500 h-4 w-4">
+                    <span>Show on the website</span>
+                </label>
+
+                <div class="flex items-center justify-end gap-2 pt-3 border-t border-gray-100">
+                    <button type="button" @click="testimonialModalOpen = false" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl font-semibold text-xs cursor-pointer">Cancel</button>
+                    <button type="submit" class="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-semibold text-xs shadow-xs cursor-pointer" x-text="tForm.id ? 'Save Changes' : 'Add Testimonial'"></button>
+                </div>
+            </form>
+        </div>
     </div>
 
     {{-- ══════════════════════════════════════════════

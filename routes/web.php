@@ -275,6 +275,10 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::post('/content/blog', [AdminContentController::class, 'storeBlog'])->name('content.blog.store');
     Route::put('/content/blog/{id}', [AdminContentController::class, 'updateBlog'])->name('content.blog.update');
     Route::delete('/content/blog/{id}', [AdminContentController::class, 'destroyBlog'])->name('content.blog.destroy');
+    Route::post('/content/testimonials', [AdminContentController::class, 'storeTestimonial'])->name('content.testimonials.store');
+    Route::put('/content/testimonials/{testimonial}', [AdminContentController::class, 'updateTestimonial'])->name('content.testimonials.update');
+    Route::patch('/content/testimonials/{testimonial}/toggle', [AdminContentController::class, 'toggleTestimonial'])->name('content.testimonials.toggle');
+    Route::delete('/content/testimonials/{testimonial}', [AdminContentController::class, 'destroyTestimonial'])->name('content.testimonials.destroy');
 
     Route::get('/settings', [AdminSettingsController::class, 'settings'])->name('settings');
     Route::post('/settings/profile', [AdminSettingsController::class, 'updateProfile'])->name('settings.profile');
