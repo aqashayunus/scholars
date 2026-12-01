@@ -6,6 +6,7 @@ use App\Models\Assignment;
 use App\Models\Course;
 use App\Models\Enrollment;
 use App\Models\FinancialAuditLog;
+use App\Models\LiveClass;
 use App\Models\StudentAssignment;
 use App\Models\Subject;
 use App\Models\SubjectSubtopic;
@@ -43,7 +44,19 @@ class CurriculumService
             unset($validated['teacher_id']);
         }
 
+        $oldTeacherId = $course->teacher_id;
         $course->update($validated);
+
+        // A new course teacher takes over the course's upcoming classes that
+        // were the old teacher's (or had no teacher). Classes assigned to
+        // someone else, such as a relief teacher, stay with them.
+        if ($course->teacher_id && (int) $course->teacher_id !== (int) $oldTeacherId) {
+            LiveClass::where('course_id', $course->id)
+                ->where('scheduled_at', '>=', now())
+                ->where('status', '!=', 'cancelled')
+                ->where(fn ($q) => $q->whereNull('teacher_id')->orWhere('teacher_id', $oldTeacherId))
+                ->update(['teacher_id' => $course->teacher_id]);
+        }
 
         try {
             $this->notifyCourseAssignedTeacher($course, 'COURSE DETAILS UPDATED', "Details for course '{$course->title}' have been updated.");

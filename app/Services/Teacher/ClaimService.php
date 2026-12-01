@@ -40,10 +40,7 @@ class ClaimService
         ];
 
         $courseIds = $teacher->courses->pluck('id')->toArray();
-        $completedClasses = LiveClass::where(function ($q) use ($teacher, $courseIds) {
-            $q->where('teacher_id', $teacher->id)
-                ->orWhereIn('course_id', $courseIds);
-        })
+        $completedClasses = LiveClass::taughtBy($teacher, $courseIds)
             ->where('scheduled_at', '<=', now())
             ->where('status', '!=', 'cancelled')
             ->with('course.subject')

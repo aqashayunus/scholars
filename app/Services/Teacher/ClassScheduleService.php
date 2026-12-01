@@ -51,7 +51,7 @@ class ClassScheduleService
 
         $liveClass = LiveClass::where('id', $id)
             ->where(function ($q) use ($courseIds, $teacher) {
-                $q->whereIn('course_id', $courseIds)->orWhere('teacher_id', $teacher->id);
+                $q->taughtBy($teacher, $courseIds);
             })
             ->firstOrFail();
 
@@ -75,7 +75,7 @@ class ClassScheduleService
 
         $liveClass = LiveClass::where('id', $id)
             ->where(function ($q) use ($courseIds, $teacher) {
-                $q->whereIn('course_id', $courseIds)->orWhere('teacher_id', $teacher->id);
+                $q->taughtBy($teacher, $courseIds);
             })
             ->firstOrFail();
 
@@ -106,7 +106,7 @@ class ClassScheduleService
         $targetId = $request->input('live_class_id', $id);
 
         $liveClass = LiveClass::where(function ($q) use ($courseIds, $teacher) {
-            $q->whereIn('course_id', $courseIds)->orWhere('teacher_id', $teacher->id);
+            $q->taughtBy($teacher, $courseIds);
         })
             ->where(function ($q) use ($targetId, $id) {
                 $q->where('id', $targetId)

@@ -4,11 +4,29 @@ namespace App\Models;
 
 use App\Enums\LiveClassStatus;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class LiveClass extends Model
 {
+    /**
+     * Classes a teacher teaches: the ones assigned to them (teacher_id, e.g.
+     * a relief teacher or the Google Calendar co-host), plus their own
+     * courses' classes that have no teacher assigned. A class assigned to
+     * another teacher is that teacher's only.
+     *
+     * @param  Builder<LiveClass>  $query
+     * @param  iterable<int>|Collection<int, int>  $courseIds  the teacher's own course ids
+     * @return Builder<LiveClass>
+     */
+    public function scopeTaughtBy(Builder $query, Teacher $teacher, iterable $courseIds): Builder
+    {
+        return $query->where(fn (Builder $q) => $q->where('teacher_id', $teacher->id)
+            ->orWhere(fn (Builder $q) => $q->whereNull('teacher_id')->whereIn('course_id', $courseIds)));
+    }
+
     protected $fillable = [
         'course_id',
         'teacher_id',

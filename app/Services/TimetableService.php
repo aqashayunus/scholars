@@ -70,15 +70,15 @@ class TimetableService
         $subjects = $courses->pluck('subject')->filter()->unique('id')->values();
 
         $courseIds = $courses->pluck('id');
-        $classesThisWeek = LiveClass::where(fn ($q) => $q->whereIn('course_id', $courseIds)->orWhere('teacher_id', $teacher->id))
+        $classesThisWeek = LiveClass::where(fn ($q) => $q->taughtBy($teacher, $courseIds))
             ->whereBetween('scheduled_at', [now()->startOfWeek(), now()->endOfWeek()])
             ->count();
 
-        $upcomingCount = LiveClass::where(fn ($q) => $q->whereIn('course_id', $courseIds)->orWhere('teacher_id', $teacher->id))
+        $upcomingCount = LiveClass::where(fn ($q) => $q->taughtBy($teacher, $courseIds))
             ->activeOrUpcoming()
             ->count();
 
-        $rescheduledCount = LiveClass::where(fn ($q) => $q->whereIn('course_id', $courseIds)->orWhere('teacher_id', $teacher->id))
+        $rescheduledCount = LiveClass::where(fn ($q) => $q->taughtBy($teacher, $courseIds))
             ->where('is_rescheduled', true)
             ->count();
 
@@ -224,7 +224,7 @@ class TimetableService
         $courseIds = $teacher->courses->pluck('id')->toArray();
 
         $liveClass = LiveClass::where('id', $liveClassId)
-            ->where(fn ($q) => $q->whereIn('course_id', $courseIds)->orWhere('teacher_id', $teacher->id))
+            ->where(fn ($q) => $q->taughtBy($teacher, $courseIds))
             ->with(['course.subject', 'course.enrollments.student.user'])
             ->firstOrFail();
 
@@ -535,7 +535,7 @@ class TimetableService
     {
         $courseIds = $teacher->courses->pluck('id');
 
-        $classes = LiveClass::where(fn ($q) => $q->whereIn('course_id', $courseIds)->orWhere('teacher_id', $teacher->id))
+        $classes = LiveClass::where(fn ($q) => $q->taughtBy($teacher, $courseIds))
             ->whereBetween('scheduled_at', [$start, $end])
             ->with(['course.subject', 'course.enrollments'])
             ->get();

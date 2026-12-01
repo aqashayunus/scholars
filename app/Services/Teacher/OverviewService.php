@@ -170,7 +170,7 @@ class OverviewService
         $totalStudents = $courses->sum(fn ($c) => $c->enrollments->count());
 
         $todaysClasses = LiveClass::where(function ($q) use ($courseIds, $teacher) {
-            $q->whereIn('course_id', $courseIds)->orWhere('teacher_id', $teacher->id);
+            $q->taughtBy($teacher, $courseIds);
         })
             ->whereDate('scheduled_at', today())
             ->with('course.subject')
@@ -178,7 +178,7 @@ class OverviewService
             ->get();
 
         $upcomingClass = LiveClass::where(function ($q) use ($courseIds, $teacher) {
-            $q->whereIn('course_id', $courseIds)->orWhere('teacher_id', $teacher->id);
+            $q->taughtBy($teacher, $courseIds);
         })
             ->where('scheduled_at', '>', now())
             ->with('course.subject')
@@ -247,7 +247,7 @@ class OverviewService
         $attStats = $this->getAttendanceStats($courseIds);
 
         $upcomingClasses = LiveClass::where(function ($q) use ($courseIds, $teacher) {
-            $q->whereIn('course_id', $courseIds)->orWhere('teacher_id', $teacher->id);
+            $q->taughtBy($teacher, $courseIds);
         })
             ->where('scheduled_at', '>=', now())
             ->with('course.subject')
@@ -256,7 +256,7 @@ class OverviewService
             ->get();
 
         $pastClasses = LiveClass::where(function ($q) use ($courseIds, $teacher) {
-            $q->whereIn('course_id', $courseIds)->orWhere('teacher_id', $teacher->id);
+            $q->taughtBy($teacher, $courseIds);
         })
             ->where('scheduled_at', '<', now())
             ->with('course.subject')
@@ -434,7 +434,7 @@ class OverviewService
         $tasksCompletedPct = $totalExpectedSubmissions > 0 ? (int) round(($totalSubmissions / $totalExpectedSubmissions) * 100) : 100;
 
         $totalLiveClassesHeld = LiveClass::where(function ($q) use ($courseIds, $teacher) {
-            $q->whereIn('course_id', $courseIds)->orWhere('teacher_id', $teacher->id);
+            $q->taughtBy($teacher, $courseIds);
         })
             ->where('scheduled_at', '<', now())
             ->where('status', '!=', 'cancelled')
