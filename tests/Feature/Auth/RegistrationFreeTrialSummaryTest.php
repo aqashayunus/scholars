@@ -20,7 +20,13 @@ class RegistrationFreeTrialSummaryTest extends TestCase
             $this->get(route($route))->assertOk()
                 ->assertSee('Free trial: nothing to pay now')
                 ->assertSee(now()->addDays(20)->format('j F Y'))
-                ->assertDontSee('Total Monthly Tuition');
+                ->assertDontSee('Total Monthly Tuition')
+                // No prices on the plan cards or the add-on subjects either
+                ->assertSee('Choose Subjects')
+                ->assertDontSee('Pay Per Subject')
+                ->assertDontSee('Standard Rates')
+                ->assertDontSee('Number(fs.amount)', false)
+                ->assertDontSee('subject.monthly_fee * (1 - bundleDiscountPct/100)', false);
         }
     }
 
@@ -29,6 +35,8 @@ class RegistrationFreeTrialSummaryTest extends TestCase
         foreach (['register.student', 'register.parent'] as $route) {
             $this->get(route($route))->assertOk()
                 ->assertSee('Total Monthly Tuition')
+                ->assertSee('Pay Per Subject')
+                ->assertSee('Number(fs.amount)', false)
                 ->assertDontSee('Free trial: nothing to pay now');
         }
     }

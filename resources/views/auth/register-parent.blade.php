@@ -1630,6 +1630,9 @@ function parentRegData() {
 
                     <input type="hidden" name="fee_structure_id" :value="selectedFeeStructureId">
 
+                    {{-- During the free trial no prices are shown: families only pick a package and subjects. --}}
+                    @php $hidePrices = (bool) \App\Services\InvoiceService::freeTrialUntil(); @endphp
+
                     {{-- Package vs Custom Selector --}}
                     <div class="space-y-2.5 pt-2 border-t border-gray-100">
                         <label class="block text-xs font-bold text-gray-500 uppercase tracking-wider">Tuition Plan &amp; Package</label>
@@ -1654,10 +1657,12 @@ function parentRegData() {
                                         <h4 class="font-heading font-bold text-xs text-charcoal leading-tight" x-text="fs.name"></h4>
                                         <p class="text-[10px] text-muted mt-0.5 leading-snug line-clamp-2" x-text="fs.description"></p>
                                     </div>
+                                    @unless ($hidePrices)
                                     <div class="pt-2 border-t border-gray-100 flex items-center justify-between">
                                         <span class="font-black text-primary text-sm" x-text="'RM ' + Number(fs.amount).toFixed(2)"></span>
                                         <span class="text-[10px] font-bold uppercase text-gray-400" x-text="'/' + fs.frequency"></span>
                                     </div>
+                                    @endunless
                                 </div>
                             </template>
 
@@ -1667,15 +1672,17 @@ function parentRegData() {
                                 <div>
                                     <div class="flex items-center justify-between gap-1 mb-1">
                                         <span class="px-2 py-0.5 rounded-md bg-gray-100 text-gray-600 text-[10px] font-bold uppercase tracking-wider">Custom</span>
-                                        <span class="text-[10px] font-semibold text-gray-400">Flexible</span>
+                                        @unless ($hidePrices)<span class="text-[10px] font-semibold text-gray-400">Flexible</span>@endunless
                                     </div>
-                                    <h4 class="font-heading font-bold text-xs text-charcoal leading-tight">Pay Per Subject</h4>
-                                    <p class="text-[10px] text-muted mt-0.5 leading-snug">Choose individual subjects at standard rates.</p>
+                                    <h4 class="font-heading font-bold text-xs text-charcoal leading-tight">{{ $hidePrices ? 'Choose Subjects' : 'Pay Per Subject' }}</h4>
+                                    <p class="text-[10px] text-muted mt-0.5 leading-snug">{{ $hidePrices ? 'Pick only the subjects you want.' : 'Choose individual subjects at standard rates.' }}</p>
                                 </div>
+                                @unless ($hidePrices)
                                 <div class="pt-2 border-t border-gray-100 flex items-center justify-between">
                                     <span class="font-bold text-gray-700 text-xs">Standard Rates</span>
                                     <span class="text-[10px] font-semibold text-gray-400">Unbundled</span>
                                 </div>
+                                @endunless
                             </div>
                         </div>
 
@@ -1738,6 +1745,7 @@ function parentRegData() {
                                         <span class="text-xs truncate font-medium" x-text="subject.display_name || (subject.form_year ? `${subject.name} - ${subject.form_year}` : subject.name)"></span>
                                         <span class="text-[9px] px-1 py-0.5 rounded font-bold shrink-0"
                                               :class="selectedPlanType === 'package' ? 'bg-primary text-white' : 'bg-gray-100 text-gray-600'"
+                                              @if ($hidePrices) x-show="selectedPlanType === 'package'" @endif
                                               x-text="selectedPlanType === 'package' ? 'Included' : ('RM ' + Number(subject.monthly_fee).toFixed(0))">
                                         </span>
                                     </div>
@@ -1751,9 +1759,11 @@ function parentRegData() {
                         <div class="space-y-1.5 pt-2 border-t border-gray-100">
                             <div class="flex items-center justify-between">
                                 <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider">Electives &amp; Add-ons</label>
+                                @unless ($hidePrices)
                                 <span x-show="selectedPlanType === 'package' && bundleDiscountPct > 0"
                                       class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold"
                                       x-text="bundleDiscountPct + '% Bundle Discount'"></span>
+                                @endunless
                             </div>
                             <div class="grid grid-cols-2 gap-2 max-h-48 overflow-y-auto pr-1">
                                 <template x-for="subject in electiveSubjects()" :key="subject.name">
@@ -1767,9 +1777,11 @@ function parentRegData() {
                                                  ? 'border-primary text-primary bg-primary-50 font-semibold shadow-xs'
                                                  : 'border-gray-200 text-muted hover:border-gray-300'">
                                             <span class="text-xs truncate font-medium" x-text="subject.display_name || (subject.form_year ? `${subject.name} - ${subject.form_year}` : subject.name)"></span>
+                                            @unless ($hidePrices)
                                             <span class="text-[9px] px-1 py-0.5 rounded font-bold shrink-0 bg-gray-100 text-gray-700"
                                                   x-text="'RM ' + Number(selectedPlanType === 'package' ? subject.monthly_fee * (1 - bundleDiscountPct/100) : subject.monthly_fee).toFixed(0)">
                                             </span>
+                                            @endunless
                                         </div>
                                     </label>
                                 </template>
@@ -1778,7 +1790,7 @@ function parentRegData() {
                     </template>
 
                     {{-- Free trial: no price summary, so families don't think they must pay now (2026-11-30) --}}
-                    @if (\App\Services\InvoiceService::freeTrialUntil())
+                    @if ($hidePrices)
                     <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 text-xs text-emerald-900 flex items-start gap-2.5">
                         <svg class="w-5 h-5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                         <div>
