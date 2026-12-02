@@ -399,6 +399,7 @@
                     <table class="w-full text-left text-xs" id="teachersTable">
                         <thead>
                             <tr class="border-b border-gray-200 text-gray-500 font-medium uppercase text-[10px] bg-gray-50/75">
+                                <th class="py-3 px-4">Ref</th>
                                 <th class="py-3 px-4">Teacher Name</th>
                                 <th class="py-3 px-4">Email</th>
                                 <th class="py-3 px-4">Specialization</th>
@@ -459,6 +460,7 @@
                                     ];
                                 @endphp
                                 <tr class="hover:bg-gray-50/60 transition target-row {{ !$teacherActive ? 'opacity-65' : '' }}">
+                                    <td class="py-3.5 px-4 font-mono text-gray-500 font-normal">{{ $t->code }}</td>
                                     <td class="py-3.5 px-4 text-gray-900 font-medium">
                                         <div class="flex items-center gap-1.5">
                                             <button type="button"
@@ -472,7 +474,6 @@
                                                 <span class="text-[10px] text-gray-400 font-normal italic">(Inactive)</span>
                                             @endif
                                         </div>
-                                        <div class="text-[11px] text-gray-500 mt-0.5">Teacher code: <span class="font-mono font-semibold text-blue-700">{{ $t->code }}</span></div>
                                     </td>
                                     <td class="py-3.5 px-4 text-gray-500 font-normal">{{ $t->user->email ?? '—' }}</td>
                                     <td class="py-3.5 px-4 font-normal text-gray-800">{{ $t->specialization ?? 'General' }}</td>
@@ -551,7 +552,7 @@
                                     </td>
                                 </tr>
                             @empty
-                                <tr><td colspan="9" class="text-center py-6 text-gray-400">No teachers found in database.</td></tr>
+                                <tr><td colspan="10" class="text-center py-6 text-gray-400">No teachers found in database.</td></tr>
                             @endforelse
                         </tbody>
                     </table>
