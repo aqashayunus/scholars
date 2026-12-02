@@ -2,7 +2,7 @@
     @php
         // Only what the teacher entered in their profile: no sample CVs, ratings or claims.
         $teacherName = $teacher->user->name;
-        $qualification = $teacher->qualification ?: $teacher->specialization;
+        $qualification = $teacher->publicQualification();
         $experience = $teacher->experience_years ? (int) $teacher->experience_years : null;
         $bio = trim((string) $teacher->bio);
         $style = trim((string) $teacher->teaching_style);

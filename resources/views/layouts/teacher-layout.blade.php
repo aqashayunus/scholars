@@ -177,7 +177,7 @@
                         </svg>
                     </button>
                     <div class="flex flex-col sm:flex-row sm:items-center sm:gap-3 min-w-0">
-                        <h1 class="text-base sm:text-2xl font-heading font-black text-gray-900 truncate">{{ \Illuminate\Support\Str::of($title ?? 'Teacher Dashboard')->replace(' - Teacher Portal', '')->trim() }}</h1>
+                        <h1 class="text-base sm:text-2xl font-heading font-black text-gray-900 truncate">{{ \Illuminate\Support\Str::of(html_entity_decode((string) ($title ?? 'Teacher Dashboard')))->replace(' - Teacher Portal', '')->trim() }}</h1>
                         <span class="hidden sm:inline-block text-gray-300 font-light">|</span>
                         <span class="hidden sm:flex text-xs font-extrabold text-gray-500 items-center gap-1.5 bg-white sm:bg-gray-50 px-3 py-1.5 rounded-xl border border-gray-100">
                             <svg class="w-3.5 h-3.5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>

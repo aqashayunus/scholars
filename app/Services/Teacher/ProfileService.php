@@ -5,7 +5,10 @@ namespace App\Services\Teacher;
 use App\Models\Teacher;
 use App\Models\User;
 use App\Services\TeacherDocumentService;
+use App\Support\MyKad;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
@@ -70,7 +73,9 @@ class ProfileService
             }
         }
 
-        return compact('teacher', 'user', 'application', 'documents', 'uploadedCount', 'activeTab');
+        $icNumber = $this->icOnFile($user, $application->ic_number);
+
+        return compact('teacher', 'user', 'application', 'documents', 'uploadedCount', 'activeTab', 'icNumber');
     }
 
     /**
@@ -139,7 +144,9 @@ class ProfileService
 
     /**
      * Update personal, professional and bank details, keeping the
-     * application record's copies of name/phone/qualification in sync.
+     * application record's copies (name, phone, IC, qualification,
+     * subjects, levels) in sync. Only the fields that were sent change:
+     * Personal Information and Teaching & Curriculum are separate forms.
      *
      * @param  array<string, mixed>  $validated
      */
@@ -147,8 +154,9 @@ class ProfileService
     {
         $user = auth()->user();
         $teacher = $this->currentTeacher();
+        $has = fn (string $field) => array_key_exists($field, $validated);
 
-        DB::transaction(function () use ($user, $teacher, $validated, $removeAvatar, $avatar) {
+        DB::transaction(function () use ($user, $teacher, $validated, $removeAvatar, $avatar, $has) {
             if ($removeAvatar || $avatar) {
                 if ($user->avatar && Storage::disk('public')->exists($user->avatar)) {
                     Storage::disk('public')->delete($user->avatar);
@@ -158,28 +166,63 @@ class ProfileService
                 $teacher->photo = $stored ?: null;
             }
 
-            $user->name = $validated['name'];
+            if ($has('name')) {
+                $user->name = $validated['name'];
+            }
             foreach (['phone', 'address_line_1', 'address_line_2', 'city', 'state', 'postcode'] as $field) {
-                $user->{$field} = $validated[$field] ?? $user->{$field};
+                if ($has($field)) {
+                    $user->{$field} = $validated[$field];
+                }
+            }
+            $ic = trim((string) ($validated['ic_number'] ?? ''));
+            if ($ic !== '') {
+                if (preg_match('/^[\d\s\-]+$/', $ic) === 1 && strlen(MyKad::digits($ic)) === 12) {
+                    $user->setIcNumber($ic);
+                    $user->passport_number = null;
+                } else {
+                    $user->passport_number = strtoupper($ic);
+                }
             }
             $user->save();
 
-            $teacher->qualification = $validated['qualification'];
-            $teacher->experience_years = $validated['experience_years'];
-            foreach (['specialization', 'teaching_style', 'bio', 'bank_name', 'bank_account_number', 'bank_account_holder'] as $field) {
-                if (array_key_exists($field, $validated)) {
-                    $teacher->{$field} = $validated[$field];
+            foreach (['qualification', 'institution', 'experience_years', 'specialization', 'teaching_style', 'bio', 'bank_name', 'bank_account_number', 'bank_account_holder'] as $field) {
+                if ($has($field)) {
+                    $teacher->{$field} = $validated[$field] ?? ($field === 'qualification' ? '' : null);
                 }
+            }
+            if (! empty($validated['teaching_levels_sent'])) {
+                $levels = array_values(array_intersect(Teacher::TEACHING_LEVELS, (array) ($validated['teaching_levels'] ?? [])));
+                $teacher->teaching_levels = $levels === [] ? null : implode(', ', $levels);
             }
             $teacher->save();
 
-            $this->documents->applicationFor($user, $teacher)->update([
-                'full_name' => $validated['name'],
-                'phone' => $validated['phone'] ?? $user->phone ?? '',
-                'qualification' => $validated['qualification'],
-                'experience_years' => $validated['experience_years'],
-            ]);
+            $application = $this->documents->applicationFor($user, $teacher);
+            $application->update(array_filter([
+                'full_name' => $user->name,
+                'phone' => $user->phone ?? '',
+                'ic_number' => $ic !== '' ? strtoupper($ic) : null,
+                'qualification' => $teacher->qualification ?: null,
+                'experience_years' => $teacher->experience_years,
+                'preferred_subjects' => $teacher->specialization ?: null,
+                'teaching_level' => $teacher->teaching_levels ?: null,
+            ], fn ($v) => $v !== null));
         });
+    }
+
+    /** The IC or passport number the teacher has on file, for their own profile form. */
+    public function icOnFile(User $user, ?string $fromApplication): ?string
+    {
+        $ic = null;
+        $raw = $user->getRawOriginal('ic_number');
+        if (is_string($raw) && $raw !== '') {
+            try {
+                $ic = Crypt::decryptString($raw);
+            } catch (DecryptException) {
+                // unreadable after an APP_KEY change: fall back to the other copies
+            }
+        }
+
+        return $ic ?: ($user->passport_number ?: ($fromApplication ?: null));
     }
 
     public function updatePassword(User $user, string $newPassword): void

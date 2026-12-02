@@ -23,7 +23,7 @@
         $allTeachers = $teachers->map(fn ($teacher) => [
             'id' => $teacher->id,
             'name' => $teacher->user->name,
-            'qualification' => $teacher->qualification ?: $teacher->specialization,
+            'qualification' => $teacher->publicQualification(),
             'experience' => $teacher->experience_years ? (int) $teacher->experience_years : null,
             'photo' => $teacher->photoUrl(),
             'initials' => collect(preg_split('/\s+/', trim($teacher->user->name)))->filter()->take(2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->join(''),

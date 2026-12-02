@@ -11,13 +11,15 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 /**
  * @property int|null $ref_no Reference number, OS-T007 → 7 (App\Support\RefNumber)
+ * @property string|null $institution School / institution, shown with the qualification
+ * @property string|null $teaching_levels Comma-separated, from TEACHING_LEVELS (or free text from an import)
  */
 class Teacher extends Model
 {
     use HasFactory;
 
     protected $fillable = [
-        'user_id', 'qualification', 'experience_years', 'bio',
+        'user_id', 'qualification', 'institution', 'experience_years', 'bio', 'teaching_levels',
         'teaching_style', 'rating', 'total_students', 'photo', 'specialization',
         'bank_name', 'bank_account_number', 'bank_account_holder',
     ];
@@ -113,6 +115,23 @@ class Teacher extends Model
         return $path ? asset('storage/'.$path) : null;
     }
 
+    /** The teaching levels a teacher can pick: the same as on the Apply to Teach form. */
+    public const TEACHING_LEVELS = ['Primary School (Year 4–6)', 'Lower Secondary (Form 1–3)', 'Upper Secondary (Form 4–5)'];
+
+    /** @return array<int, string> */
+    public function teachingLevelList(): array
+    {
+        return array_values(array_filter(array_map('trim', explode(',', (string) $this->teaching_levels))));
+    }
+
+    /** "B.Ed (TESL) — UPSI": the qualification with the institution, or null when neither is filled in. */
+    public function publicQualification(): ?string
+    {
+        $text = trim(implode(' — ', array_filter([trim((string) $this->qualification), trim((string) $this->institution)])));
+
+        return $text === '' ? null : $text;
+    }
+
     /**
      * Subjects taught, without the level suffix ("Mathematics - Form 4" ->
      * "Mathematics"), unique and sorted.
@@ -121,8 +140,13 @@ class Teacher extends Model
      */
     public function publicSubjectNames(): array
     {
-        return $this->subjects
-            ->map(fn ($s) => trim((string) preg_replace('/\s*[-–]\s*(Form|Year)\s*\d.*$/u', '', (string) $s->name)))
+        // Subjects admin assigned; until then, the ones the teacher lists in their profile.
+        $names = $this->subjects->isNotEmpty()
+            ? $this->subjects->map(fn ($s) => (string) $s->name)
+            : collect(preg_split('/\s*[,;\/]\s*/u', (string) $this->specialization) ?: []);
+
+        return $names
+            ->map(fn ($n) => trim((string) preg_replace('/\s*[-–]\s*(Form|Year)\s*\d.*$/u', '', str_replace('*', '', $n))))
             ->filter()
             ->unique()
             ->sort()
@@ -138,6 +162,14 @@ class Teacher extends Model
     public function publicLevels(): array
     {
         $levels = [];
+        // The levels the teacher chose in their profile count too.
+        $own = strtolower((string) $this->teaching_levels);
+        if (str_contains($own, 'primary') || str_contains($own, 'year')) {
+            $levels['primary'] = true;
+        }
+        if (str_contains($own, 'secondary') || str_contains($own, 'form') || str_contains($own, 'spm')) {
+            $levels['secondary'] = true;
+        }
         foreach ($this->subjects as $s) {
             $year = (string) ($s->form_year ?? '');
             $type = strtolower((string) ($s->education_type ?? ''));

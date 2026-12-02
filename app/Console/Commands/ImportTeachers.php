@@ -157,7 +157,8 @@ class ImportTeachers extends Command
             foreach ($plan as $p) {
                 $r = $p['row'];
                 $phone = self::phone($r['phone']);
-                $specialization = self::specialization($r['subjects'], $r['levels']);
+                $specialization = self::clean($r['subjects']);
+                $levels = strtolower(trim($r['levels'])) === 'to be confirmed' ? null : self::clean($r['levels']);
 
                 if (! $p['user']) {
                     $added++;
@@ -173,7 +174,7 @@ class ImportTeachers extends Command
                     $user->must_change_password = true;
                     $user->save();
 
-                    $teacher = new Teacher(['user_id' => $user->id, 'qualification' => '', 'specialization' => $specialization, 'rating' => 5.0, 'experience_years' => 0]);
+                    $teacher = new Teacher(['user_id' => $user->id, 'qualification' => '', 'specialization' => $specialization, 'teaching_levels' => $levels, 'rating' => 5.0, 'experience_years' => 0]);
                     $teacher->forceFill(['ref_no' => $p['refNo'], 'wallet_balance' => 0, 'total_gigs_completed' => 0]);
                     $teacher->save();
                     if ($p['refNo'] !== null) {
@@ -220,6 +221,7 @@ class ImportTeachers extends Command
                     $teacher ??= new Teacher(['user_id' => $user->id, 'qualification' => '', 'rating' => 5.0, 'experience_years' => 0]);
                     if (blank($teacher->specialization) || $teacher->specialization === 'General Academic') {
                         $teacher->specialization = $specialization;
+                        $teacher->teaching_levels ??= $levels;
                     }
                     if ($p['refNo'] !== null) {
                         $teacher->forceFill(['ref_no' => $p['refNo']]);
@@ -320,10 +322,11 @@ class ImportTeachers extends Command
         return in_array(strtolower(trim($phone)), self::NO_PHONE, true) ? null : trim($phone);
     }
 
-    private static function specialization(string $subjects, string $levels): ?string
+    /** Office notes like "Science*" lose the asterisk. */
+    private static function clean(string $text): ?string
     {
-        $text = trim($subjects.($levels !== '' && strtolower($levels) !== 'to be confirmed' ? ' · '.$levels : ''), ' ·');
+        $text = trim(str_replace('*', '', $text));
 
-        return $text === '' ? null : Str::limit(str_replace('*', '', $text), 250, '');
+        return $text === '' ? null : Str::limit($text, 250, '');
     }
 }

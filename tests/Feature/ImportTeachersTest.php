@@ -47,7 +47,8 @@ class ImportTeachersTest extends TestCase
         $vish = User::where('email', 'vishaal@gmail.com')->firstOrFail();
         $this->assertSame('OS-T008', $vish->teacherProfile->code);
         $this->assertNull($vish->phone);
-        $this->assertSame('English, Science · Secondary (Form 1–5)', $vish->teacherProfile->specialization);
+        $this->assertSame('English, Science', $vish->teacherProfile->specialization);
+        $this->assertSame('Secondary (Form 1–5)', $vish->teacherProfile->teaching_levels);
 
         // The next teacher added in Scholars carries on after the highest code.
         $this->assertSame(9, RefNumber::peek('teachers'));

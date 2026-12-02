@@ -62,6 +62,8 @@ class TeacherApplicationService
             $teacher->qualification = $application->qualification;
             $teacher->experience_years = $application->experience_years;
             $teacher->bio = $application->preferred_subjects ? "Specialist educator in: {$application->preferred_subjects}" : 'Certified Aster Edu Educator';
+            $teacher->specialization = $teacher->specialization ?: ($application->preferred_subjects ?: null);
+            $teacher->teaching_levels = $teacher->teaching_levels ?: ($application->teaching_level ?: null);
             $teacher->save();
 
             $application->update([

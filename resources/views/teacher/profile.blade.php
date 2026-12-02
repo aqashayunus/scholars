@@ -1,5 +1,5 @@
 <x-teacher-layout>
-    <x-slot name="title">My Profile &amp; Documents</x-slot>
+    <x-slot name="title">My Profile & Documents</x-slot>
 
     @php
         $user = $user ?? auth()->user();
@@ -117,7 +117,7 @@
                             </span>
                         </div>
                         <p class="text-xs sm:text-sm text-primary-200 font-medium">
-                            {{ $teacher->qualification ?? 'Certified Educator' }} · <span class="text-white font-semibold">{{ $teacher->specialization ?? 'General Subjects' }}</span>
+                            {{ $teacher->publicQualification() ?? 'Add your qualification in Teaching & Curriculum' }}@if($teacher->specialization) · <span class="text-white font-semibold">{{ $teacher->specialization }}</span>@endif
                         </p>
                         <div class="flex flex-wrap items-center justify-center sm:justify-start gap-4 mt-3 text-xs text-primary-300">
                             <span class="inline-flex items-center gap-1.5">
@@ -148,7 +148,7 @@
                     </div>
                     <div class="flex-1 md:flex-initial bg-white/10 backdrop-blur-md rounded-2xl px-4 py-2.5 border border-white/15 text-center md:text-right">
                         <span class="text-[10px] uppercase font-bold text-primary-200 tracking-wider block">Experience</span>
-                        <span class="text-sm font-black text-white">{{ $teacher->experience_years ?? 3 }} Years</span>
+                        <span class="text-sm font-black text-white">{{ (int) ($teacher->experience_years ?? 0) }} {{ (int) ($teacher->experience_years ?? 0) === 1 ? 'Year' : 'Years' }}</span>
                     </div>
                 </div>
             </div>
@@ -468,21 +468,10 @@
                             </div>
 
                             <div>
-                                <label class="block text-xs font-bold text-gray-700 mb-1.5">Highest Qualification *</label>
-                                <input type="text" name="qualification" value="{{ old('qualification', $teacher->qualification) }}" required
+                                <label class="block text-xs font-bold text-gray-700 mb-1.5">IC / Passport Number</label>
+                                <input type="text" name="ic_number" value="{{ old('ic_number', $icNumber) }}" placeholder="e.g. 900101-14-5678 or passport no." minlength="6" maxlength="50" autocomplete="off"
                                        class="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-xs text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 font-medium">
-                            </div>
-
-                            <div>
-                                <label class="block text-xs font-bold text-gray-700 mb-1.5">Teaching Experience (Years) *</label>
-                                <input type="number" name="experience_years" min="0" max="50" value="{{ old('experience_years', $teacher->experience_years ?? 3) }}" required
-                                       class="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-xs text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 font-medium">
-                            </div>
-
-                            <div>
-                                <label class="block text-xs font-bold text-gray-700 mb-1.5">Specialization / Subject Focus</label>
-                                <input type="text" name="specialization" value="{{ old('specialization', $teacher->specialization) }}" placeholder="e.g. Additional Mathematics, Physics"
-                                       class="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-xs text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 font-medium">
+                                <span class="text-[10px] text-gray-400 mt-1 block">Kept private: only you and Olympian Scholars admins can see it.</span>
                             </div>
                         </div>
                     </div>
@@ -569,55 +558,91 @@
         {{-- TAB 3: TEACHING DETAILS & ASSIGNED CURRICULUM --}}
         {{-- ─────────────────────────────────────────────────────────── --}}
         <div x-show="tab === 'professional'" x-cloak class="space-y-6">
+            @php
+                $chosenLevels = old('teaching_levels', $teacher->teachingLevelList());
+                $otherLevels = old('teaching_levels') === null && $teacher->teaching_levels && array_diff($teacher->teachingLevelList(), \App\Models\Teacher::TEACHING_LEVELS) ? $teacher->teaching_levels : null;
+                $field = 'w-full px-4 py-2.5 rounded-xl border border-gray-200 text-xs text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 font-medium';
+            @endphp
             <div class="bg-white rounded-3xl p-6 sm:p-8 border border-gray-200/80 shadow-card">
+                <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-6">
+                    <div>
+                        <h2 class="text-sm font-bold text-gray-900">Academic Information</h2>
+                        <p class="text-xs text-gray-500 mt-0.5">Everything here is shown on your public teacher profile on Our Teachers, where parents choose a teacher.</p>
+                    </div>
+                    @if($teacher->isListedPublicly())
+                        <a href="{{ route('teacher.show', $teacher) }}" target="_blank" rel="noopener"
+                           class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-semibold transition">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+                            View my public profile
+                        </a>
+                    @endif
+                </div>
+
                 <form method="POST" action="{{ route('teacher.profile.update') }}" class="space-y-6">
                     @csrf
                     @method('PUT')
                     <input type="hidden" name="tab" value="professional">
-                    <input type="hidden" name="name" value="{{ $user->name }}">
-                    <input type="hidden" name="phone" value="{{ $user->phone }}">
-                    <input type="hidden" name="address_line_1" value="{{ $user->address_line_1 }}">
-                    <input type="hidden" name="address_line_2" value="{{ $user->address_line_2 }}">
-                    <input type="hidden" name="city" value="{{ $user->city }}">
-                    <input type="hidden" name="state" value="{{ $user->state }}">
-                    <input type="hidden" name="postcode" value="{{ $user->postcode }}">
+                    <input type="hidden" name="teaching_levels_sent" value="1">
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                            <label class="block text-xs font-bold text-gray-700 mb-1.5">Highest Qualification *</label>
-                            <input type="text" name="qualification" value="{{ old('qualification', $teacher->qualification) }}" required
-                                   class="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-xs text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 font-medium">
+                            <label for="prof_qualification" class="block text-xs font-bold text-gray-700 mb-1.5">Highest Qualification *</label>
+                            <input id="prof_qualification" type="text" name="qualification" value="{{ old('qualification', $teacher->qualification) }}" required maxlength="255"
+                                   placeholder="e.g. Bachelor of Education (TESL)" class="{{ $field }}">
                         </div>
 
                         <div>
-                            <label class="block text-xs font-bold text-gray-700 mb-1.5">Experience in Teaching (Years) *</label>
-                            <input type="number" name="experience_years" min="0" max="50" value="{{ old('experience_years', $teacher->experience_years ?? 3) }}" required
-                                   class="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-xs text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 font-medium">
+                            <label for="prof_institution" class="block text-xs font-bold text-gray-700 mb-1.5">School / Institution</label>
+                            <input id="prof_institution" type="text" name="institution" value="{{ old('institution', $teacher->institution) }}" maxlength="255"
+                                   placeholder="e.g. Universiti Pendidikan Sultan Idris" class="{{ $field }}">
+                        </div>
+
+                        <div>
+                            <label for="prof_experience" class="block text-xs font-bold text-gray-700 mb-1.5">Years of Teaching Experience *</label>
+                            <input id="prof_experience" type="number" name="experience_years" min="0" max="50" value="{{ old('experience_years', $teacher->experience_years ?? 0) }}" required
+                                   class="{{ $field }}">
+                        </div>
+
+                        <div>
+                            <label for="prof_subjects" class="block text-xs font-bold text-gray-700 mb-1.5">Subjects You Teach</label>
+                            <input id="prof_subjects" type="text" name="specialization" value="{{ old('specialization', $teacher->specialization) }}" maxlength="255"
+                                   placeholder="e.g. Mathematics, Science" class="{{ $field }}">
+                            <span class="text-[10px] text-gray-400 mt-1 block">Separate subjects with commas. Shown until admin assigns your subjects below.</span>
                         </div>
 
                         <div class="sm:col-span-2">
-                            <label class="block text-xs font-bold text-gray-700 mb-1.5">Specialization Focus</label>
-                            <input type="text" name="specialization" value="{{ old('specialization', $teacher->specialization) }}" placeholder="e.g. Pure Science (Physics, Chemistry, Add Maths)"
-                                   class="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-xs text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 font-medium">
+                            <span class="block text-xs font-bold text-gray-700 mb-1.5">Teaching Levels</span>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                @foreach(\App\Models\Teacher::TEACHING_LEVELS as $lvl)
+                                    <label class="relative cursor-pointer">
+                                        <input type="checkbox" name="teaching_levels[]" value="{{ $lvl }}" class="sr-only peer"
+                                               @checked(in_array($lvl, (array) $chosenLevels, true))>
+                                        <span class="block text-center py-2.5 px-2 rounded-xl border-2 border-gray-200 text-xs font-semibold text-gray-500 peer-checked:border-blue-600 peer-checked:text-blue-700 peer-checked:bg-blue-50 peer-focus-visible:ring-2 peer-focus-visible:ring-blue-500/30 transition-all">{{ $lvl }}</span>
+                                    </label>
+                                @endforeach
+                            </div>
+                            @if($otherLevels)
+                                <span class="text-[10px] text-amber-700 mt-1.5 block">On file from the office: "{{ $otherLevels }}". Tick your levels above and save to replace it.</span>
+                            @endif
                         </div>
 
                         <div class="sm:col-span-2">
-                            <label class="block text-xs font-bold text-gray-700 mb-1.5">Teaching Style / Philosophy</label>
-                            <input type="text" name="teaching_style" value="{{ old('teaching_style', $teacher->teaching_style) }}" placeholder="e.g. Interactive problem solving, exam technique mastery, Socratic questioning"
-                                   class="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-xs text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 font-medium">
+                            <label for="prof_style" class="block text-xs font-bold text-gray-700 mb-1.5">Teaching Style</label>
+                            <input id="prof_style" type="text" name="teaching_style" value="{{ old('teaching_style', $teacher->teaching_style) }}" maxlength="255"
+                                   placeholder="e.g. Interactive problem solving and exam technique" class="{{ $field }}">
                         </div>
 
                         <div class="sm:col-span-2">
-                            <label class="block text-xs font-bold text-gray-700 mb-1.5">Educator Bio &amp; Background</label>
-                            <textarea name="bio" rows="4" placeholder="Brief overview of your teaching passion, certifications, and educational accomplishments..."
-                                      class="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-xs text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 font-medium leading-relaxed">{{ old('bio', $teacher->bio) }}</textarea>
-                            <span class="text-[10px] text-gray-400 mt-1 block">Displayed on your public teacher showcase profile and to prospective students.</span>
+                            <label for="prof_bio" class="block text-xs font-bold text-gray-700 mb-1.5">About You</label>
+                            <textarea id="prof_bio" name="bio" rows="4" maxlength="2000"
+                                      placeholder="A short introduction: your teaching background, achievements and what students can expect in your class."
+                                      class="{{ $field }} leading-relaxed">{{ old('bio', $teacher->bio) }}</textarea>
                         </div>
                     </div>
 
                     <div class="border-t border-gray-100 pt-5 flex items-center justify-end">
                         <button type="submit" class="px-6 py-2.5 bg-primary-950 hover:bg-primary-900 text-white rounded-xl text-xs font-bold transition shadow-xs cursor-pointer">
-                            Update Teaching Information
+                            Save Academic Information
                         </button>
                     </div>
                 </form>
@@ -641,7 +666,7 @@
                             <div class="p-3.5 rounded-2xl bg-gray-50/70 border border-gray-200/80 flex items-center justify-between">
                                 <div>
                                     <p class="text-xs font-bold text-gray-900">{{ $sub->display_name ?? $sub->name }}</p>
-                                    <p class="text-[10px] text-gray-500 mt-0.5">{{ $sub->stage ?? ucfirst($sub->education_type) }} · Form {{ $sub->form_year ?? '—' }}</p>
+                                    <p class="text-[10px] text-gray-500 mt-0.5">{{ $sub->stage ?? ucfirst($sub->education_type) }}{{ $sub->form_year ? ' · '.$sub->form_year : '' }}</p>
                                 </div>
                                 <span class="px-2 py-0.5 rounded-md bg-white border border-gray-200 text-[10px] font-mono text-gray-600">
                                     {{ $sub->code ?? 'Active' }}
