@@ -5850,6 +5850,13 @@
                     <input type="text" name="title" id="create_course_title" required placeholder="e.g. Early Mathematics Masterclass" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs outline-none focus:ring-2 focus:ring-blue-500 font-medium text-gray-900">
                 </div>
 
+                {{-- Calendar code: next number pre-filled, can be changed --}}
+                <div>
+                    <label for="create_course_ref_no" class="block text-xs font-semibold text-gray-800 mb-1">Calendar code</label>
+                    <input type="text" name="ref_no" id="create_course_ref_no" value="{{ sprintf('OS-%03d', \App\Support\RefNumber::peek('courses')) }}" class="w-40 bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-xs font-mono font-semibold text-blue-700 outline-none focus:ring-2 focus:ring-blue-500">
+                    <p class="mt-1 text-[10px] text-gray-400">The next number is filled in for you; type another (e.g. OS-020) if you like. Used in the Google Calendar event title.</p>
+                </div>
+
                 {{-- Teacher --}}
                 <div>
                     <label class="block text-xs font-semibold text-gray-800 mb-1">4. Teacher</label>
@@ -5959,6 +5966,13 @@
                 <div>
                     <label class="block text-xs font-semibold text-gray-800 mb-1">3. Course Title *</label>
                     <input type="text" id="edit_course_title" name="title" required class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs outline-none focus:ring-2 focus:ring-blue-500 font-medium text-gray-900">
+                </div>
+
+                {{-- Calendar code --}}
+                <div>
+                    <label for="edit_course_ref_no" class="block text-xs font-semibold text-gray-800 mb-1">Calendar code</label>
+                    <input type="text" name="ref_no" id="edit_course_ref_no" class="w-40 bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-xs font-mono font-semibold text-blue-700 outline-none focus:ring-2 focus:ring-blue-500">
+                    <p class="mt-1 text-[10px] text-amber-600">If you change it, also change the code in this course's Google Calendar event titles, or the sync will stop matching them.</p>
                 </div>
 
                 {{-- Teacher --}}
@@ -10828,6 +10842,7 @@
             document.getElementById('edit_course_status').value = course.status || 'published';
             document.getElementById('edit_course_description').value = course.description || '';
             document.getElementById('edit_course_teacher_id').value = course.teacher_id ? String(course.teacher_id) : '';
+            document.getElementById('edit_course_ref_no').value = course.ref_no ? 'OS-' + String(course.ref_no).padStart(3, '0') : '';
 
             filterCourseModalSubjects('edit', course.subject_id);
 

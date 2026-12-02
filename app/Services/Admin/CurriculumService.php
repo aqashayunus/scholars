@@ -43,6 +43,9 @@ class CurriculumService
         if (! isset($validated['teacher_id']) || $validated['teacher_id'] === null) {
             unset($validated['teacher_id']);
         }
+        if (empty($validated['ref_no'])) {
+            unset($validated['ref_no']); // left blank: keep the current Calendar code
+        }
 
         $oldTeacherId = $course->teacher_id;
         $course->update($validated);

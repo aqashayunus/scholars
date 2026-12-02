@@ -16,12 +16,20 @@ class Course extends Model
     protected $fillable = [
         'subject_id', 'teacher_id', 'title', 'description',
         'level', 'price', 'status', 'total_lessons', 'schedule', 'thumbnail',
+        'ref_no',
     ];
 
     protected static function booted(): void
     {
-        static::creating(function (Course $course) {
-            $course->ref_no ??= RefNumber::next('courses');
+        // The Calendar code is automatic but the admin may type their own
+        // number; a typed number moves the counter past it.
+        static::saving(function (Course $course) {
+            if ($course->ref_no === null || $course->ref_no === '') {
+                // Left blank: a new course gets the next number, an existing one keeps its own.
+                $course->ref_no = $course->exists ? $course->getOriginal('ref_no') : RefNumber::next('courses');
+            } elseif ($course->isDirty('ref_no')) {
+                RefNumber::claim('courses', (int) $course->ref_no);
+            }
         });
     }
 

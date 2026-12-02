@@ -2,25 +2,14 @@
 
 namespace App\Http\Requests\Admin;
 
-use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Unique;
 
-class UpdateCourseRequest extends FormRequest
+/** Same fields as a new course; the course's own Calendar code doesn't count as taken. */
+class UpdateCourseRequest extends StoreCourseRequest
 {
-    public function authorize(): bool
+    protected function uniqueRefNo(): Unique
     {
-        return true;
-    }
-
-    public function rules(): array
-    {
-        return [
-            'title' => 'required|string|max:255',
-            'subject_id' => 'required|exists:subjects,id',
-            'teacher_id' => 'nullable|exists:teachers,id',
-            'level' => 'required|string|max:50',
-            'status' => 'required|in:published,draft,archived',
-            'total_lessons' => 'nullable|integer|min:1',
-            'description' => 'nullable|string',
-        ];
+        return Rule::unique('courses', 'ref_no')->ignore((int) $this->route('id'));
     }
 }
