@@ -10745,6 +10745,18 @@
             ];
         })->values()) !!};
 
+        // Courses store levels such as "Year 4" or "Form 5" (used to match
+        // students), while the level dropdown offers groups. Map a stored
+        // level to the group its subjects are filed under.
+        function courseLevelGroup(level) {
+            const v = String(level || '').trim();
+            if (/^year\s*[1-6]$/i.test(v)) return 'Primary';
+            if (/^form\s*[1-3]$/i.test(v)) return 'Lower Secondary';
+            if (/^form\s*[4-5]$/i.test(v)) return 'SPM';
+            if (/^(preschool|tadika)$/i.test(v)) return 'Kindergarten';
+            return v;
+        }
+
         function filterCourseModalSubjects(mode, selectedSubjectId = null) {
             const levelSelect = document.getElementById(mode === 'create' ? 'create_course_level' : 'edit_course_level');
             const subjectSelect = document.getElementById(mode === 'create' ? 'create_course_subject_id' : 'edit_course_subject_id');
@@ -10752,7 +10764,7 @@
             const submitBtn = document.getElementById(mode === 'create' ? 'create_course_submit_btn' : 'edit_course_submit_btn');
             if (!levelSelect || !subjectSelect) return;
 
-            const selectedLevel = levelSelect.value;
+            const selectedLevel = courseLevelGroup(levelSelect.value);
             const filtered = allCourseModalSubjects.filter(sub => {
                 if (selectedLevel === 'SPM' || selectedLevel === 'Upper Secondary') {
                     return sub.stage === 'Upper Secondary' || sub.level === 'SPM' || sub.level === 'Upper Secondary';
@@ -10769,6 +10781,12 @@
                 }
                 return false;
             });
+
+            // Editing: the course's own subject always stays selectable.
+            if (selectedSubjectId && !filtered.some(sub => String(sub.id) === String(selectedSubjectId))) {
+                const own = allCourseModalSubjects.find(sub => String(sub.id) === String(selectedSubjectId));
+                if (own) filtered.unshift(own);
+            }
 
             subjectSelect.innerHTML = '';
 
@@ -10837,7 +10855,19 @@
 
         function openEditCourseModal(course) {
             document.getElementById('edit_course_title').value = course.title || '';
-            document.getElementById('edit_course_level').value = course.level || 'SPM';
+            // A stored level that isn't one of the dropdown's groups (e.g. "Year 4")
+            // is offered as its own option, so saving keeps it unchanged.
+            const levelSelect = document.getElementById('edit_course_level');
+            levelSelect.querySelectorAll('option[data-current-level]').forEach(o => o.remove());
+            const level = course.level || 'SPM';
+            if (![...levelSelect.options].some(o => o.value === level)) {
+                const opt = document.createElement('option');
+                opt.value = level;
+                opt.textContent = level + ' (current)';
+                opt.dataset.currentLevel = '1';
+                levelSelect.prepend(opt);
+            }
+            levelSelect.value = level;
             document.getElementById('edit_course_monthly_fee').value = course.subject ? (course.subject.monthly_fee ?? 0) : 0;
             document.getElementById('edit_course_status').value = course.status || 'published';
             document.getElementById('edit_course_description').value = course.description || '';
