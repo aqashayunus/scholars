@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * @property string|null $ic_masked Masked IC, e.g. "******-**-1234"
  * @property string|null $ic_number Full IC, encrypted at rest (since 2026-11-30; older rows have only the hash)
+ * @property int|null $ref_no Reference number, OS-S042 → 42 (App\Support\RefNumber)
  */
 class Student extends Model
 {

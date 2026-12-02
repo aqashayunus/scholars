@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * @property-read Subject|null $subject
+ * @property int|null $ref_no Calendar code number, OS-012 → 12 (App\Support\RefNumber)
  */
 class Course extends Model
 {
@@ -24,7 +25,7 @@ class Course extends Model
         // The Calendar code is automatic but the admin may type their own
         // number; a typed number moves the counter past it.
         static::saving(function (Course $course) {
-            if ($course->ref_no === null || $course->ref_no === '') {
+            if (empty($course->ref_no)) {
                 // Left blank: a new course gets the next number, an existing one keeps its own.
                 $course->ref_no = $course->exists ? $course->getOriginal('ref_no') : RefNumber::next('courses');
             } elseif ($course->isDirty('ref_no')) {

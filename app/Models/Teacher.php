@@ -9,6 +9,9 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
+/**
+ * @property int|null $ref_no Reference number, OS-T007 → 7 (App\Support\RefNumber)
+ */
 class Teacher extends Model
 {
     use HasFactory;

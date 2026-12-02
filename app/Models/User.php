@@ -16,6 +16,7 @@ use Throwable;
 /**
  * @property string|null $ic_masked Masked IC, e.g. "******-**-1234"
  * @property string|null $ic_number Full IC, encrypted at rest (since 2026-11-30; older rows have only the hash)
+ * @property int|null $parent_ref_no Parent reference number, OS-P215 → 215 (App\Support\RefNumber)
  */
 class User extends Authenticatable implements MustVerifyEmail
 {
