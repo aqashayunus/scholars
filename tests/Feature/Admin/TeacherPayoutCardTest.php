@@ -84,9 +84,9 @@ class TeacherPayoutCardTest extends TestCase
             ->assertSee($this->teacher->code);
     }
 
-    public function test_the_teacher_code_is_padded_from_the_id(): void
+    public function test_the_teacher_code_is_padded_from_the_ref_number(): void
     {
-        $this->assertSame(sprintf('OS-T%03d', $this->teacher->id), $this->teacher->code);
+        $this->assertSame(sprintf('OS-T%03d', $this->teacher->ref_no), $this->teacher->code);
         $this->assertMatchesRegularExpression('/^OS-T\d{3,}$/', $this->teacher->code);
         $this->assertSame('OS-T007', Teacher::codeFor(7));
         $this->assertSame('OS-T1234', Teacher::codeFor(1234));

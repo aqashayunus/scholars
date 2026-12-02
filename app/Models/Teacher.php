@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\RefNumber;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -40,18 +41,26 @@ class Teacher extends Model
         return $this->belongsToMany(Subject::class, 'teacher_subject');
     }
 
+    protected static function booted(): void
+    {
+        static::creating(function (Teacher $teacher) {
+            $teacher->ref_no ??= RefNumber::next('teachers');
+        });
+    }
+
     /**
      * Reference codes: teacher "OS-T007", student "OS-S042" (Student::codeFor),
-     * parent "OS-P215" (User::parentCodeFor); a course is "OS-012".
+     * parent "OS-P215" (User::parentCodeFor); a course is "OS-012". Each kind
+     * has its own running number from 1 (ref_no; see App\Support\RefNumber).
      */
-    public static function codeFor(int $id): string
+    public static function codeFor(int $refNo): string
     {
-        return sprintf('OS-T%03d', $id);
+        return sprintf('OS-T%03d', $refNo);
     }
 
     public function getCodeAttribute(): string
     {
-        return self::codeFor($this->id);
+        return self::codeFor((int) $this->ref_no);
     }
 
     public function getNameAttribute()

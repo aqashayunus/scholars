@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\RefNumber;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -17,13 +18,27 @@ class Course extends Model
         'level', 'price', 'status', 'total_lessons', 'schedule', 'thumbnail',
     ];
 
+    protected static function booted(): void
+    {
+        static::creating(function (Course $course) {
+            $course->ref_no ??= RefNumber::next('courses');
+        });
+    }
+
     /**
      * The code the admin types in a Google Calendar event title, e.g.
      * "[OS-012] Mathematics Form 1", so the Calendar sync knows the course.
+     * From ref_no (courses numbered from 1), not the database id.
      */
     public function getSyncCodeAttribute(): string
     {
-        return sprintf('OS-%03d', $this->id);
+        return sprintf('OS-%03d', $this->ref_no);
+    }
+
+    /** The course whose Calendar code number is $refNo ("OS-012" → 12). */
+    public static function findByRefNo(int $refNo): ?self
+    {
+        return static::where('ref_no', $refNo)->first();
     }
 
     public function subject()

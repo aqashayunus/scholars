@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\StudentStatus;
 use App\Support\MyKad;
+use App\Support\RefNumber;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -16,6 +17,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Student extends Model
 {
     use HasFactory;
+
+    protected static function booted(): void
+    {
+        static::creating(function (Student $student) {
+            $student->ref_no ??= RefNumber::next('students');
+        });
+    }
 
     protected $fillable = [
         'user_id', 'level', 'school_name', 'programme',
@@ -250,15 +258,15 @@ class Student extends Model
         );
     }
 
-    /** The student's reference code, e.g. "OS-S042" (see Teacher::codeFor). */
-    public static function codeFor(int $id): string
+    /** The student's reference code, e.g. "OS-S042", from ref_no (see Teacher::codeFor). */
+    public static function codeFor(int $refNo): string
     {
-        return sprintf('OS-S%03d', $id);
+        return sprintf('OS-S%03d', $refNo);
     }
 
     public function getCodeAttribute(): string
     {
-        return self::codeFor($this->id);
+        return self::codeFor((int) $this->ref_no);
     }
 
     public function getNameAttribute()

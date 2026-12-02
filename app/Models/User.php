@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\StudentStatus;
 use App\Support\MyKad;
+use App\Support\RefNumber;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -31,6 +32,13 @@ class User extends Authenticatable implements MustVerifyEmail
         static::creating(function (User $user) {
             if (! array_key_exists('email_verified_at', $user->getAttributes())) {
                 $user->email_verified_at = now();
+            }
+        });
+
+        // Parents get their own running number (OS-P001…) when they become a parent.
+        static::saving(function (User $user) {
+            if ($user->role === 'parent' && $user->parent_ref_no === null) {
+                $user->parent_ref_no = RefNumber::next('parents');
             }
         });
     }
@@ -202,15 +210,15 @@ class User extends Authenticatable implements MustVerifyEmail
         };
     }
 
-    /** A parent's reference code, e.g. "OS-P215", from the user id (see Teacher::codeFor). */
-    public static function parentCodeFor(int $userId): string
+    /** A parent's reference code, e.g. "OS-P215", from parent_ref_no (see Teacher::codeFor). */
+    public static function parentCodeFor(int $refNo): string
     {
-        return sprintf('OS-P%03d', $userId);
+        return sprintf('OS-P%03d', $refNo);
     }
 
     public function getParentCodeAttribute(): string
     {
-        return self::parentCodeFor($this->id);
+        return self::parentCodeFor((int) $this->parent_ref_no);
     }
 
     public function teacherProfile()

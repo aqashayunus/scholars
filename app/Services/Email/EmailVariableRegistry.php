@@ -201,7 +201,7 @@ class EmailVariableRegistry
 
             if ($inv->student && ! isset($data['student_name'])) {
                 $data['student_name'] = $inv->student->user?->name ?? 'Student';
-                $data['student_id'] = Student::codeFor((int) $inv->student_id);
+                $data['student_id'] = $inv->student->code;
             }
         }
 

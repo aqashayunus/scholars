@@ -171,7 +171,7 @@ class GoogleCalendarSync
             return null;
         }
 
-        return Course::find((int) $m[1]);
+        return Course::findByRefNo((int) $m[1]);
     }
 
     /**
