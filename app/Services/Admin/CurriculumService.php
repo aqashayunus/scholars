@@ -17,6 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class CurriculumService
 {
@@ -113,6 +114,7 @@ class CurriculumService
     public function storeSubject(Request $request): array
     {
         if ($request->has('subjects') && is_array($request->subjects)) {
+            $this->assertSubjectCodesFree(array_column(array_filter($request->subjects, 'is_array'), 'code'));
             $createdCount = 0;
             DB::transaction(function () use ($request, &$createdCount) {
                 $maxOrder = Subject::max('order') ?? 0;
@@ -144,7 +146,7 @@ class CurriculumService
                     Subject::create([
                         'name' => $item['name'],
                         'slug' => $slug,
-                        'code' => ! empty($item['code']) ? $item['code'] : 'KPM-'.strtoupper(Str::random(6)),
+                        'code' => $item['code'] ?? null, // blank: the next KPM-xxx (Subject::booted)
                         'education_type' => $educationType,
                         'stage' => $stage,
                         'form_year' => $formYear,
@@ -189,9 +191,8 @@ class CurriculumService
             $validated['slug'] = $originalSlug.'-'.$counter++;
         }
 
-        if (empty($validated['code'])) {
-            $validated['code'] = 'KPM-'.strtoupper(Str::random(6));
-        }
+        // A blank code gets the next KPM-xxx in Subject::booted().
+        $this->assertSubjectCodesFree([$validated['code'] ?? null]);
 
         $maxOrder = Subject::max('order') ?? 0;
         $validated['order'] = ! empty($validated['order']) ? (int) $validated['order'] : ($maxOrder + 1);
@@ -200,6 +201,34 @@ class CurriculumService
         $subject = Subject::create($validated);
 
         return ['bulk' => false, 'subject' => $subject];
+    }
+
+    /**
+     * Refuse subject codes another subject already has, or that are typed
+     * twice in one Add Subject form. Blank codes are fine (they get KPM-xxx).
+     *
+     * @param  array<int, mixed>  $codes
+     */
+    private function assertSubjectCodesFree(array $codes, ?int $ignoreSubjectId = null): void
+    {
+        $seen = [];
+        foreach ($codes as $code) {
+            $code = trim((string) $code);
+            if ($code === '') {
+                continue;
+            }
+
+            $key = strtoupper($code);
+            $taken = isset($seen[$key]) || Subject::where('code', $code)
+                ->when($ignoreSubjectId, fn ($q) => $q->where('id', '!=', $ignoreSubjectId))
+                ->exists();
+            if ($taken) {
+                throw ValidationException::withMessages([
+                    'code' => "Subject code {$code} is already used by another subject.",
+                ]);
+            }
+            $seen[$key] = true;
+        }
     }
 
     public function updateSubject(Subject $subject, Request $request): Subject
@@ -222,6 +251,14 @@ class CurriculumService
         ]);
 
         $validated['is_active'] = $request->has('is_active') ? 1 : 0;
+
+        // Blank keeps the current code; a changed one must not be another subject's.
+        $code = trim((string) ($validated['code'] ?? ''));
+        if ($code === '') {
+            unset($validated['code']);
+        } elseif (strcasecmp($code, (string) $subject->code) !== 0) {
+            $this->assertSubjectCodesFree([$code], $subject->id);
+        }
 
         $oldFee = $subject->monthly_fee;
         $subject->update($validated);

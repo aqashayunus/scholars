@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\RefNumber;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -9,6 +10,56 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 class Subject extends Model
 {
     use HasFactory;
+
+    /**
+     * A new subject with no code gets the next running code, KPM-001,
+     * KPM-002… (App\Support\RefNumber, counter "subjects"), skipping any
+     * code already taken. The admin can type any code instead; a typed
+     * KPM-<number> moves the counter past it. Existing codes such as
+     * KPM-P4-ENG are kept as they are.
+     */
+    protected static function booted(): void
+    {
+        static::saving(function (Subject $subject) {
+            $code = trim((string) $subject->code);
+
+            if ($code === '') {
+                $subject->code = $subject->exists ? $subject->getOriginal('code') : self::nextAutoCode();
+
+                return;
+            }
+
+            $subject->code = $code;
+            if ($subject->isDirty('code') && preg_match('/^KPM-0*(\d+)$/i', $code, $m)) {
+                RefNumber::claim('subjects', (int) $m[1]);
+            }
+        });
+    }
+
+    public static function nextAutoCode(): string
+    {
+        do {
+            $code = self::autoCode(RefNumber::next('subjects'));
+        } while (static::where('code', $code)->exists());
+
+        return $code;
+    }
+
+    /** The code the Add Subject form is pre-filled with (not used up until saved). */
+    public static function peekAutoCode(): string
+    {
+        $n = RefNumber::peek('subjects');
+        while (static::where('code', self::autoCode($n))->exists()) {
+            $n++;
+        }
+
+        return self::autoCode($n);
+    }
+
+    public static function autoCode(int $n): string
+    {
+        return sprintf('KPM-%03d', $n);
+    }
 
     protected $fillable = [
         'name',
