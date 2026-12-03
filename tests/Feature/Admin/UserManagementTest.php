@@ -65,6 +65,36 @@ class UserManagementTest extends TestCase
         ]);
     }
 
+    /**
+     * The dashboard edits and deletes users over AJAX and then reloads, so the
+     * success message must also be flashed for the toast on the reloaded page.
+     */
+    public function test_ajax_update_flashes_a_success_message_for_the_toast(): void
+    {
+        $user = User::factory()->create(['role' => 'student']);
+        Student::create(['user_id' => $user->id, 'level' => 'SPM', 'total_points' => 0]);
+
+        $response = $this->actingAs($this->admin)->putJson(route('admin.users.update', $user->id), [
+            'name' => 'Renamed User',
+            'email' => $user->email,
+            'role' => 'student',
+        ]);
+
+        $response->assertOk()->assertJson(['success' => true, 'message' => "User 'RENAMED USER' updated successfully."]);
+        $response->assertSessionHas('success', "User 'RENAMED USER' updated successfully.");
+    }
+
+    public function test_ajax_delete_flashes_a_success_message_for_the_toast(): void
+    {
+        $user = User::factory()->create(['role' => 'student']);
+
+        $response = $this->actingAs($this->admin)->deleteJson(route('admin.users.destroy', $user->id));
+
+        $response->assertOk()->assertJson(['success' => true]);
+        $response->assertSessionHas('success', "User '{$user->name}' deleted successfully.");
+        $this->assertDatabaseMissing('users', ['id' => $user->id]);
+    }
+
     public function test_admin_cannot_delete_own_account(): void
     {
         $response = $this->actingAs($this->admin)->delete(route('admin.users.destroy', $this->admin->id));

@@ -39,7 +39,8 @@ class TeacherApplicationManagementTest extends TestCase
 
         $response = $this->actingAs($this->admin)->post(route('admin.teacher-applications.approve', $application->id));
 
-        $response->assertRedirect();
+        // Lands back on Teachers & Applications > Applications, not the Overview.
+        $response->assertRedirect(route('admin.dashboard').'#teachers-applications');
 
         $application->refresh();
         $this->assertSame(TeacherApplicationStatus::Approved, $application->status);

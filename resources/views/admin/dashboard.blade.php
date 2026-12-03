@@ -299,16 +299,45 @@
         {{-- ══════════════════════════════════════════════════════════════════ --}}
         {{-- TAB 2: TEACHERS ROSTER & APPLICANT APPROVALS                      --}}
         {{-- ══════════════════════════════════════════════════════════════════ --}}
-        <div id="tab-teachers" class="admin-tab-content hidden space-y-6">
-            
-            {{-- SUB-SECTION: PENDING TEACHER ONBOARDING APPLICATIONS --}}
-            @if($teacherApplications->isNotEmpty())
+        @php $pendingApplicationsCount = $teacherApplications->where('status', \App\Enums\TeacherApplicationStatus::Pending)->count(); @endphp
+        <div id="tab-teachers" class="admin-tab-content hidden space-y-6"
+             x-data="{
+                 view: window.location.hash === '#teachers-applications' ? 'applications' : 'teachers',
+                 show(v) {
+                     this.view = v;
+                     history.replaceState(null, '', v === 'applications' ? '#teachers-applications' : '#teachers');
+                     this.$nextTick(() => window.OSTablePaginator && window.OSTablePaginator.renderVisible());
+                 }
+             }"
+             @hashchange.window="if (location.hash === '#teachers-applications') view = 'applications'; else if (location.hash === '#teachers') view = 'teachers'">
+
+            {{-- Sub-tabs: Teachers | Applications --}}
+            <div class="flex flex-wrap items-center gap-1.5 border-b border-gray-200/80 pb-3">
+                <button type="button" @click="show('teachers')" id="subnav-teachers-directory"
+                        :class="view === 'teachers' ? 'bg-blue-600 text-white shadow-sm' : 'bg-gray-50 text-gray-500 hover:bg-gray-100 hover:text-gray-900'"
+                        class="px-4 py-2 rounded-xl text-xs font-semibold transition">
+                    Teachers
+                </button>
+                <button type="button" @click="show('applications')" id="subnav-teachers-applications"
+                        :class="view === 'applications' ? 'bg-blue-600 text-white shadow-sm' : 'bg-gray-50 text-gray-500 hover:bg-gray-100 hover:text-gray-900'"
+                        class="px-4 py-2 rounded-xl text-xs font-semibold transition inline-flex items-center gap-1.5">
+                    <span>Applications</span>
+                    @if($pendingApplicationsCount > 0)
+                        <span class="min-w-[18px] h-[18px] px-1 inline-flex items-center justify-center rounded-full bg-amber-500 text-white text-[10px] font-extrabold leading-none" title="{{ $pendingApplicationsCount }} pending review">
+                            {{ $pendingApplicationsCount }}
+                        </span>
+                    @endif
+                </button>
+            </div>
+
+            {{-- SUB-TAB: TEACHER APPLICATIONS --}}
+            <div x-show="view === 'applications'" x-cloak>
                 <div class="bg-white rounded-2xl border border-amber-200/80 shadow-xs overflow-hidden p-5 bg-gradient-to-r from-amber-50/30 to-white">
                     <div class="flex items-center justify-between mb-3">
                         <div>
                             <h3 class="font-semibold text-base text-gray-900 flex items-center gap-2">
                                 <span>Teacher Onboarding &amp; Approval Pipeline</span>
-                                <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-medium">{{ $teacherApplications->where('status', \App\Enums\TeacherApplicationStatus::Pending)->count() }} Pending Review</span>
+                                <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-medium">{{ $pendingApplicationsCount }} Pending Review</span>
                             </h3>
                             <p class="text-xs text-gray-500 font-normal">Review incoming instructor applications, qualifications, and approve teaching credentials</p>
                         </div>
@@ -330,7 +359,7 @@
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-gray-100">
-                                @foreach($teacherApplications as $app)
+                                @forelse($teacherApplications as $app)
                                     <tr class="hover:bg-amber-50/40 transition target-row">
                                         <td class="py-3 px-3 font-medium text-gray-900">
                                             {{ $app->full_name }}
@@ -375,15 +404,17 @@
                                             </div>
                                         </td>
                                     </tr>
-                                @endforeach
+                                @empty
+                                    <tr><td colspan="8" class="text-center py-6 text-gray-400">No teacher applications yet.</td></tr>
+                                @endforelse
                             </tbody>
                         </table>
                     </div>
                 </div>
-            @endif
+            </div>
 
-            {{-- ACTIVE TEACHERS DIRECTORY --}}
-            <div class="bg-white rounded-2xl border border-gray-200/80 shadow-xs overflow-hidden p-5">
+            {{-- SUB-TAB: ACTIVE TEACHERS DIRECTORY --}}
+            <div x-show="view === 'teachers'" class="bg-white rounded-2xl border border-gray-200/80 shadow-xs overflow-hidden p-5">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
                     <div>
                         <h2 class="font-semibold text-lg text-gray-900">Active Educator Performance &amp; Staff Directory</h2>
@@ -886,14 +917,15 @@
                 {{-- Header --}}
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
-                        <h2 class="font-semibold text-lg text-gray-900">{{ $activeDiagnostic->title ?? 'Student Diagnostic Test Progress' }}</h2>
-                        <p class="text-xs text-gray-400 font-normal">Track student completion and scores for this assessment</p>
+                        <h2 class="font-semibold text-lg text-gray-900">{{ $activeDiagnostic->title ?? 'All Diagnostic Assessments' }}</h2>
+                        <p class="text-xs text-gray-400 font-normal">{{ $activeDiagnostic ? 'Track student completion and scores for this assessment' : 'Every diagnostic assessment: one row per student per assessment' }}</p>
                     </div>
 
-                    @if(isset($diagnosticTests) && $diagnosticTests->count() > 1)
+                    @if(isset($diagnosticTests) && $diagnosticTests->isNotEmpty())
                     <div class="flex items-center gap-2">
                         <span class="text-xs text-gray-500 font-medium">Assessment:</span>
-                        <select onchange="window.location.href='?diagnostic_id='+this.value+'#students'" class="bg-gray-50 border border-gray-200 rounded-xl pl-3.5 pr-8 py-2 text-xs font-semibold text-gray-700 outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer min-w-[160px]">
+                        <select id="diagnosticAssessmentFilter" onchange="window.location.href='?diagnostic_id='+this.value+'#students'" class="bg-gray-50 border border-gray-200 rounded-xl pl-3.5 pr-8 py-2 text-xs font-semibold text-gray-700 outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer min-w-[160px]">
+                            <option value="all" {{ $activeDiagnostic ? '' : 'selected' }}>All Assessments ({{ $diagnosticTests->count() }})</option>
                             @foreach($diagnosticTests as $dt)
                                 <option value="{{ $dt->id }}" {{ $activeDiagnostic && $activeDiagnostic->id == $dt->id ? 'selected' : '' }}>
                                     {{ $dt->subject ? '[' . $dt->subject->name . '] ' : '' }}{{ $dt->title }}
@@ -909,7 +941,7 @@
                     <div class="bg-gray-50 border border-gray-100 rounded-xl p-3.5">
                         <p class="text-[10px] text-gray-400 font-medium uppercase tracking-wider">Total Registered</p>
                         <p class="text-2xl font-bold text-gray-900 mt-1">{{ $diagnosticTotalStudents }}</p>
-                        <p class="text-[11px] text-gray-400 mt-0.5">Students</p>
+                        <p class="text-[11px] text-gray-400 mt-0.5">{{ $activeDiagnostic ? 'Students' : 'Student entries (all assessments)' }}</p>
                     </div>
                     <div class="bg-emerald-50/50 border border-emerald-100 rounded-xl p-3.5">
                         <p class="text-[10px] text-emerald-700 font-medium uppercase tracking-wider">Completed Tests</p>
@@ -951,6 +983,9 @@
                         <thead>
                             <tr class="border-b border-gray-100 text-gray-400 font-medium uppercase text-[10px] bg-gray-50/50">
                                 <th class="py-3 px-4">Student</th>
+                                @unless($activeDiagnostic)
+                                <th class="py-3 px-4">Assessment</th>
+                                @endunless
                                 <th class="py-3 px-4">Level / Form</th>
                                 <th class="py-3 px-4">Status</th>
                                 <th class="py-3 px-4">Percentage</th>
@@ -964,6 +999,7 @@
                             <tr class="hover:bg-gray-50/60 transition diagnostic-row target-row"
                                 data-name="{{ strtolower($st->name) }}"
                                 data-email="{{ strtolower($st->email) }}"
+                                data-assessment="{{ strtolower($st->assessment) }}"
                                 data-status="{{ strtolower($st->status) }}">
 
                                 {{-- Student Particulars --}}
@@ -971,6 +1007,11 @@
                                     <div class="font-medium text-gray-900">{{ $st->name }}</div>
                                     <div class="text-[11px] text-gray-400">{{ $st->email }}</div>
                                 </td>
+
+                                @unless($activeDiagnostic)
+                                {{-- Assessment (All Assessments view only) --}}
+                                <td class="py-3 px-4 text-xs text-gray-700">{{ $st->assessment }}</td>
+                                @endunless
 
                                 {{-- Level --}}
                                 <td class="py-3 px-4 font-normal text-gray-700">
@@ -1030,7 +1071,7 @@
                             </tr>
                             @empty
                             <tr>
-                                <td colspan="7" class="text-center py-6 text-gray-400">No student records found.</td>
+                                <td colspan="{{ $activeDiagnostic ? 7 : 8 }}" class="text-center py-6 text-gray-400">No student records found.</td>
                             </tr>
                             @endforelse
                         </tbody>
@@ -13074,6 +13115,9 @@
                     activeSubTab = rawHash;
                 } else if (rawHash.startsWith('emailsettings-')) {
                     activeTab = 'tab-emailsettings';
+                } else if (rawHash === 'teachers-applications') {
+                    // Teachers & Applications > Applications sub-tab (Alpine view in #tab-teachers)
+                    activeTab = 'tab-teachers';
                 } else if (rawHash === 'renewals' || rawHash === 'financials-renewals') {
                     // Renewals lives in Financials & Sales > Renewals & Subscriptions (2026-11-28)
                     activeTab = 'tab-financials';
@@ -13425,9 +13469,10 @@ function filterDiagnosticTable() {
     document.querySelectorAll('.diagnostic-row').forEach(row => {
         const rowName = row.getAttribute('data-name') || '';
         const rowEmail = row.getAttribute('data-email') || '';
+        const rowAssessment = row.getAttribute('data-assessment') || '';
         const rowStatus = row.getAttribute('data-status') || '';
 
-        const matchesSearch = !search || rowName.includes(search) || rowEmail.includes(search);
+        const matchesSearch = !search || rowName.includes(search) || rowEmail.includes(search) || rowAssessment.includes(search);
         const matchesStatus = (status === 'all') || (rowStatus === status);
 
         if (matchesSearch && matchesStatus) {

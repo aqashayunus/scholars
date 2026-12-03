@@ -73,4 +73,44 @@ class DashboardMetricsTest extends TestCase
         $response->assertViewHas('diagnosticCompletedCount', 1);
         $response->assertViewHas('diagnosticCemerlangCount', 1);
     }
+
+    public function test_all_assessments_lists_every_diagnostic_one_row_per_student_per_test(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $student = Student::factory()->create();
+        $first = Assignment::create(['course_id' => Course::factory()->create()->id, 'title' => 'Maths Diagnostic', 'type' => 'Diagnostic Test']);
+        $second = Assignment::create(['course_id' => Course::factory()->create()->id, 'title' => 'Science Diagnostic', 'type' => 'Diagnostic Test']);
+        StudentAssignment::create(['student_id' => $student->id, 'assignment_id' => $first->id, 'status' => 'graded', 'score' => 90]);
+        StudentAssignment::create(['student_id' => $student->id, 'assignment_id' => $second->id, 'status' => 'pending']);
+
+        // Default (no id) and an explicit 'all' both show every assessment.
+        foreach ([[], ['diagnostic_id' => 'all']] as $query) {
+            $response = $this->actingAs($admin)->get(route('admin.dashboard', $query));
+
+            $response->assertOk();
+            $response->assertViewHas('activeDiagnostic', null);
+            $response->assertViewHas('diagnosticTotalStudents', 2);
+            $response->assertViewHas('diagnosticCompletedCount', 1);
+            $response->assertViewHas('allDiagnosticStudents', fn ($rows) => $rows->pluck('assessment')->sort()->values()->all() === ['Maths Diagnostic', 'Science Diagnostic']);
+            $response->assertSee('All Assessments (2)');
+        }
+
+        // Picking one narrows the roster to that test.
+        $response = $this->actingAs($admin)->get(route('admin.dashboard', ['diagnostic_id' => $second->id]));
+        $response->assertViewHas('diagnosticTotalStudents', 1);
+        $response->assertViewHas('diagnosticCompletedCount', 0);
+    }
+
+    public function test_teachers_tab_has_separate_teachers_and_applications_sub_tabs(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $response = $this->actingAs($admin)->get(route('admin.dashboard'));
+
+        $response->assertOk();
+        $response->assertSee('id="subnav-teachers-directory"', false);
+        $response->assertSee('id="subnav-teachers-applications"', false);
+        // The Applications table renders (with an empty state) even with no applications.
+        $response->assertSee('No teacher applications yet.');
+    }
 }

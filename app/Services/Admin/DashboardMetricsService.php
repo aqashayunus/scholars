@@ -57,7 +57,7 @@ class DashboardMetricsService
      * no writes are persisted; the only mutation is decorating in-memory
      * collections (e.g. Student::is_restricted) for the view to read.
      */
-    public function build(?int $selectedDiagnosticId): array
+    public function build(int|string|null $selectedDiagnosticId): array
     {
         // ── 1. Core Platform Counts ──────────────────────────────────────────
         $totalUsers = User::count();
@@ -173,80 +173,18 @@ class DashboardMetricsService
 
         // ── 3c. Student Diagnostic Test Insights ─────────────────────────────
         $diagnosticTests = Assignment::where('type', 'Diagnostic Test')->with('subject')->latest('id')->get();
-        $activeDiagnostic = $selectedDiagnosticId ? $diagnosticTests->firstWhere('id', $selectedDiagnosticId) : $diagnosticTests->first();
-        $activeDiagId = $activeDiagnostic?->id;
 
-        // Narrow the roster to students who are actually eligible for the active
-        // diagnostic: explicitly assigned, enrolled in a course of its subject, or
-        // level-matched when the test is global+level-targeted. An unfiltered
-        // "all active students" roster let unrelated students appear here.
-        $targetStudentIds = collect();
-        if ($activeDiagnostic) {
-            $assignedIds = StudentAssignment::where('assignment_id', $activeDiagnostic->id)->pluck('student_id');
+        // "All Assessments" (no id, 'all', or an unknown id) lists every
+        // diagnostic: one row per student per assessment. A specific id
+        // narrows to that one test, as before.
+        $activeDiagnostic = ($selectedDiagnosticId !== null && $selectedDiagnosticId !== '' && $selectedDiagnosticId !== 'all')
+            ? $diagnosticTests->firstWhere('id', (int) $selectedDiagnosticId)
+            : null;
 
-            $enrolledIds = collect();
-            if ($activeDiagnostic->subject_id) {
-                $courseIds = Course::where('subject_id', $activeDiagnostic->subject_id)->pluck('id');
-                $enrolledIds = Enrollment::whereIn('course_id', $courseIds)->pluck('student_id');
-            }
-
-            $levelIds = collect();
-            if ($activeDiagnostic->is_global && $activeDiagnostic->target_level && $activeDiagnostic->target_level !== 'All Levels') {
-                $levelIds = Student::where('level', $activeDiagnostic->target_level)->pluck('id');
-            }
-
-            $targetStudentIds = $assignedIds->merge($enrolledIds)->merge($levelIds)->unique()->filter();
-        }
-
-        $allDiagnosticStudents = $targetStudentIds->isEmpty() ? collect() : Student::whereIn('id', $targetStudentIds)
-            ->where('status', StudentStatus::Active)
-            ->whereHas('user', function ($qu) {
-                $qu->where('is_active', true);
-            })
-            ->with(['user', 'studentAssignments' => function ($q) use ($activeDiagId) {
-                if ($activeDiagId) {
-                    $q->where('assignment_id', $activeDiagId);
-                } else {
-                    $q->whereHas('assignment', fn ($qa) => $qa->where('type', 'Diagnostic Test'));
-                }
-                $q->with('assignment');
-            }])->get()->map(function ($st) {
-                $sa = $st->studentAssignments->first();
-                // 'completed' was never a valid StudentAssignment status (enum:
-                // pending/submitted/graded/late) — dropped, same phantom-value
-                // pattern fixed elsewhere in this Phase 3 pass.
-                $isCompleted = $sa && in_array($sa->status, [StudentAssignmentStatus::Submitted, StudentAssignmentStatus::Graded], true);
-                $score = $isCompleted ? (int) $sa->score : null;
-                $tahap = $isCompleted ? ($sa->tahap_kepandaian ?: ($score >= 80 ? 'Cemerlang' : ($score >= 60 ? 'Baik' : ($score >= 40 ? 'Sederhana' : 'Perlu Bimbingan')))) : 'Belum Diuji';
-                $timeTaken = $sa?->time_taken_seconds ?: 0;
-                $minutes = floor($timeTaken / 60);
-                $seconds = $timeTaken % 60;
-                $formattedTime = $timeTaken > 0 ? ($minutes > 0 ? "{$minutes}m {$seconds}s" : "{$seconds}s") : '-';
-
-                return (object) [
-                    'id' => $st->id,
-                    'student_id' => $st->id,
-                    'student_assignment_id' => $sa?->id,
-                    'name' => $st->user?->name ?? 'Student #'.$st->id,
-                    'email' => $st->user?->email ?? '-',
-                    'level' => $st->level ?: 'All Levels',
-                    'is_completed' => $isCompleted,
-                    'status' => $isCompleted ? 'Completed' : 'Pending',
-                    'raw_status' => $sa?->status ?? 'pending',
-                    'score' => $score,
-                    'tahap_kepandaian' => $tahap,
-                    'formatted_time' => $formattedTime,
-                    'submitted_at' => $sa?->submitted_at,
-                    'badge_class' => match ($tahap) {
-                        'Cemerlang' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
-                        'Baik' => 'bg-blue-50 text-blue-700 border-blue-200',
-                        'Sederhana' => 'bg-amber-50 text-amber-700 border-amber-200',
-                        'Perlu Bimbingan' => 'bg-rose-50 text-rose-700 border-rose-200',
-                        default => 'bg-gray-100 text-gray-700 border-gray-200',
-                    },
-                    'answers_breakdown' => $sa?->answers_json ?: [],
-                ];
-            });
+        $allDiagnosticStudents = $activeDiagnostic
+            ? collect($this->diagnosticRoster($activeDiagnostic))
+            : $diagnosticTests->flatMap(fn (Assignment $dt) => $this->diagnosticRoster($dt))
+                ->sortBy([['name', 'asc'], ['assessment', 'asc']])->values();
 
         $diagnosticTotalStudents = $allDiagnosticStudents->count();
         $diagnosticCompletedCount = $allDiagnosticStudents->where('is_completed', true)->count();
@@ -614,5 +552,81 @@ class DashboardMetricsService
             'allParentsList' => $allParentsList, 'allParentStudentLinks' => $allParentStudentLinks,
             'allTeacherClaims' => $allTeacherClaims,
         ];
+    }
+
+    /**
+     * The roster for one diagnostic: students actually eligible for it
+     * (explicitly assigned, enrolled in a course of its subject, or
+     * level-matched when the test is global+level-targeted), with their
+     * attempt. An unfiltered "all active students" roster let unrelated
+     * students appear here.
+     *
+     * @return array<int, \stdClass>
+     */
+    private function diagnosticRoster(Assignment $diagnostic): array
+    {
+        $assignedIds = StudentAssignment::where('assignment_id', $diagnostic->id)->pluck('student_id');
+
+        $enrolledIds = collect();
+        if ($diagnostic->subject_id) {
+            $courseIds = Course::where('subject_id', $diagnostic->subject_id)->pluck('id');
+            $enrolledIds = Enrollment::whereIn('course_id', $courseIds)->pluck('student_id');
+        }
+
+        $levelIds = collect();
+        if ($diagnostic->is_global && $diagnostic->target_level && $diagnostic->target_level !== 'All Levels') {
+            $levelIds = Student::where('level', $diagnostic->target_level)->pluck('id');
+        }
+
+        $targetStudentIds = $assignedIds->merge($enrolledIds)->merge($levelIds)->unique()->filter();
+        if ($targetStudentIds->isEmpty()) {
+            return [];
+        }
+
+        $assessment = ($diagnostic->subject ? '['.$diagnostic->subject->name.'] ' : '').$diagnostic->title;
+
+        return Student::whereIn('id', $targetStudentIds)
+            ->where('status', StudentStatus::Active)
+            ->whereHas('user', fn ($qu) => $qu->where('is_active', true))
+            ->with(['user', 'studentAssignments' => fn ($q) => $q->where('assignment_id', $diagnostic->id)->with('assignment')])
+            ->get()
+            ->map(function ($st) use ($diagnostic, $assessment): \stdClass {
+                $sa = $st->studentAssignments->first();
+                // 'completed' was never a valid StudentAssignment status (enum:
+                // pending/submitted/graded/late).
+                $isCompleted = $sa && in_array($sa->status, [StudentAssignmentStatus::Submitted, StudentAssignmentStatus::Graded], true);
+                $score = $isCompleted ? (int) $sa->score : null;
+                $tahap = $isCompleted ? ($sa->tahap_kepandaian ?: ($score >= 80 ? 'Cemerlang' : ($score >= 60 ? 'Baik' : ($score >= 40 ? 'Sederhana' : 'Perlu Bimbingan')))) : 'Belum Diuji';
+                $timeTaken = $sa?->time_taken_seconds ?: 0;
+                $minutes = floor($timeTaken / 60);
+                $seconds = $timeTaken % 60;
+                $formattedTime = $timeTaken > 0 ? ($minutes > 0 ? "{$minutes}m {$seconds}s" : "{$seconds}s") : '-';
+
+                return (object) [
+                    'id' => $st->id,
+                    'student_id' => $st->id,
+                    'student_assignment_id' => $sa?->id,
+                    'assessment_id' => $diagnostic->id,
+                    'assessment' => $assessment,
+                    'name' => $st->user?->name ?? 'Student #'.$st->id,
+                    'email' => $st->user?->email ?? '-',
+                    'level' => $st->level ?: 'All Levels',
+                    'is_completed' => $isCompleted,
+                    'status' => $isCompleted ? 'Completed' : 'Pending',
+                    'raw_status' => $sa?->status ?? 'pending',
+                    'score' => $score,
+                    'tahap_kepandaian' => $tahap,
+                    'formatted_time' => $formattedTime,
+                    'submitted_at' => $sa?->submitted_at,
+                    'badge_class' => match ($tahap) {
+                        'Cemerlang' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                        'Baik' => 'bg-blue-50 text-blue-700 border-blue-200',
+                        'Sederhana' => 'bg-amber-50 text-amber-700 border-amber-200',
+                        'Perlu Bimbingan' => 'bg-rose-50 text-rose-700 border-rose-200',
+                        default => 'bg-gray-100 text-gray-700 border-gray-200',
+                    },
+                    'answers_breakdown' => $sa?->answers_json ?: [],
+                ];
+            })->values()->all();
     }
 }

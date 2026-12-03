@@ -75,17 +75,21 @@ class AdminDashboardController extends Controller
 
         $user = User::findOrFail($id);
         $user = $users->updateUser($user, $request->validated());
+        $message = "User '{$user->name}' updated successfully.";
 
         if ($request->wantsJson() || $request->ajax()) {
+            // The dashboard reloads after an AJAX save, so flash it too for the toast.
+            session()->flash('success', $message);
+
             return response()->json([
                 'success' => true,
-                'message' => "User '{$user->name}' updated successfully.",
+                'message' => $message,
                 'user' => $user,
             ]);
         }
 
         return redirect()->to(route('admin.dashboard').'#users')
-            ->with('success', "User '{$user->name}' updated successfully.");
+            ->with('success', $message);
     }
 
     public function destroyUser($id, UserManagementService $users)
@@ -100,16 +104,20 @@ class AdminDashboardController extends Controller
         }
 
         $userName = $users->deleteUser($id);
+        $message = "User '{$userName}' deleted successfully.";
 
         if (request()->wantsJson() || request()->ajax()) {
+            // The dashboard reloads after an AJAX delete, so flash it too for the toast.
+            session()->flash('success', $message);
+
             return response()->json([
                 'success' => true,
-                'message' => "User '{$userName}' deleted successfully.",
+                'message' => $message,
             ]);
         }
 
         return redirect()->to(route('admin.dashboard').'#users')
-            ->with('success', "User '{$userName}' deleted successfully.");
+            ->with('success', $message);
     }
 
     public function resetUserPassword(ResetUserPasswordRequest $request, $id, UserManagementService $users)
@@ -285,15 +293,15 @@ class AdminDashboardController extends Controller
         $message = "Teacher application for '{$application->full_name}' has been approved and their educator account is now active.";
 
         if (! $result['newAccount']) {
-            return back()->with('success', $message." {$application->email} already had an account, so it keeps its existing password (no temporary password was emailed).");
+            return redirect()->to(route('admin.dashboard').'#teachers-applications')->with('success', $message." {$application->email} already had an account, so it keeps its existing password (no temporary password was emailed).");
         }
 
         if (! $result['welcomeEmailSent']) {
-            return back()->with('success', $message)
+            return redirect()->to(route('admin.dashboard').'#teachers-applications')->with('success', $message)
                 ->with('error', "The welcome email with the temporary password could not be sent to {$application->email}. Set one with 'Quick Reset Password' in User Management, or ask them to use 'Forgot password?' on the login page.");
         }
 
-        return back()->with('success', $message.' A temporary password has been emailed to them.');
+        return redirect()->to(route('admin.dashboard').'#teachers-applications')->with('success', $message.' A temporary password has been emailed to them.');
     }
 
     public function rejectTeacherApplication(Request $request, $id, TeacherApplicationService $teacherApplications)
@@ -301,7 +309,7 @@ class AdminDashboardController extends Controller
         $application = TeacherApplication::findOrFail($id);
         $teacherApplications->reject($application, $request->input('admin_notes'));
 
-        return back()->with('success', "Teacher application for '{$application->full_name}' has been marked as rejected.");
+        return redirect()->to(route('admin.dashboard').'#teachers-applications')->with('success', "Teacher application for '{$application->full_name}' has been marked as rejected.");
     }
 
     /**
