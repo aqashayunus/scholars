@@ -28,6 +28,9 @@ return [
 
     'env' => env('APP_ENV', 'production'),
 
+    // Internal test site only: send X-Robots-Tag noindex on every response.
+    'noindex' => (bool) env('APP_NOINDEX', false),
+
     /*
     |--------------------------------------------------------------------------
     | Application Debug Mode

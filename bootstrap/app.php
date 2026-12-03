@@ -3,6 +3,7 @@
 use App\Http\Middleware\EnsurePasswordIsNotExpired;
 use App\Http\Middleware\EnsureStudentAccessNotRestricted;
 use App\Http\Middleware\EnsureUserIsActive;
+use App\Http\Middleware\NoIndexWhenConfigured;
 use App\Http\Middleware\RoleMiddleware;
 use App\Http\Middleware\TeacherActiveMiddleware;
 use Illuminate\Foundation\Application;
@@ -17,6 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->trustProxies(at: '*');
+        $middleware->append(NoIndexWhenConfigured::class);
         $middleware->validateCsrfTokens(except: [
             'logout',
             'billing/billplz/webhook',
