@@ -19,7 +19,6 @@
         </div>
         <div class="relative max-w-3xl mx-auto px-4">
             <h1 class="font-heading font-bold text-3xl md:text-4xl text-white mb-2">Simple, Transparent Pricing</h1>
-            <p class="text-white/80 text-sm md:text-base">Choose a full monthly package, or pay only for the subjects you need.</p>
         </div>
     </section>
 
