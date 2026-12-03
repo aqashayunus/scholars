@@ -4,7 +4,9 @@ namespace Tests\Feature;
 
 use App\Models\AcademicEvent;
 use App\Models\Course;
+use App\Models\Enrollment;
 use App\Models\LiveClass;
+use App\Models\Student;
 use App\Models\Teacher;
 use App\Models\User;
 use Carbon\Carbon;
@@ -154,6 +156,34 @@ class TimetableServiceContractTest extends TestCase
 
         $response->assertRedirect();
         $this->assertDatabaseHas('live_classes', ['course_id' => $course->id, 'title' => 'Admin Scheduled Session']);
+    }
+
+    public function test_admin_quick_create_on_an_empty_course_enrols_nobody(): void
+    {
+        $admin = User::factory()->create(['name' => 'Admin4', 'email' => 'admin-tt4@test.com', 'role' => 'admin', 'password' => Hash::make('password')]);
+        $teacher = Teacher::factory()->create();
+
+        // A student already in another course of the SAME subject, plus an
+        // unrelated student: the old code swept in the first (or, failing
+        // that, every student) when the target course had no enrolments.
+        $existing = Course::factory()->create(['teacher_id' => $teacher->id]);
+        $sameSubjectStudent = Student::factory()->create();
+        Enrollment::factory()->create(['student_id' => $sameSubjectStudent->id, 'course_id' => $existing->id]);
+        Student::factory()->create();
+
+        $emptyCourse = Course::factory()->create(['teacher_id' => $teacher->id, 'subject_id' => $existing->subject_id]);
+
+        $response = $this->actingAs($admin)->post(route('admin.classes.quick-create'), [
+            'course_id' => $emptyCourse->id,
+            'title' => 'Trial Session',
+            'scheduled_date' => now()->addDays(2)->toDateString(),
+            'scheduled_time' => '11:00',
+            'duration_minutes' => 60,
+        ]);
+
+        $response->assertRedirect();
+        $this->assertDatabaseHas('live_classes', ['course_id' => $emptyCourse->id, 'title' => 'Trial Session']);
+        $this->assertSame(0, Enrollment::where('course_id', $emptyCourse->id)->count());
     }
 
     // ── Admin: academic events CRUD ─────────────────────────────────────

@@ -9751,12 +9751,6 @@ parameters:
 			path: app/Services/TimetableService.php
 
 		-
-			message: '#^Property App\\Models\\Enrollment\:\:\$status \(App\\Enums\\EnrollmentStatus\) does not accept string\.$#'
-			identifier: assign.propertyType
-			count: 1
-			path: app/Services/TimetableService.php
-
-		-
 			message: '#^Relation ''course'' is not found in App\\Models\\Assignment model\.$#'
 			identifier: larastan.relationExistence
 			count: 2
@@ -9783,7 +9777,7 @@ parameters:
 		-
 			message: '#^Relation ''subject'' is not found in App\\Models\\Course model\.$#'
 			identifier: larastan.relationExistence
-			count: 2
+			count: 1
 			path: app/Services/TimetableService.php
 
 		-

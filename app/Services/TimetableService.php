@@ -6,7 +6,6 @@ use App\Models\AcademicEvent;
 use App\Models\Assignment;
 use App\Models\ClassRequest;
 use App\Models\Course;
-use App\Models\Enrollment;
 use App\Models\LiveClass;
 use App\Models\Student;
 use App\Models\StudentAttendance;
@@ -384,36 +383,9 @@ class TimetableService
         $teacherId = (! empty($validated['teacher_id'])) ? $validated['teacher_id'] : $course->teacher_id;
         $scheduledAt = Carbon::parse($validated['scheduled_date'].' '.$validated['scheduled_time']);
 
-        // Auto-sync eligible students to this course if it currently has 0 enrollments
-        if ($course->enrollments()->count() === 0) {
-            $subjectName = $course->subject?->name;
-            $candidateStudentIds = collect();
-
-            if ($subjectName) {
-                $matchingCourseIds = Course::whereHas('subject', fn ($sq) => $sq->where('name', $subjectName))->pluck('id');
-                $candidateStudentIds = Enrollment::whereIn('course_id', $matchingCourseIds)->pluck('student_id');
-            }
-
-            if ($candidateStudentIds->isEmpty()) {
-                if ($course->level === 'Primary' || str_contains(strtolower($course->level ?? ''), 'year')) {
-                    $candidateStudentIds = Student::where('education_level', 'Primary')->orWhereNull('education_level')->pluck('id');
-                } else {
-                    $candidateStudentIds = Student::pluck('id');
-                }
-            }
-
-            foreach ($candidateStudentIds->unique() as $stId) {
-                $enrollment = Enrollment::firstOrNew(['student_id' => $stId, 'course_id' => $course->id]);
-                if (! $enrollment->exists) {
-                    $enrollment->status = 'active';
-                    $enrollment->progress_pct = 0;
-                    $enrollment->completed_lessons = 0;
-                    $enrollment->enrolled_at = now();
-                    $enrollment->save();
-                }
-            }
-        }
-
+        // Never enrol anyone here: enrolment is only through the Course Catalog
+        // roster. (This used to auto-enrol every student sharing the subject or
+        // level when the course was empty, and notify them all.)
         return $this->createSession($course, $teacherId, $validated['title'], $scheduledAt, (int) $validated['duration_minutes'], $validated['meeting_url'] ?? null);
     }
 
