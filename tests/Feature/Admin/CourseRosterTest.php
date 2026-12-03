@@ -19,7 +19,8 @@ use Tests\TestCase;
 /**
  * Admin gap found 2026-11-25: there was no way to put an existing student
  * into a class. Decision 2026-11-26: a roster on each Course Catalog row;
- * adding never invoices; a student's last class can't be removed.
+ * adding never invoices. Since 2026-12-03 a student's last class can be
+ * removed too (nothing auto-enrols them again).
  */
 class CourseRosterTest extends TestCase
 {
@@ -116,14 +117,13 @@ class CourseRosterTest extends TestCase
         $this->assertDatabaseHas('enrollments', ['student_id' => $this->student->id, 'course_id' => $this->science->id]);
     }
 
-    public function test_a_students_last_class_cannot_be_removed(): void
+    public function test_a_students_last_class_can_be_removed(): void
     {
         $this->actingAs($this->admin)
             ->deleteJson(route('admin.courses.students.destroy', [$this->science->id, $this->student->id]))
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors('student_id');
+            ->assertOk();
 
-        $this->assertDatabaseHas('enrollments', ['student_id' => $this->student->id, 'course_id' => $this->science->id]);
+        $this->assertDatabaseMissing('enrollments', ['student_id' => $this->student->id]);
     }
 
     public function test_non_admins_cannot_use_the_roster(): void

@@ -2,7 +2,6 @@
 
 namespace App\Services\Student;
 
-use App\Http\Controllers\PageController;
 use App\Models\LiveClass;
 use App\Models\RecordedClass;
 use App\Models\Student;
@@ -37,7 +36,6 @@ class DashboardMetricsService
             ]);
         }
 
-        PageController::syncStudentEnrollments($student);
         $student->load('enrollments.course.subject', 'enrollments.course.teacher.user');
 
         $enrollments = $student->enrollments;

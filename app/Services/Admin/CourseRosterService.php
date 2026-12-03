@@ -20,9 +20,9 @@ use Illuminate\Validation\ValidationException;
  * - Adding never creates an invoice. InvoiceService::generateForStudent
  *   bills ALL of a student's active subjects on each call, so calling it
  *   here would double-bill; the admin bills the new subject from Billing.
- * - A student's last class can't be removed: a student with no enrolments
- *   is auto-enrolled into the default subjects on their next page load
- *   (PageController::syncStudentEnrollments).
+ * - Any class can be removed, the last one included: nothing re-enrols a
+ *   student with no classes (the dashboard-load auto-enrol was removed on
+ *   2026-12-03 because it re-created deleted courses).
  */
 class CourseRosterService
 {
@@ -95,15 +95,13 @@ class CourseRosterService
     public function remove(Course $course, int $studentId): void
     {
         DB::transaction(function () use ($course, $studentId) {
-            $enrollments = Enrollment::where('student_id', $studentId)->lockForUpdate()->get();
-            $enrollment = $enrollments->firstWhere('course_id', $course->id);
+            $enrollment = Enrollment::where('student_id', $studentId)
+                ->where('course_id', $course->id)
+                ->lockForUpdate()
+                ->first();
 
             if (! $enrollment) {
                 throw ValidationException::withMessages(['student_id' => 'This student is not in this class.']);
-            }
-
-            if ($enrollments->count() <= 1) {
-                throw ValidationException::withMessages(['student_id' => "This is the student's only class, so it can't be removed. Add them to another class first."]);
             }
 
             $enrollment->delete();

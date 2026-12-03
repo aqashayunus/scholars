@@ -323,7 +323,6 @@ class StudentDashboardController extends Controller
             'total_points' => 0,
         ]);
 
-        PageController::syncStudentEnrollments($student);
         app(AssignmentService::class)->syncStudentAssignments($student);
 
         return $student;

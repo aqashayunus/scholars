@@ -3,8 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\BlogPost;
-use App\Models\Course;
-use App\Models\Enrollment;
 use App\Models\Registration;
 use App\Models\Setting;
 use App\Models\Student;
@@ -13,7 +11,6 @@ use App\Models\Teacher;
 use App\Models\Testimonial;
 use App\Models\User;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 
 class PageController extends Controller
 {
@@ -99,141 +96,6 @@ class PageController extends Controller
         $pricingPlans = $this->pricingPlansFromDb();
 
         return view('pages.faq', compact('pricingPlans'));
-    }
-
-    /**
-     * Enroll student in courses corresponding to their registered subject names.
-     */
-    public static function enrollStudentInSubjects(Student $student, array $subjectNames, ?string $level = null): void
-    {
-        $defaultTeacher = Teacher::first();
-        $effectiveLevel = $level ?: ($student->level ?? 'Form 5');
-
-        foreach ($subjectNames as $subjectName) {
-            $subjectName = trim($subjectName);
-            if (empty($subjectName)) {
-                continue;
-            }
-
-            // Prioritize matching exact form_year / level
-            $subject = Subject::where('is_active', true)
-                ->where(function ($q) use ($subjectName) {
-                    $q->where('name', $subjectName)->orWhere('slug', Str::slug($subjectName));
-                })
-                ->where('form_year', $effectiveLevel)
-                ->first();
-
-            if (! $subject) {
-                // Secondary check: match education type or stage
-                $isPrimary = str_contains(strtolower($effectiveLevel), 'year') || str_contains(strtolower($effectiveLevel), 'primary');
-                $subject = Subject::where('is_active', true)
-                    ->where(function ($q) use ($subjectName) {
-                        $q->where('name', $subjectName)->orWhere('slug', Str::slug($subjectName));
-                    })
-                    ->where('education_type', $isPrimary ? 'primary' : 'secondary')
-                    ->first();
-            }
-
-            if (! $subject) {
-                $subject = Subject::where('is_active', true)
-                    ->where(function ($q) use ($subjectName) {
-                        $q->where('name', $subjectName)->orWhere('slug', Str::slug($subjectName));
-                    })
-                    ->first();
-            }
-
-            if (! $subject) {
-                $isPrimary = str_contains(strtolower($effectiveLevel), 'year') || str_contains(strtolower($effectiveLevel), 'primary');
-                $subject = Subject::create([
-                    'name' => $subjectName,
-                    'slug' => Str::slug($subjectName.' '.$effectiveLevel) ?: 'subj-'.Str::random(5),
-                    'education_type' => $isPrimary ? 'primary' : 'secondary',
-                    'stage' => $isPrimary ? 'Primary' : 'Upper Secondary',
-                    'form_year' => $effectiveLevel,
-                    'category' => 'Core',
-                    'is_active' => true,
-                ]);
-            }
-
-            // Find or create Course for this subject
-            $course = Course::where('subject_id', $subject->id)
-                ->where(function ($q) use ($effectiveLevel) {
-                    $q->where('level', $effectiveLevel)
-                        ->orWhere('title', 'like', "%{$effectiveLevel}%");
-                })
-                ->first();
-
-            if (! $course) {
-                $course = Course::where('subject_id', $subject->id)->first();
-            }
-
-            if (! $course) {
-                $course = Course::create([
-                    'subject_id' => $subject->id,
-                    // teacher_id is nullable — previously fell back to a
-                    // hardcoded 1 when no teacher existed yet, which crashed
-                    // with a FK violation in any environment where teacher
-                    // id 1 doesn't exist (fresh DB, or that teacher deleted).
-                    'teacher_id' => $defaultTeacher?->id,
-                    'title' => $subject->name,
-                    'description' => 'Comprehensive learning course for '.$subject->name,
-                    'level' => $effectiveLevel,
-                    'status' => 'published',
-                    'total_lessons' => 12,
-                ]);
-            }
-
-            // Create enrollment
-            $enrollment = Enrollment::firstOrNew(['student_id' => $student->id, 'course_id' => $course->id]);
-            if (! $enrollment->exists) {
-                $enrollment->status = 'active';
-                $enrollment->enrolled_at = now();
-                $enrollment->progress_pct = 0;
-                $enrollment->completed_lessons = 0;
-                $enrollment->save();
-            }
-        }
-    }
-
-    /**
-     * Synchronize enrollments for existing students who have a registration record or need curriculum enrollments.
-     */
-    public static function syncStudentEnrollments(Student $student): void
-    {
-        // If student already has enrollments, never inject arbitrary fallback subjects
-        if ($student->enrollments()->exists()) {
-            return;
-        }
-
-        // Find registration record by user_id or email
-        $registration = Registration::where('user_id', $student->user_id)
-            ->orWhere('email', $student->user?->email)
-            ->latest()
-            ->first();
-
-        // Check parent registration if child
-        if (! $registration && $student->parent_user_id) {
-            $registration = Registration::where('user_id', $student->parent_user_id)->latest()->first();
-        }
-
-        $subjectNames = [];
-        if ($registration && ! empty($registration->subjects)) {
-            $subjectNames = is_array($registration->subjects) ? $registration->subjects : [$registration->subjects];
-        }
-
-        $effectiveLevel = $registration->level ?? $student->level ?? 'Form 5';
-
-        // Fallback: Default to core curriculum subjects ONLY if student has zero enrollments
-        if (empty($subjectNames)) {
-            $isPrimary = str_contains(strtolower($effectiveLevel), 'year') || str_contains(strtolower($effectiveLevel), 'primary');
-            if ($isPrimary) {
-                $subjectNames = ['Bahasa Melayu', 'English', 'Mathematics', 'Science'];
-            } else {
-                $subjectNames = ['Bahasa Melayu', 'English', 'Mathematics', 'Sejarah'];
-            }
-        }
-
-        static::enrollStudentInSubjects($student, $subjectNames, $effectiveLevel);
     }
 
     public function checkRegistrationAvailability(Request $request)
