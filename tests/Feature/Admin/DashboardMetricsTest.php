@@ -92,7 +92,7 @@ class DashboardMetricsTest extends TestCase
             $response->assertViewHas('diagnosticTotalStudents', 2);
             $response->assertViewHas('diagnosticCompletedCount', 1);
             $response->assertViewHas('allDiagnosticStudents', fn ($rows) => $rows->pluck('assessment')->sort()->values()->all() === ['Maths Diagnostic', 'Science Diagnostic']);
-            $response->assertSee('All Assessments (2)');
+            $response->assertSee('>All Assessments<', false);
         }
 
         // Picking one narrows the roster to that test.

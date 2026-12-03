@@ -925,7 +925,7 @@
                     <div class="flex items-center gap-2">
                         <span class="text-xs text-gray-500 font-medium">Assessment:</span>
                         <select id="diagnosticAssessmentFilter" onchange="window.location.href='?diagnostic_id='+this.value+'#students'" class="bg-gray-50 border border-gray-200 rounded-xl pl-3.5 pr-8 py-2 text-xs font-semibold text-gray-700 outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer min-w-[160px]">
-                            <option value="all" {{ $activeDiagnostic ? '' : 'selected' }}>All Assessments ({{ $diagnosticTests->count() }})</option>
+                            <option value="all" {{ $activeDiagnostic ? '' : 'selected' }}>All Assessments</option>
                             @foreach($diagnosticTests as $dt)
                                 <option value="{{ $dt->id }}" {{ $activeDiagnostic && $activeDiagnostic->id == $dt->id ? 'selected' : '' }}>
                                     {{ $dt->subject ? '[' . $dt->subject->name . '] ' : '' }}{{ $dt->title }}
@@ -969,9 +969,9 @@
 
                     <div class="flex items-center gap-2 shrink-0">
                         <select id="diagnosticStatusFilter" onchange="filterDiagnosticTable()" class="bg-gray-50 border border-gray-200 rounded-xl pl-3.5 pr-8 py-2 text-xs font-medium text-gray-700 outline-none focus:ring-2 focus:ring-blue-500 min-w-[150px]">
-                            <option value="all">All Status ({{ $diagnosticTotalStudents }})</option>
-                            <option value="completed">Completed ({{ $diagnosticCompletedCount }})</option>
-                            <option value="pending">Pending ({{ $diagnosticPendingCount }})</option>
+                            <option value="all">All Status</option>
+                            <option value="completed">Completed</option>
+                            <option value="pending">Pending</option>
                         </select>
 
                     </div>

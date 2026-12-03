@@ -427,7 +427,7 @@
 
                     <div class="flex items-center gap-2">
                         <select x-model="attendanceFilter" class="bg-gray-50 border border-gray-200 rounded-xl pl-3 pr-8 py-1.5 text-xs font-bold text-gray-700 outline-none min-w-[150px]">
-                            <option value="all">All Students ({{ count($allStudents) }})</option>
+                            <option value="all">All Students</option>
                             <option value="good">Good Attendance (≥80%)</option>
                             <option value="attention">Needs Attention (&lt;80%)</option>
                             <option value="absent">Catch-Up Pending</option>
@@ -516,7 +516,7 @@
 
                     <div class="flex items-center gap-2">
                         <select x-model="progressFilter" class="bg-gray-50 border border-gray-200 rounded-xl pl-3 pr-8 py-1.5 text-xs font-bold text-gray-700 outline-none min-w-[150px]">
-                            <option value="all">All Students ({{ count($allStudents) }})</option>
+                            <option value="all">All Students</option>
                             <option value="high">High Progress (≥75%)</option>
                             <option value="low">Needs Attention (&lt;60%)</option>
                         </select>

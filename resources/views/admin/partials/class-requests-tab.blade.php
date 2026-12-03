@@ -126,10 +126,10 @@
                 {{-- Status Filter --}}
                 <select x-model="statusFilter"
                         class="bg-gray-50 border border-gray-200 rounded-xl px-3 py-1.5 text-xs text-gray-700 outline-none focus:ring-2 focus:ring-blue-500 font-normal">
-                    <option value="">All Statuses ({{ $allClassRequests->count() }})</option>
-                    <option value="pending">Pending ({{ $pendingClassRequestsCount }})</option>
-                    <option value="approved">Approved ({{ $approvedClassRequestsCount }})</option>
-                    <option value="rejected">Rejected ({{ $rejectedClassRequestsCount }})</option>
+                    <option value="">All Statuses</option>
+                    <option value="pending">Pending</option>
+                    <option value="approved">Approved</option>
+                    <option value="rejected">Rejected</option>
                 </select>
 
                 {{-- Type Filter --}}
