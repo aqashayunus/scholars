@@ -643,7 +643,7 @@ class MessagingService
         $typing = DB::table('chat_typing_indicators')
             ->where('conversation_id', $conversationId)
             ->where('user_id', '!=', $me)
-            ->where('updated_at', '>=', now()->subSeconds(5))
+            ->where('chat_typing_indicators.updated_at', '>=', now()->subSeconds(5))
             ->join('users', 'users.id', '=', 'chat_typing_indicators.user_id')
             ->pluck('users.name');
 

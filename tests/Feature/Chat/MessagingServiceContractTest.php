@@ -65,6 +65,19 @@ class MessagingServiceContractTest extends TestCase
         $this->assertSame($conv->fresh()->last_message_id, $response->json('id'));
     }
 
+    public function test_a_participant_sees_the_other_person_typing(): void
+    {
+        $a = $this->makeUser('parent', 'a0@test.com');
+        $b = $this->makeUser('student', 'b0@test.com');
+        $conv = $this->makeDirectConversation($a, $b);
+
+        $this->actingAs($b)->postJson(route('chat.conversations.typing', $conv->id))->assertOk();
+
+        $this->actingAs($a)->getJson(route('chat.conversations.typing.get', $conv->id))
+            ->assertOk()
+            ->assertJson(['typing' => [$b->name]]);
+    }
+
     public function test_a_non_participant_cannot_send_a_message(): void
     {
         $a = $this->makeUser('parent', 'a2@test.com');

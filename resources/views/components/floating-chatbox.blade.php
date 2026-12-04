@@ -1306,7 +1306,7 @@ function OlympiaChatWidget() {
                     <div class="flex flex-col items-end max-w-[80%]">
                         <div class="bg-gradient-to-r from-primary to-primary-700 text-white rounded-3xl rounded-tr-sm px-3.5 py-2.5 text-xs leading-relaxed shadow-sm">
                             ${attachmentHtml}
-                            ${m.body && m.type !== 'attachment' ? `<p class="break-words">${this.escHtml(m.body)}</p>` : ''}
+                            ${m.body && m.type !== 'attachment' ? `<p class="break-words whitespace-pre-wrap">${this.escHtml(m.body)}</p>` : ''}
                             <div class="flex items-center justify-end gap-1 mt-1">
                                 ${timeHtml}
                                 ${tickHtml}
@@ -1322,7 +1322,7 @@ function OlympiaChatWidget() {
                     <div class="max-w-[80%] flex flex-col items-start">
                         <div class="bg-white border border-slate-200/90 text-slate-800 rounded-3xl rounded-tl-sm px-3.5 py-2.5 text-xs leading-relaxed shadow-sm">
                             ${attachmentHtml}
-                            ${m.body && m.type !== 'attachment' ? `<p class="break-words">${this.escHtml(m.body)}</p>` : ''}
+                            ${m.body && m.type !== 'attachment' ? `<p class="break-words whitespace-pre-wrap">${this.escHtml(m.body)}</p>` : ''}
                             <div class="flex items-center justify-end mt-1">
                                 ${timeHtml}
                             </div>
