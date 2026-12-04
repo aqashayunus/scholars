@@ -30,7 +30,7 @@
 
         <h1 class="font-heading font-bold text-2xl text-charcoal mb-2">Teacher Application Under Review</h1>
         <p class="text-muted text-sm mb-6">
-            Hello <span class="font-semibold text-charcoal">{{ auth()->user()->name ?? 'Educator' }}</span>, your educator account is currently awaiting Aster Edu verification and admin approval.
+            Hello <span class="font-semibold text-charcoal">{{ auth()->user()->name ?? 'Educator' }}</span>, your educator account is currently awaiting Olympian Scholars verification and admin approval.
         </p>
 
         {{-- Status Card --}}
@@ -50,7 +50,7 @@
                 </div>
                 <div class="flex justify-between">
                     <span class="text-muted">Verification Channel:</span>
-                    <span class="font-medium text-charcoal">Aster Edu Quality & Compliance</span>
+                    <span class="font-medium text-charcoal">Olympian Scholars Quality & Compliance</span>
                 </div>
                 <div class="flex justify-between">
                     <span class="text-muted">Estimated Review Time:</span>
@@ -68,7 +68,7 @@
                 Next Steps
             </h3>
             <p class="text-xs text-muted leading-relaxed">
-                Full access to the Teacher Dashboard, Live Classes, Teaching Gigs, and Course Management will be unlocked automatically once your educator credentials have been verified by Aster Edu. You will also receive an email notification once activated.
+                Full access to the Teacher Dashboard, Live Classes, Teaching Gigs, and Course Management will be unlocked automatically once your educator credentials have been verified by Olympian Scholars. You will also receive an email notification once activated.
             </p>
         </div>
 

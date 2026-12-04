@@ -231,9 +231,9 @@ class OverviewService
             ->get();
 
         $announcements = [
-            ['date' => now()->subDays(1)->format('d M'), 'text' => 'Aster Edu Dispatch: High-demand SPM substitute slots available.'],
-            ['date' => now()->subDays(3)->format('d M'), 'text' => 'Monthly Aster Edu tutor schedules updated.'],
-            ['date' => now()->subDays(5)->format('d M'), 'text' => 'Tutor Verification status: Active & Verified under Aster Edu.'],
+            ['date' => now()->subDays(1)->format('d M'), 'text' => 'Olympian Scholars Dispatch: High-demand SPM substitute slots available.'],
+            ['date' => now()->subDays(3)->format('d M'), 'text' => 'Monthly Olympian Scholars tutor schedules updated.'],
+            ['date' => now()->subDays(5)->format('d M'), 'text' => 'Tutor Verification status: Active & Verified under Olympian Scholars.'],
         ];
 
         return compact(

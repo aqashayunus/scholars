@@ -204,7 +204,7 @@
                         <h2 class="text-sm font-bold text-gray-900">Official Teaching Credentials &amp; Documentation</h2>
                         <p class="text-xs text-gray-600 mt-1 leading-relaxed max-w-2xl">
                             Keep your professional resumes, academic qualification certificates, and transcripts up-to-date.
-                            Uploaded documents are reviewed by Aster Edu administrators and verified for Malaysian MOE / Cambridge syllabus educator standards.
+                            Uploaded documents are reviewed by Olympian Scholars administrators and verified for Malaysian MOE / Cambridge syllabus educator standards.
                         </p>
                     </div>
                 </div>
@@ -371,20 +371,18 @@
                         <input type="hidden" name="document_type" :value="activeDocType">
 
                         {{-- File Input Box --}}
-                        <div class="border-2 border-dashed border-gray-200 hover:border-blue-400 rounded-2xl p-6 text-center transition-colors bg-gray-50/50">
+                        <label class="block relative cursor-pointer border-2 border-dashed border-gray-200 hover:border-blue-400 rounded-2xl p-6 text-center transition-colors bg-gray-50/50">
                             <svg class="w-10 h-10 text-gray-400 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
-                            <label class="block text-xs font-bold text-gray-800 cursor-pointer mb-1">
-                                <span>Choose a file from your computer</span>
-                                <input type="file" name="file" required :accept="activeDocAccept" class="hidden"
-                                       @change="$refs.chosenFileName.textContent = $event.target.files[0] ? $event.target.files[0].name : ''">
-                            </label>
-                            <p class="text-[11px] text-gray-500">or click to browse your folders</p>
-                            <p x-ref="chosenFileName" class="text-xs font-bold text-blue-600 mt-2 truncate"></p>
-                        </div>
+                            <span class="block text-xs font-bold text-gray-800 mb-1">Choose a file from your computer</span>
+                            <input type="file" name="file" required :accept="activeDocAccept" class="sr-only"
+                                   @change="$refs.chosenFileName.textContent = $event.target.files[0] ? $event.target.files[0].name : ''">
+                            <span class="block text-[11px] text-gray-500">or click to browse your folders</span>
+                            <span x-ref="chosenFileName" class="block text-xs font-bold text-blue-600 mt-2 truncate"></span>
+                        </label>
 
                         <div class="text-[11px] text-gray-500 bg-blue-50/50 rounded-xl p-3 border border-blue-100 flex items-start gap-2">
                             <svg class="w-4 h-4 text-blue-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                            <span>Documents are securely processed and accessible by Aster Edu administrative reviewers. Maximum file size is 10MB per document.</span>
+                            <span>Documents are securely processed and accessible by Olympian Scholars administrative reviewers. Maximum file size is 10MB per document.</span>
                         </div>
 
                         <div class="flex items-center justify-end gap-2.5 pt-2 border-t border-gray-100">
@@ -457,7 +455,7 @@
                             <div>
                                 <label class="block text-xs font-bold text-gray-700 mb-1.5">Email Address</label>
                                 <input type="email" value="{{ $user->email }}" disabled
-                                       class="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-xs text-gray-500 font-medium cursor-not-allowed" title="Email is managed by Aster Edu administration">
+                                       class="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-xs text-gray-500 font-medium cursor-not-allowed" title="Email is managed by Olympian Scholars administration">
                                 <span class="text-[10px] text-gray-400 mt-1 block">Primary login account identifier (managed by admin)</span>
                             </div>
 
@@ -517,7 +515,7 @@
                         <div class="flex items-center justify-between mb-4">
                             <div>
                                 <h2 class="text-sm font-bold text-gray-900">Banking &amp; Payout Account Details</h2>
-                                <p class="text-xs text-gray-500 mt-0.5">Used for direct bank transfer disbursements when your class fee claims are approved by Aster Edu administration.</p>
+                                <p class="text-xs text-gray-500 mt-0.5">Used for direct bank transfer disbursements when your class fee claims are approved by Olympian Scholars administration.</p>
                             </div>
                             <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-blue-50 text-blue-800 border border-blue-200">
                                 <span class="w-1.5 h-1.5 rounded-full bg-blue-600"></span>
@@ -653,7 +651,7 @@
                 <div class="flex items-center justify-between mb-4">
                     <div>
                         <h2 class="text-sm font-bold text-gray-900">Assigned Curriculum Subjects</h2>
-                        <p class="text-xs text-gray-500 mt-0.5">Syllabus streams assigned to you by Aster Edu administration</p>
+                        <p class="text-xs text-gray-500 mt-0.5">Syllabus streams assigned to you by Olympian Scholars administration</p>
                     </div>
                     <span class="px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 font-bold text-[11px]">
                         {{ $teacher->subjects->count() }} Subjects Assigned

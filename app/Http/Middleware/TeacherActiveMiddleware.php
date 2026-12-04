@@ -7,7 +7,7 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Redirect teacher accounts that are still pending Aster Edu verification.
+ * Redirect teacher accounts that are still pending Olympian Scholars verification.
  * Only teachers with application_status = 'active' on their Teacher profile
  * get full access to the Teacher Dashboard.
  */

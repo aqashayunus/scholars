@@ -21,7 +21,7 @@ class TeacherApplicationController extends Controller
     /**
      * Handle teacher application submission.
      * This does NOT create a User account. Creates a teacher_applications record with status=pending.
-     * Aster Edu verifies and approves externally. Admin activates the teacher account.
+     * Olympian Scholars verifies and approves externally. Admin activates the teacher account.
      */
     public function store(Request $request)
     {

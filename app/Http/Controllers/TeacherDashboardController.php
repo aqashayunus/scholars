@@ -173,7 +173,7 @@ class TeacherDashboardController extends Controller
     {
         $gigs->checkOut((int) $id);
 
-        return redirect()->back()->with('success', 'Session completed! Completion timestamp recorded for Aster Edu.');
+        return redirect()->back()->with('success', 'Session completed! Completion timestamp recorded for Olympian Scholars.');
     }
 
     public function walletIndex(GigService $gigs)
