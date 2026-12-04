@@ -79,6 +79,9 @@ class OverviewServiceBuildStudentDataTest extends TestCase
         $this->assertArrayHasKey($sidX, $bySid->toArray());
         $this->assertArrayHasKey($sidY, $bySid->toArray());
 
+        // The Students page filters on every course the student takes.
+        $this->assertCount(2, $bySid[$sidX]['courses']);
+
         // Student X's latest quiz score is unambiguous (only Course A has quizzes).
         $this->assertSame('90%', $bySid[$sidX]['latestAssessment']);
 

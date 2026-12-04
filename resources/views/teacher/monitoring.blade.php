@@ -12,7 +12,7 @@
         attendanceFilter: 'all',
         progressFilter: 'all',
         interventionFilter: 'all',
-        selectedStudentKey: '{{ $allStudents[0]['id'] ?? '' }}',
+        selectedStudentKey: {{ \Illuminate\Support\Js::from(request()->query('student', $allStudents[0]['id'] ?? '')) }},
         studentsData: {{ \Illuminate\Support\Js::from(collect($allStudents ?? [])->keyBy('id')->toArray()) }},
         noteModalOpen: false,
         noteText: '',
@@ -319,7 +319,7 @@
                             
                             <select x-model="selectedStudentKey" class="bg-gray-50 border border-gray-200 rounded-xl pl-2.5 pr-8 py-1 text-[11px] font-bold text-gray-700 outline-none max-w-[170px] truncate">
                                 <template x-for="st in Object.values(studentsData)" :key="st.id">
-                                    <option :value="st.id" x-text="st.name"></option>
+                                    <option :value="st.id" :selected="st.id === selectedStudentKey" x-text="st.name"></option>
                                 </template>
                             </select>
                         </div>
@@ -388,9 +388,11 @@
                         <div class="space-y-2 pt-2 border-t border-gray-100" x-show="currentStudent">
                             <div class="flex items-center justify-between">
                                 <h4 class="font-heading font-black text-xs text-gray-400 uppercase tracking-wider">Teacher Note (Internal)</h4>
+                                {{-- Hidden until notes are saved to the database.
                                 <button @click="openNoteModal()" class="tap-pad text-[11px] font-extrabold text-blue-600 hover:underline cursor-pointer">
                                     Edit Note
                                 </button>
+                                --}}
                             </div>
 
                             <div class="p-3.5 bg-amber-50/40 rounded-2xl border border-amber-200/60 text-xs space-y-1">

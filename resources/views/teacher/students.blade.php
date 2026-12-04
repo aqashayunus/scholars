@@ -4,7 +4,6 @@
     <div x-data="{ 
         tab: 'all',
         searchQuery: '',
-        selectedClass: 'all',
         selectedForm: 'all',
         selectedSubject: 'all',
         selectedStatus: 'all',
@@ -22,20 +21,36 @@
                                      s.name.toLowerCase().includes(this.searchQuery.toLowerCase()) || 
                                      s.id.toLowerCase().includes(this.searchQuery.toLowerCase());
 
-                const matchesClass = this.selectedClass === 'all' || s.class === this.selectedClass;
-                const matchesSubject = this.selectedSubject === 'all' || s.subject === this.selectedSubject;
+                const matchesCourse = s.courses.some(c => (this.selectedForm === 'all' || c.level === this.selectedForm) &&
+                                                          (this.selectedSubject === 'all' || c.subject === this.selectedSubject));
                 const matchesStatus = this.selectedStatus === 'all' || s.status === this.selectedStatus;
 
-                return matchesTab && matchesQuery && matchesClass && matchesSubject && matchesStatus;
+                return matchesTab && matchesQuery && matchesCourse && matchesStatus;
             });
         },
         resetFilters() {
             this.searchQuery = '';
-            this.selectedClass = 'all';
             this.selectedForm = 'all';
             this.selectedSubject = 'all';
             this.selectedStatus = 'all';
             this.tab = 'all';
+        },
+        courseOptions(key) {
+            return [...new Set(this.students.flatMap(s => s.courses.map(c => c[key])))].sort();
+        },
+        courseText(student, key) {
+            return [...new Set((student?.courses ?? []).map(c => c[key]))].join(', ');
+        },
+        exportCsv() {
+            const rows = [['Student', 'ID', 'Year / Form', 'Subject', 'Attendance %', 'Progress %', 'Pending Tasks', 'Latest Assessment', 'Status']]
+                .concat(this.filteredStudents.map(s => [s.name, s.id, this.courseText(s, 'level'), this.courseText(s, 'subject'), s.attendance, s.progress, parseInt(s.pendingTasks), s.latestAssessment, s.status]));
+            // A leading = + - or @ would run as a formula in Excel.
+            const cell = v => '&quot;' + String(v).replace(/^[=+\-@]/, '\'$&').replaceAll('&quot;', '&quot;&quot;') + '&quot;';
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(new Blob(['\ufeff' + rows.map(r => r.map(cell).join(',')).join('\r\n')], { type: 'text/csv' }));
+            link.download = 'students.csv';
+            link.click();
+            URL.revokeObjectURL(link.href);
         }
     }" class="space-y-6">
 
@@ -46,7 +61,7 @@
                 <p class="text-xs text-gray-500 font-medium mt-0.5">View and monitor students across all the classes you teach.</p>
             </div>
 
-            <button class="py-2.5 px-4 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-2xl text-xs font-extrabold shadow-2xs transition-colors cursor-pointer shrink-0 inline-flex items-center gap-1.5">
+            <button type="button" @click="exportCsv()" class="py-2.5 px-4 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-2xl text-xs font-extrabold shadow-2xs transition-colors cursor-pointer shrink-0 inline-flex items-center gap-1.5">
                 <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                 <span>Export</span>
             </button>
@@ -102,23 +117,14 @@
                 </div>
 
                 {{-- Filter Dropdowns & Reset Button --}}
-                <div class="grid grid-cols-2 sm:grid-cols-4 xl:flex xl:items-center gap-2.5">
-                    {{-- Class Dropdown --}}
-                    <div class="w-full xl:w-auto xl:min-w-[145px]">
-                        <select x-model="selectedClass" class="w-full bg-gray-50 border border-gray-200/80 rounded-2xl pl-3.5 pr-9 py-2.5 text-xs font-bold text-gray-700 outline-none cursor-pointer">
-                            <option value="all">Class: All Classes</option>
-                            <option value="Form 4A">Form 4A</option>
-                            <option value="Form 4B">Form 4B</option>
-                            <option value="Year 6A">Year 6A</option>
-                        </select>
-                    </div>
-
+                <div class="grid grid-cols-2 sm:grid-cols-3 xl:flex xl:items-center gap-2.5">
                     {{-- Form Dropdown --}}
                     <div class="w-full xl:w-auto xl:min-w-[135px]">
                         <select x-model="selectedForm" class="w-full bg-gray-50 border border-gray-200/80 rounded-2xl pl-3.5 pr-9 py-2.5 text-xs font-bold text-gray-700 outline-none cursor-pointer">
                             <option value="all">Year / Form: All</option>
-                            <option value="Form 4">Form 4</option>
-                            <option value="Year 6">Year 6</option>
+                            <template x-for="level in courseOptions('level')" :key="level">
+                                <option :value="level" x-text="level"></option>
+                            </template>
                         </select>
                     </div>
 
@@ -126,9 +132,9 @@
                     <div class="w-full xl:w-auto xl:min-w-[155px]">
                         <select x-model="selectedSubject" class="w-full bg-gray-50 border border-gray-200/80 rounded-2xl pl-3.5 pr-9 py-2.5 text-xs font-bold text-gray-700 outline-none cursor-pointer">
                             <option value="all">Subject: All Subjects</option>
-                            <option value="Mathematics">Mathematics</option>
-                            <option value="Physics">Physics</option>
-                            <option value="Science">Science</option>
+                            <template x-for="subject in courseOptions('subject')" :key="subject">
+                                <option :value="subject" x-text="subject"></option>
+                            </template>
                         </select>
                     </div>
 
@@ -143,7 +149,7 @@
                     </div>
 
                     {{-- Reset --}}
-                    <button @click="resetFilters()" class="col-span-2 sm:col-span-4 xl:col-auto py-2.5 px-3.5 bg-gray-100 hover:bg-gray-200 text-gray-700 font-extrabold text-xs rounded-2xl transition-colors cursor-pointer shrink-0 inline-flex items-center justify-center gap-1">
+                    <button @click="resetFilters()" class="col-span-2 sm:col-span-3 xl:col-auto py-2.5 px-3.5 bg-gray-100 hover:bg-gray-200 text-gray-700 font-extrabold text-xs rounded-2xl transition-colors cursor-pointer shrink-0 inline-flex items-center justify-center gap-1">
                         <svg class="w-3.5 h-3.5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
                         <span>Reset</span>
                     </button>
@@ -201,8 +207,8 @@
                                     </div>
                                 </td>
                                 <td class="py-3.5 px-4">
-                                    <p class="font-bold text-gray-900" x-text="st.class"></p>
-                                    <p class="text-[10px] text-gray-400" x-text="st.subject"></p>
+                                    <p class="font-bold text-gray-900" x-text="courseText(st, 'level')"></p>
+                                    <p class="text-[10px] text-gray-400" x-text="courseText(st, 'subject')"></p>
                                 </td>
                                 <td class="py-3.5 px-4">
                                     <span class="font-black text-emerald-600" x-text="st.attendance + '%'"></span>
@@ -212,7 +218,7 @@
                                     <span class="font-black text-blue-600" x-text="st.progress + '%'"></span>
                                     <div class="w-16 bg-gray-100 rounded-full h-1 mt-1"><div class="bg-blue-600 h-1 rounded-full" :style="'width: ' + st.progress + '%'"></div></div>
                                 </td>
-                                <td class="py-3.5 px-4 font-bold" :class="st.pendingTasks.includes('Pending') ? 'text-amber-600' : 'text-emerald-600'" x-text="st.pendingTasks"></td>
+                                <td class="py-3.5 px-4 font-bold" :class="parseInt(st.pendingTasks) > 0 ? 'text-amber-600' : 'text-emerald-600'" x-text="st.pendingTasks"></td>
                                 <td class="py-3.5 px-4">
                                     <p class="font-black text-gray-900" x-text="st.latestAssessment"></p>
                                     <p class="text-[10px] text-gray-400" x-text="st.latestDate"></p>
@@ -236,17 +242,7 @@
             </div>
 
             <div class="flex items-center justify-between pt-3 border-t border-gray-100 text-xs">
-                <span class="text-gray-400 font-semibold" x-text="'Showing 1 to ' + filteredStudents.length + ' of 86 students'"></span>
-                
-                <div class="flex items-center gap-1">
-                    <button class="px-2.5 py-1 rounded-lg bg-gray-100 text-gray-600 font-bold">‹</button>
-                    <button class="px-2.5 py-1 rounded-lg bg-blue-600 text-white font-bold">1</button>
-                    <button class="px-2.5 py-1 rounded-lg bg-gray-100 text-gray-600 font-bold">2</button>
-                    <button class="px-2.5 py-1 rounded-lg bg-gray-100 text-gray-600 font-bold">3</button>
-                    <span class="px-1 text-gray-400 font-bold">...</span>
-                    <button class="px-2.5 py-1 rounded-lg bg-gray-100 text-gray-600 font-bold">18</button>
-                    <button class="px-2.5 py-1 rounded-lg bg-gray-100 text-gray-600 font-bold">›</button>
-                </div>
+                <span class="text-gray-400 font-semibold" x-text="'Showing ' + filteredStudents.length + ' of ' + students.length + ' students'"></span>
             </div>
         </div>
 
@@ -262,7 +258,7 @@
                         </div>
                         <div>
                             <h3 class="font-heading font-black text-lg text-gray-900" x-text="selectedStudent?.name"></h3>
-                            <p class="text-xs text-gray-500 font-semibold" x-text="'ID: ' + selectedStudent?.id + ' • ' + selectedStudent?.class + ' • ' + selectedStudent?.subject"></p>
+                            <p class="text-xs text-gray-500 font-semibold" x-text="'ID: ' + selectedStudent?.id + ' • ' + courseText(selectedStudent, 'level') + ' • ' + courseText(selectedStudent, 'subject')"></p>
                         </div>
                     </div>
                     <button @click="selectedStudent = null" class="text-gray-400 hover:text-gray-600 font-bold text-xl cursor-pointer">✕</button>
@@ -281,7 +277,7 @@
                     </div>
 
                     <div class="p-3 bg-gray-50 rounded-2xl">
-                        <span class="font-black text-amber-600 text-base block" x-text="selectedStudent?.pendingTasks.includes('Pending') ? '1' : '0'"></span>
+                        <span class="font-black text-amber-600 text-base block" x-text="parseInt(selectedStudent?.pendingTasks)"></span>
                         <span class="text-[10px] text-gray-400 font-bold">Pending Tasks</span>
                     </div>
 
@@ -295,33 +291,7 @@
                 <div class="space-y-3">
                     <h4 class="font-heading font-black text-xs text-gray-400 uppercase tracking-wider">Overview</h4>
 
-                    <div class="p-3.5 bg-emerald-50/50 rounded-2xl border border-emerald-100 flex items-center justify-between text-xs cursor-pointer">
-                        <div class="flex items-center gap-2.5">
-                            <span class="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold text-xs shrink-0">
-                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-                            </span>
-                            <div>
-                                <strong class="text-gray-900 block font-bold">Strengths</strong>
-                                <span class="text-gray-600 font-medium" x-text="selectedStudent?.strengths"></span>
-                            </div>
-                        </div>
-                        <span class="text-gray-400 font-bold">›</span>
-                    </div>
-
-                    <div class="p-3.5 bg-amber-50/50 rounded-2xl border border-amber-100 flex items-center justify-between text-xs cursor-pointer">
-                        <div class="flex items-center gap-2.5">
-                            <span class="w-6 h-6 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center font-bold text-xs shrink-0">
-                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
-                            </span>
-                            <div>
-                                <strong class="text-gray-900 block font-bold">Needs Attention</strong>
-                                <span class="text-gray-600 font-medium" x-text="selectedStudent?.weaknesses"></span>
-                            </div>
-                        </div>
-                        <span class="text-gray-400 font-bold">›</span>
-                    </div>
-
-                    <div class="p-3.5 bg-blue-50/50 rounded-2xl border border-blue-100 flex items-center justify-between text-xs cursor-pointer">
+                    <div class="p-3.5 bg-blue-50/50 rounded-2xl border border-blue-100 flex items-center justify-between text-xs">
                         <div class="flex items-center gap-2.5">
                             <span class="w-6 h-6 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-xs shrink-0">
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
@@ -331,10 +301,9 @@
                                 <span class="text-gray-600 font-medium" x-text="selectedStudent?.catchup"></span>
                             </div>
                         </div>
-                        <span class="text-gray-400 font-bold">›</span>
                     </div>
 
-                    <div class="p-3.5 bg-red-50/50 rounded-2xl border border-red-100 flex items-center justify-between text-xs cursor-pointer">
+                    <div class="p-3.5 bg-red-50/50 rounded-2xl border border-red-100 flex items-center justify-between text-xs">
                         <div class="flex items-center gap-2.5">
                             <span class="w-6 h-6 rounded-lg bg-red-100 text-red-700 flex items-center justify-center font-bold text-xs shrink-0">
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
@@ -344,36 +313,12 @@
                                 <span class="text-gray-600 font-medium" x-text="selectedStudent?.intervention"></span>
                             </div>
                         </div>
-                        <span class="text-gray-400 font-bold">›</span>
                     </div>
                 </div>
 
-                {{-- Latest Teacher Note --}}
-                <div class="space-y-2">
-                    <div class="flex items-center justify-between">
-                        <h4 class="font-heading font-black text-xs text-gray-400 uppercase tracking-wider">Latest Teacher Note</h4>
-                        <a href="#" class="text-[11px] font-extrabold text-blue-600 hover:underline">View All</a>
-                    </div>
-
-                    <div class="p-4 bg-amber-50/40 rounded-2xl border border-amber-200/60 space-y-2 text-xs">
-                        <span class="text-[10px] text-gray-400 font-bold block">12 Aug 2026</span>
-                        <p class="text-gray-800 italic leading-relaxed" x-text="selectedStudent?.note"></p>
-                        <span class="inline-block px-2 py-0.5 rounded-md bg-white text-gray-500 font-extrabold text-[10px] border border-gray-200/60">Internal Note</span>
-                    </div>
-                </div>
-
-                {{-- 3 Bottom Action Buttons --}}
-                <div class="grid grid-cols-3 gap-2 pt-2 text-xs font-extrabold">
-                    <button class="py-2.5 px-3 bg-white hover:bg-gray-50 text-blue-700 rounded-xl border border-blue-200 transition-colors shadow-2xs cursor-pointer text-center">
-                        View Full Progress
-                    </button>
-                    <button class="py-2.5 px-3 bg-white hover:bg-gray-50 text-blue-700 rounded-xl border border-blue-200 transition-colors shadow-2xs cursor-pointer text-center">
-                        Add Note
-                    </button>
-                    <button class="py-2.5 px-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl transition-colors shadow-sm cursor-pointer text-center">
-                        Assign Support
-                    </button>
-                </div>
+                <a :href="'{{ route('teacher.monitoring') }}?student=' + selectedStudent?.id" class="block py-2.5 px-3 bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold rounded-xl transition-colors shadow-sm text-center">
+                    View Full Progress
+                </a>
 
             </div>
             </div>

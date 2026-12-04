@@ -98,7 +98,11 @@ class OverviewService
                 $sUser = $student->user;
                 $sid = $student->id;
 
+                $courseInfo = ['level' => $course->level, 'subject' => $course->subject->name ?? 'General'];
+
                 if (isset($studentsData[$sid])) {
+                    $studentsData[$sid]['courses'][] = $courseInfo;
+
                     continue;
                 }
 
@@ -141,7 +145,8 @@ class OverviewService
                     'id' => 'S24'.str_pad($sid, 3, '0', STR_PAD_LEFT),
                     'name' => $sUser->name,
                     'class' => $course->level,
-                    'subject' => $course->subject->name ?? 'General',
+                    'subject' => $courseInfo['subject'],
+                    'courses' => [$courseInfo],
                     'attendance' => $attPct,
                     'progress' => $progressPct,
                     'pendingTasks' => $pendingTasks > 0 ? "{$pendingTasks} Pending" : '0 Pending',
@@ -149,8 +154,6 @@ class OverviewService
                     'latestDate' => $latestDate,
                     'status' => $status,
                     'category' => $category,
-                    'strengths' => 'Basic concepts',
-                    'weaknesses' => 'Advanced application',
                     'catchup' => $pendingTasks > 0 ? 'Pending Tasks' : 'None',
                     'intervention' => $category === 'intervention' ? 'Active Support' : 'None',
                     'note' => 'Progress tracked from enrollment data.',
