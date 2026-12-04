@@ -77,17 +77,14 @@ class TimetableController extends Controller
     {
         $validated = $request->validated();
 
-        $result = $this->timetable->rescheduleByTeacher(auth()->user(), (int) $id, $validated);
+        $requestedAt = $this->timetable->requestRescheduleByTeacher(auth()->user(), (int) $id, $validated);
+        $message = "Reschedule request for {$requestedAt->format('d M Y, h:i A')} sent to admin for approval. The class stays at its current time until then.";
 
         if ($request->wantsJson()) {
-            return response()->json([
-                'success' => true,
-                'message' => "Session successfully rescheduled to {$result['newDateTime']->format('d M Y, h:i A')}. All enrolled students and parents have been notified.",
-                'class' => $result['liveClass'],
-            ]);
+            return response()->json(['success' => true, 'message' => $message]);
         }
 
-        return redirect()->back()->with('success', "Session successfully rescheduled to {$result['newDateTime']->format('d M Y, h:i A')}. Students and parents have been notified.");
+        return redirect()->back()->with('success', $message);
     }
 
     // ─────────────────────────────────────────────────────────────────────────

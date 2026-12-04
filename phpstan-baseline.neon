@@ -9670,18 +9670,6 @@ parameters:
 			path: app/Services/TimetableService.php
 
 		-
-			message: '#^Method App\\Services\\TimetableService\:\:rescheduleByTeacher\(\) has parameter \$validated with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Services/TimetableService.php
-
-		-
-			message: '#^Method App\\Services\\TimetableService\:\:rescheduleByTeacher\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Services/TimetableService.php
-
-		-
 			message: '#^Method App\\Services\\TimetableService\:\:storeAcademicEvent\(\) has parameter \$validated with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
@@ -9732,7 +9720,7 @@ parameters:
 		-
 			message: '#^Relation ''course'' is not found in App\\Models\\LiveClass model\.$#'
 			identifier: larastan.relationExistence
-			count: 7
+			count: 6
 			path: app/Services/TimetableService.php
 
 		-
@@ -9762,7 +9750,7 @@ parameters:
 		-
 			message: '#^Ternary operator condition is always true\.$#'
 			identifier: ternary.alwaysTrue
-			count: 3
+			count: 2
 			path: app/Services/TimetableService.php
 
 		-

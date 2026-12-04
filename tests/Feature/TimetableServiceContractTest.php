@@ -38,9 +38,9 @@ class TimetableServiceContractTest extends TestCase
         ]);
     }
 
-    // ── Teacher: direct reschedule ──────────────────────────────────────
+    // ── Teacher: reschedule request ──────────────────────────────────────
 
-    public function test_teacher_can_reschedule_their_own_class(): void
+    public function test_teacher_reschedule_waits_for_admin_approval(): void
     {
         $teacher = Teacher::factory()->create();
         $course = Course::factory()->create(['teacher_id' => $teacher->id]);
@@ -53,12 +53,14 @@ class TimetableServiceContractTest extends TestCase
         ]);
 
         $response->assertRedirect();
-        $this->assertTrue((bool) $class->fresh()->is_rescheduled);
+        $this->assertFalse((bool) $class->fresh()->is_rescheduled);
+        $this->assertTrue($class->fresh()->scheduled_at->equalTo($class->scheduled_at));
         $this->assertDatabaseHas('class_requests', [
             'live_class_id' => $class->id,
             'type' => 'reschedule',
-            'status' => 'approved',
+            'status' => 'pending',
         ]);
+        $this->assertDatabaseCount('user_notifications', 0);
     }
 
     public function test_teacher_cannot_reschedule_another_teachers_class(): void

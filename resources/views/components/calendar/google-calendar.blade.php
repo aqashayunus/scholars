@@ -896,7 +896,7 @@ class="olympia-timetable-wrapper space-y-6">
             <div @click.away="showRescheduleModal = false" class="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-gray-200/80 space-y-4">
                 <div class="flex items-start justify-between gap-4 pb-3 border-b border-gray-100">
                     <div>
-                        <h3 class="font-semibold text-lg text-gray-900">Reschedule Class Session</h3>
+                        <h3 class="font-semibold text-lg text-gray-900">{{ $role === 'admin' ? 'Reschedule Class Session' : 'Request Reschedule' }}</h3>
                         <p class="text-xs text-gray-500 font-normal mt-0.5" x-text="rescheduleTarget?.title"></p>
                     </div>
                     <button @click="showRescheduleModal = false" class="text-gray-400 hover:text-gray-700 text-base p-1">✕</button>
@@ -915,24 +915,26 @@ class="olympia-timetable-wrapper space-y-6">
                             <input type="time" x-model="rescheduleForm.scheduled_time" required
                                    class="w-full rounded-xl border-gray-200 text-xs font-normal focus:ring-gray-900 focus:border-gray-900 p-2.5">
                         </div>
+                        @if($role === 'admin')
                         <div>
                             <label class="block text-gray-700 mb-1 font-medium">Duration (Minutes)</label>
                             <input type="number" x-model="rescheduleForm.duration_minutes" min="15" max="300"
                                    class="w-full rounded-xl border-gray-200 text-xs font-normal focus:ring-gray-900 focus:border-gray-900 p-2.5">
                         </div>
+                        @endif
                     </div>
 
                     <div>
                         <label class="block text-gray-700 mb-1 font-medium">Reason for Rescheduling *</label>
                         <textarea x-model="rescheduleForm.reason" rows="3" required placeholder="Explain reason (e.g., Medical leave, urgent departmental commitment)..."
                                   class="w-full rounded-xl border-gray-200 text-xs font-normal focus:ring-gray-900 focus:border-gray-900 p-2.5"></textarea>
-                        <p class="text-[10px] text-gray-400 font-normal mt-1">Direct notifications will be dispatched to teacher, enrolled students, and parents.</p>
+                        <p class="text-[10px] text-gray-400 font-normal mt-1">{{ $role === 'admin' ? 'Direct notifications will be dispatched to teacher, enrolled students, and parents.' : 'Admin reviews your request. Students and parents are told only if it is approved.' }}</p>
                     </div>
 
                     <div class="flex items-center justify-end gap-3 pt-3 border-t border-gray-100">
                         <button type="button" @click="showRescheduleModal = false" class="btn-secondary py-2 px-4 rounded-xl text-xs font-medium">Cancel</button>
                         <button type="submit" :disabled="isSubmitting" class="bg-gray-900 hover:bg-black text-white py-2 px-5 rounded-xl text-xs font-medium shadow-xs">
-                            <span x-show="!isSubmitting">Confirm &amp; Notify</span>
+                            <span x-show="!isSubmitting">{{ $role === 'admin' ? 'Confirm & Notify' : 'Send Request' }}</span>
                             <span x-show="isSubmitting">Processing...</span>
                         </button>
                     </div>

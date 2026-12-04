@@ -6,7 +6,7 @@
         <div class="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
                 <h1 class="font-heading font-black text-2xl text-gray-900">Teaching Timetable</h1>
-                <p class="text-xs text-gray-500 font-medium mt-0.5">Manage class schedules, drag & drop rescheduling, public holidays and academic terms.</p>
+                <p class="text-xs text-gray-500 font-medium mt-0.5">View your class schedule, public holidays and academic terms.</p>
             </div>
 
             <a href="{{ route('teacher.classes') }}" class="py-2.5 px-5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-2xl text-xs font-extrabold transition-all shrink-0 inline-flex items-center gap-1.5 self-start sm:self-auto">

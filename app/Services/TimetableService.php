@@ -16,6 +16,7 @@ use App\Services\Parent\ChildAccessService;
 use App\Services\Student\ClassScheduleService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Timetable domain logic extracted from TimetableController: calendar
@@ -214,48 +215,35 @@ class TimetableService
     }
 
     // ─────────────────────────────────────────────────────────────────────────
-    // TEACHER DIRECT RESCHEDULE & QUICK CREATE
+    // TEACHER RESCHEDULE REQUEST & QUICK CREATE
     // ─────────────────────────────────────────────────────────────────────────
 
-    public function rescheduleByTeacher(User $user, int $liveClassId, array $validated): array
+    /** @param array<string, mixed> $validated */
+    public function requestRescheduleByTeacher(User $user, int $liveClassId, array $validated): Carbon
     {
         $teacher = Teacher::where('user_id', $user->id)->firstOrFail();
         $courseIds = $teacher->courses->pluck('id')->toArray();
 
         $liveClass = LiveClass::where('id', $liveClassId)
             ->where(fn ($q) => $q->taughtBy($teacher, $courseIds))
-            ->with(['course.subject', 'course.enrollments.student.user'])
             ->firstOrFail();
 
-        $newDateTime = Carbon::parse($validated['scheduled_date'].' '.$validated['scheduled_time']);
-        $oldDateTime = $liveClass->scheduled_at ? $liveClass->scheduled_at->copy() : null;
+        $requestedAt = Carbon::parse($validated['scheduled_date'].' '.$validated['scheduled_time']);
+        if ($requestedAt->isPast()) {
+            throw ValidationException::withMessages(['scheduled_time' => 'Please choose a time in the future.']);
+        }
 
-        $liveClass->update([
-            'is_rescheduled' => true,
-            'original_scheduled_at' => $liveClass->original_scheduled_at ?? $oldDateTime,
-            'scheduled_at' => $newDateTime,
-            'duration_minutes' => $validated['duration_minutes'] ?? $liveClass->duration_minutes,
-            'meeting_url' => ! empty($validated['meeting_url']) ? $validated['meeting_url'] : $liveClass->meeting_url,
-            'reschedule_reason' => $validated['reason'],
-            'rescheduled_by' => $user->id,
-        ]);
-
+        // The class only moves when admin approves it (Class Requests).
         ClassRequest::create([
             'live_class_id' => $liveClass->id,
             'teacher_id' => $teacher->id,
             'type' => 'reschedule',
             'reason' => $validated['reason'],
-            'requested_at' => $newDateTime,
-            'status' => 'approved',
-            'admin_note' => 'Rescheduled directly by instructor '.$user->name,
+            'requested_at' => $requestedAt,
+            'status' => 'pending',
         ]);
 
-        $this->notifyStudentsAndParentsOfReschedule($liveClass, $oldDateTime, $newDateTime, $validated['reason'], $user->name);
-
-        return [
-            'liveClass' => $liveClass,
-            'newDateTime' => $newDateTime,
-        ];
+        return $requestedAt;
     }
 
     public function quickCreateByTeacher(User $user, array $validated): LiveClass
