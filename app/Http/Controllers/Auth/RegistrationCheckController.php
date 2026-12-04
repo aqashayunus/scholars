@@ -4,9 +4,11 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Rules\RealEmailAddress;
 use App\Support\MyKad;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
 
 /**
  * Registration forms check the email and IC while the user is still on the
@@ -32,6 +34,11 @@ class RegistrationCheckController extends Controller
                 $errors['email'] = 'Please enter a valid email address (e.g. name@example.com).';
             } elseif (User::where('email', $email)->exists()) {
                 $errors['email'] = 'This email address is already registered. Please log in or use another email address.';
+            } else {
+                $check = Validator::make(['email' => $email], ['email' => [new RealEmailAddress]]);
+                if ($check->fails()) {
+                    $errors['email'] = $check->errors()->first('email');
+                }
             }
         }
 

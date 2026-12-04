@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Validator;
  * For self-registration: the email must be one that can actually receive mail.
  * Catches common typos of big providers ("gmial.com"), throwaway inboxes, and
  * (when auth.registration_email_dns is on) domains with no mail server, e.g.
- * "abc@abc.com"-style dummies. The verification link then proves the inbox is real.
+ * "abc@abc.com"-style dummies. It cannot tell whether the inbox itself exists.
  */
 class RealEmailAddress implements ValidationRule
 {
@@ -48,7 +48,7 @@ class RealEmailAddress implements ValidationRule
         }
 
         if (in_array($domain, self::DISPOSABLE, true)) {
-            $fail('Please use your own email address, not a temporary or sample one. We will send a verification link to it.');
+            $fail('Please use your own email address, not a temporary or sample one.');
 
             return;
         }

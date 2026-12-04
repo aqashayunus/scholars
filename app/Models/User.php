@@ -44,12 +44,21 @@ class User extends Authenticatable implements MustVerifyEmail
         });
     }
 
+    /**
+     * For now (2026-12-04) only teachers verify by emailed link. Student and parent
+     * emails are checked on the registration form instead (RealEmailAddress).
+     */
+    public function hasVerifiedEmail(): bool
+    {
+        return $this->role !== 'teacher' || parent::hasVerifiedEmail();
+    }
+
     /** Mark this self-registered account as unverified and email the verification link. */
     public function requireEmailVerification(bool $send = true): void
     {
         $this->forceFill(['email_verified_at' => null])->save();
 
-        if ($send) {
+        if ($send && ! $this->hasVerifiedEmail()) {
             try {
                 $this->sendEmailVerificationNotification();
             } catch (Throwable $e) {
