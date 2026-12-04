@@ -33,17 +33,39 @@ class UserManagementTest extends TestCase
             'email' => 'newstudent@example.com',
             'role' => 'student',
             'ic_number' => '030101010101',
+            'level' => 'Form 3',
         ]);
 
         $response->assertRedirect();
         $user = User::where('email', 'newstudent@example.com')->first();
         $this->assertNotNull($user);
         $this->assertTrue((bool) $user->must_change_password);
-        $this->assertDatabaseHas('students', ['user_id' => $user->id]);
+        $this->assertDatabaseHas('students', ['user_id' => $user->id, 'level' => 'Form 3']);
 
         Mail::assertSent(WelcomeMail::class, function ($mail) use ($user) {
             return $mail->user->id === $user->id;
         });
+    }
+
+    public function test_admin_can_create_a_teacher_without_an_ic(): void
+    {
+        Mail::fake();
+
+        $this->actingAs($this->admin)->post(route('admin.users.store'), [
+            'name' => 'New Teacher', 'email' => 'newteacher@example.com', 'role' => 'teacher',
+        ])->assertSessionHasNoErrors()->assertRedirect();
+
+        $this->assertDatabaseHas('teachers', ['user_id' => User::where('email', 'newteacher@example.com')->sole()->id]);
+        Mail::assertSent(WelcomeMail::class);
+    }
+
+    public function test_a_new_student_needs_an_ic_and_a_year_or_form(): void
+    {
+        $student = ['name' => 'New Student', 'email' => 'levels@example.com', 'role' => 'student'];
+
+        $this->actingAs($this->admin)->post(route('admin.users.store'), $student)
+            ->assertSessionHasErrors(['ic_number', 'level']);
+        $this->assertDatabaseMissing('users', ['email' => 'levels@example.com']);
     }
 
     public function test_admin_can_update_user(): void

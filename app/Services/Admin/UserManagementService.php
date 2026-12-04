@@ -47,19 +47,17 @@ class UserManagementService
         // everyone else. Anything that is not a MyKad is a passport number.
         $ic = (string) ($validated['ic_number'] ?? '');
         $isMyKad = preg_match('/^[\d\s\-]+$/', $ic) === 1 && strlen(MyKad::digits($ic)) === 12;
-        if ($user->role !== 'student') {
-            if ($isMyKad) {
-                $user->setIcNumber($ic);
-            } elseif ($ic !== '') {
-                $user->passport_number = strtoupper(trim($ic));
-            }
+        if (! $isMyKad && $ic !== '') {
+            $user->passport_number = strtoupper(trim($ic));
+        } elseif ($isMyKad && $user->role !== 'student') {
+            $user->setIcNumber($ic);
         }
         $user->save();
 
         if ($user->role === 'student') {
             $student = new Student([
                 'user_id' => $user->id,
-                'level' => 'SPM',
+                'level' => $validated['level'],
                 'total_points' => 0,
             ]);
             $student->parent_user_id = $validated['parent_user_id'] ?? null;
@@ -91,7 +89,7 @@ class UserManagementService
                 }
             }
         } elseif ($user->role === 'teacher') {
-            Teacher::firstOrCreate(['user_id' => $user->id], ['specialization' => 'General Academic', 'rating' => 5.0, 'experience_years' => 1]);
+            Teacher::firstOrCreate(['user_id' => $user->id], ['qualification' => '', 'specialization' => 'General Academic', 'rating' => 5.0, 'experience_years' => 0]);
         }
 
         try {

@@ -5471,10 +5471,10 @@
     </div>
 
     {{-- 1. CREATE USER MODAL --}}
-    <div id="createUserModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4" x-data="{ role: 'student' }">
+    <div id="createUserModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4" x-data="{ role: 'student', level: '' }">
         <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto admin-scrollbar">
             <div class="flex items-center justify-between pb-3 border-b border-gray-100">
-                <h3 class="font-semibold text-base text-gray-900">Create New System User</h3>
+                <h3 class="font-semibold text-base text-gray-900">Add New User</h3>
                 <button onclick="closeCreateUserModal()" class="text-gray-400 hover:text-gray-600 text-xl font-normal">×</button>
             </div>
             <form action="{{ route('admin.users.store') }}" method="POST" class="space-y-3.5">
@@ -5485,11 +5485,11 @@
                 </div>
                 <div>
                     <label class="block text-xs font-medium text-gray-700 mb-1">Email Address</label>
-                    <input type="email" name="email" required placeholder="name@olympiascholar.com" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2 text-xs outline-none focus:ring-2 focus:ring-blue-500 font-normal">
+                    <input type="email" name="email" required placeholder="name@example.com" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2 text-xs outline-none focus:ring-2 focus:ring-blue-500 font-normal">
                 </div>
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-medium text-gray-700 mb-1">System Role</label>
+                        <label class="block text-xs font-medium text-gray-700 mb-1">Role</label>
                         <select name="role" x-model="role" required class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-xs outline-none focus:ring-2 focus:ring-blue-500 font-normal">
                             <option value="student">Student</option>
                             <option value="teacher">Teacher</option>
@@ -5498,23 +5498,28 @@
                         </select>
                     </div>
                     <div>
-                        <label class="block text-xs font-medium text-gray-700 mb-1">Phone (Optional)</label>
+                        <label class="block text-xs font-medium text-gray-700 mb-1">Phone (optional)</label>
                         <input type="text" name="phone" placeholder="+60 12-345 6789" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2 text-xs outline-none focus:ring-2 focus:ring-blue-500 font-normal">
                     </div>
                 </div>
                 <div>
-                    <label class="block text-xs font-medium text-gray-700 mb-1">IC Number (for Password generation) *</label>
-                    <input type="text" name="ic_number" required placeholder="e.g. 010203-04-0506" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2 text-xs outline-none focus:ring-2 focus:ring-blue-500 font-normal">
-                </div>
-                <div>
-                    <label class="block text-xs font-medium text-gray-400 mb-1">Initial Password (Auto-set)</label>
-                    <input type="text" placeholder="Auto-generated: 2 letters of Name + last 6 digits of IC" disabled class="w-full bg-gray-100 border border-gray-200 rounded-xl px-3.5 py-2 text-xs text-gray-400 font-normal select-none">
+                    <label class="block text-xs font-medium text-gray-700 mb-1">IC / Passport Number <span x-show="!['student', 'parent'].includes(role)">(optional)</span></label>
+                    <input type="text" name="ic_number" :required="['student', 'parent'].includes(role)" placeholder="e.g. 010203-04-0506" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2 text-xs outline-none focus:ring-2 focus:ring-blue-500 font-normal">
                 </div>
 
                 {{-- Conditional Student Fields --}}
                 <div x-show="role === 'student'" class="space-y-3.5 pt-2 border-t border-gray-100">
                     <div>
-                        <label class="block text-xs font-medium text-gray-700 mb-1">Assign Parent (Optional)</label>
+                        <label class="block text-xs font-medium text-gray-700 mb-1">Year / Form</label>
+                        <select name="level" x-model="level" :required="role === 'student'" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-xs outline-none focus:ring-2 focus:ring-blue-500 font-normal">
+                            <option value="">Select Year / Form</option>
+                            @foreach(\App\Http\Controllers\Auth\StudentRegistrationController::REGISTRABLE_LEVELS as $lvl)
+                                <option value="{{ $lvl }}">{{ $lvl }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-700 mb-1">Parent (optional)</label>
                         <select name="parent_user_id" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-xs outline-none focus:ring-2 focus:ring-blue-500 font-normal">
                             <option value="">No Parent Assigned</option>
                             @foreach($allUsers->where('role', 'parent') as $parent)
@@ -5523,17 +5528,20 @@
                         </select>
                     </div>
                     <div>
-                        <label class="block text-xs font-medium text-gray-700 mb-1">Enroll in Courses (Optional)</label>
-                        <div class="bg-gray-50 border border-gray-200 rounded-xl p-3 max-h-32 overflow-y-auto space-y-1.5 text-xs font-normal">
+                        <label class="block text-xs font-medium text-gray-700 mb-1">Courses (optional)</label>
+                        <p x-show="!level" class="text-xs text-gray-400">Select a Year / Form to see its courses.</p>
+                        <div x-show="level" class="bg-gray-50 border border-gray-200 rounded-xl p-3 max-h-32 overflow-y-auto space-y-1.5 text-xs font-normal">
                             @foreach($allCourses as $course)
-                                <label class="flex items-center gap-2 cursor-pointer">
-                                    <input type="checkbox" name="courses[]" value="{{ $course->id }}" class="rounded text-blue-600 focus:ring-blue-500 border-gray-300">
+                                <label x-show="level === @js($course->level)" class="flex items-center gap-2 cursor-pointer">
+                                    <input type="checkbox" name="courses[]" value="{{ $course->id }}" :disabled="level !== @js($course->level)" class="rounded text-blue-600 focus:ring-blue-500 border-gray-300">
                                     <span>{{ $course->title }}</span>
                                 </label>
                             @endforeach
                         </div>
                     </div>
                 </div>
+
+                <p class="text-xs text-gray-500">We'll email a temporary password. The user sets their own when they first sign in.</p>
 
                 <div class="flex items-center justify-end gap-2 pt-2 border-t border-gray-100">
                     <button type="button" onclick="closeCreateUserModal()" class="px-4 py-2 text-xs font-normal text-gray-500 hover:bg-gray-100 rounded-xl">Cancel</button>
