@@ -43,7 +43,7 @@
          x-transition:leave-start="opacity-100 scale-100 translate-y-0"
          x-transition:leave-end="opacity-0 scale-90 translate-y-6"
          class="absolute bottom-16 right-0 w-[400px] max-w-[calc(100vw-2rem)] bg-white rounded-3xl shadow-[0_12px_48px_rgba(30,64,175,0.22)] border border-slate-100 flex flex-col overflow-hidden"
-         style="height: 590px;">
+         style="height: min(590px, calc(100dvh - 160px));">
 
         {{-- ── CLEAR ALL CHATS CONFIRMATION MODAL ── --}}
         <div x-show="showClearAllModal" x-cloak
