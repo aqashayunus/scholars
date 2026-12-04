@@ -7,6 +7,7 @@ use App\Models\Subject;
 use App\Models\Teacher;
 use App\Models\User;
 use App\Rules\RealEmailAddress;
+use App\Support\GmailInbox;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
@@ -65,6 +66,21 @@ class RegistrationEmailVerificationTest extends TestCase
     {
         $this->postJson(route('register.check'), ['email' => 'aiman@gmial.com'])
             ->assertJson(['ok' => false, 'errors' => ['email' => 'Please check the email address. Did you mean aiman@gmail.com?']]);
+    }
+
+    public function test_a_gmail_address_that_does_not_exist_is_refused(): void
+    {
+        config(['auth.registration_email_dns' => true]);
+        $this->mock(GmailInbox::class)->shouldReceive('isMissing')->andReturnUsing(fn (string $email) => $email === 'nobody@gmail.com');
+        $message = 'This email address does not exist. Please enter an existing email address.';
+
+        $this->postJson(route('register.check'), ['email' => 'nobody@gmail.com'])
+            ->assertJson(['ok' => false, 'errors' => ['email' => $message]]);
+        $this->postJson(route('register.check'), ['email' => 'aiman@gmail.com'])->assertJson(['ok' => true]);
+
+        $this->post(route('register.student.submit'), $this->studentPayload('nobody@gmail.com'))
+            ->assertSessionHasErrors(['email' => $message]);
+        $this->assertDatabaseMissing('users', ['email' => 'nobody@gmail.com']);
     }
 
     public function test_a_new_student_enters_the_portal_without_a_verification_link(): void

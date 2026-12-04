@@ -2,6 +2,7 @@
 
 namespace App\Rules;
 
+use App\Support\GmailInbox;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Support\Facades\Validator;
@@ -10,7 +11,8 @@ use Illuminate\Support\Facades\Validator;
  * For self-registration: the email must be one that can actually receive mail.
  * Catches common typos of big providers ("gmial.com"), throwaway inboxes, and
  * (when auth.registration_email_dns is on) domains with no mail server, e.g.
- * "abc@abc.com"-style dummies. It cannot tell whether the inbox itself exists.
+ * "abc@abc.com"-style dummies, and Gmail addresses that do not exist. Only
+ * Gmail is asked about the inbox itself.
  */
 class RealEmailAddress implements ValidationRule
 {
@@ -53,8 +55,19 @@ class RealEmailAddress implements ValidationRule
             return;
         }
 
-        if (config('auth.registration_email_dns', true)
-            && Validator::make(['e' => $email], ['e' => 'email:dns'])->fails()) {
+        if (! config('auth.registration_email_dns', true)) {
+            return;
+        }
+
+        if (in_array($domain, ['gmail.com', 'googlemail.com'], true)) {
+            if (app(GmailInbox::class)->isMissing($email)) {
+                $fail('This email address does not exist. Please enter an existing email address.');
+            }
+
+            return;
+        }
+
+        if (Validator::make(['e' => $email], ['e' => 'email:dns'])->fails()) {
             $fail('This email address cannot receive emails. Please check it, or use another email address.');
         }
     }
