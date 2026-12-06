@@ -880,7 +880,7 @@ class="olympia-timetable-wrapper space-y-6">
                         </button>
                     </template>
 
-                    <template x-if="selectedEvent?.meeting_url">
+                    <template x-if="selectedEvent?.meeting_url && (role === 'teacher' || role === 'admin' || canJoin(selectedEvent))">
                         <a :href="selectedEvent.meeting_url" target="_blank" class="bg-gray-900 hover:bg-black text-white py-1.5 px-4 rounded-xl text-xs font-medium shadow-2xs">
                             Join Class
                         </a>

@@ -9,6 +9,7 @@ use App\Http\Requests\Timetable\StoreAcademicEventRequest;
 use App\Http\Requests\Timetable\TeacherRescheduleRequest;
 use App\Http\Requests\Timetable\UpdateAcademicEventRequest;
 use App\Models\LiveClass;
+use App\Models\Teacher;
 use App\Services\TimetableService;
 use Illuminate\Http\Request;
 
@@ -197,7 +198,7 @@ class TimetableController extends Controller
         $title = $liveClass->title;
         $subject = $liveClass->course->subject->display_name ?? $liveClass->course->subject->name ?? 'Course';
         $teacher = $liveClass->course->teacher->user->name ?? 'Olympian Scholars Instructor';
-        $description = "Subject: {$subject}\\nInstructor: {$teacher}\\nLink: ".($liveClass->meeting_url ?? 'N/A');
+        $description = "Subject: {$subject}\\nInstructor: {$teacher}\\nLink: ".$this->icsJoinLink($request->user(), $liveClass);
 
         $ics = "BEGIN:VCALENDAR\r\n".
                "VERSION:2.0\r\n".
@@ -219,5 +220,36 @@ class TimetableController extends Controller
             'Content-Type' => 'text/calendar; charset=utf-8',
             'Content-Disposition' => 'attachment; filename="olympian-class-'.$liveClass->id.'.ics"',
         ]);
+    }
+
+    /**
+     * The link written into an .ics file. The raw Meet link goes only to admins
+     * and the class's own teacher; students get the portal join route (15-minute
+     * window, attendance), everyone else just the portal.
+     */
+    private function icsJoinLink($user, LiveClass $liveClass): string
+    {
+        if (empty($liveClass->meeting_url)) {
+            return 'N/A';
+        }
+
+        if ($user->role === 'admin') {
+            return $liveClass->meeting_url;
+        }
+
+        if ($user->role === 'teacher') {
+            $teacher = Teacher::where('user_id', $user->id)->first();
+            if ($teacher && LiveClass::whereKey($liveClass->id)
+                ->taughtBy($teacher, $teacher->courses->pluck('id'))
+                ->exists()) {
+                return $liveClass->meeting_url;
+            }
+        }
+
+        if ($user->role === 'student') {
+            return route('student.classes.join', $liveClass->id);
+        }
+
+        return url('/');
     }
 }

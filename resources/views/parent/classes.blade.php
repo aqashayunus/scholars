@@ -188,11 +188,6 @@
                                 {{ $attended ? '✓ Attended' : '✗ Absent' }}
                             </span>
                         </div>
-                        @if ($lc->meeting_url)
-                            <a href="{{ $lc->meeting_url }}" target="_blank" class="py-2 px-4 bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs rounded-xl transition-colors cursor-pointer whitespace-nowrap">Watch</a>
-                        @else
-                            <span class="py-2 px-4 bg-gray-200 text-gray-500 font-extrabold text-xs rounded-xl whitespace-nowrap">No Recording</span>
-                        @endif
                     </div>
                 @empty
                     <div class="col-span-2 py-8 text-center text-gray-400 text-sm">No past class records found.</div>

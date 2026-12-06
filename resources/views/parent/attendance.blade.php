@@ -168,7 +168,7 @@
                     </div>
                     <p class="text-xs text-amber-800 font-medium">
                         {{ $child->user->name ?? 'Your child' }} missed <strong>{{ $attStats['absent'] }}</strong>
-                        class{{ $attStats['absent'] !== 1 ? 'es' : '' }} this month. Please review the recordings to catch up.
+                        class{{ $attStats['absent'] !== 1 ? 'es' : '' }} this month. Class recordings are in their My Learning page to help them catch up.
                     </p>
 
                     <div class="space-y-3">
@@ -178,14 +178,6 @@
                                     <h4 class="text-xs font-extrabold text-gray-900">{{ $att->liveClass->course->subject->display_name ?? $att->liveClass->course->subject->name ?? 'N/A' }}</h4>
                                     <p class="text-[11px] text-gray-500 font-medium">{{ $att->liveClass->scheduled_at->format('l, j M Y • g:i A') }}</p>
                                 </div>
-                                @if ($att->liveClass->meeting_url)
-                                    <a href="{{ $att->liveClass->meeting_url }}" target="_blank"
-                                       class="py-2 px-4 bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-xs rounded-xl transition-colors shrink-0">
-                                        Watch Recording
-                                    </a>
-                                @else
-                                    <span class="py-2 px-4 bg-gray-100 text-gray-500 font-extrabold text-xs rounded-xl shrink-0">No Recording</span>
-                                @endif
                             </div>
                         @endforeach
                     </div>

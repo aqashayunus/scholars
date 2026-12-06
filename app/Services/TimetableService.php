@@ -462,6 +462,13 @@ class TimetableService
             $duration = (int) ($lc->duration_minutes ?: 60);
             $endTime = $lc->scheduled_at->copy()->addMinutes($duration);
 
+            // Never hand out the raw Meet link here. A student gets the portal's join
+            // route, which enforces the 15-minute window and records attendance;
+            // a parent ($childLabel set) gets no join link at all.
+            $joinUrl = ($childLabel === null && $lc->meeting_url)
+                ? route('student.classes.join', $lc->id)
+                : null;
+
             $events[] = [
                 'id' => 'class_'.$lc->id.'_'.$student->id,
                 'class_id' => $lc->id,
@@ -475,7 +482,7 @@ class TimetableService
                 'date_str' => $lc->scheduled_at->format('Y-m-d'),
                 'time_str' => $lc->scheduled_at->format('h:i A'),
                 'duration_minutes' => $duration,
-                'meeting_url' => $lc->meeting_url,
+                'meeting_url' => $joinUrl,
                 'joinable_from' => $lc->scheduled_at->copy()->subMinutes(15)->toIso8601String(),
                 'status' => $lc->status->value,
                 'is_rescheduled' => (bool) $lc->is_rescheduled,
