@@ -9,14 +9,12 @@ use App\Models\StudentAttendance;
 use App\Services\AttendanceService;
 use App\Services\StudentAccessRestrictionService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 class ClassScheduleService
 {
     /**
-     * Query builder for all live classes a student is eligible to see:
-     * direct course enrollment, plus a dual-layer match on courses that
-     * share the same subject as one the student is enrolled in.
+     * Query builder for all live classes a student is eligible to see and
+     * join: the classes of courses the student is enrolled in.
      *
      * Used wherever a single source of truth for "this student's classes"
      * is needed outside this service's own view-model builders (e.g.
@@ -24,29 +22,12 @@ class ClassScheduleService
      */
     public static function getStudentLiveClassesQuery(Student $student)
     {
-        return LiveClass::where(function ($q) use ($student) {
-            // 1. Direct course enrollment
-            $q->whereHas('course.enrollments', function ($eq) use ($student) {
-                $eq->where('student_id', $student->id);
-            });
-
-            // 2. Dual-layer: match courses with the same subject
-            $enrolledSubjectIds = DB::table('enrollments')
-                ->join('courses', 'courses.id', '=', 'enrollments.course_id')
-                ->where('enrollments.student_id', $student->id)
-                ->pluck('courses.subject_id')
-                ->filter()
-                ->unique()
-                ->toArray();
-
-            if (! empty($enrolledSubjectIds)) {
-                $subjectNames = DB::table('subjects')->whereIn('id', $enrolledSubjectIds)->pluck('name')->toArray();
-                $allMatchingSubjectIds = DB::table('subjects')->whereIn('name', $subjectNames)->pluck('id')->toArray();
-
-                $q->orWhereHas('course', function ($cq) use ($allMatchingSubjectIds) {
-                    $cq->whereIn('subject_id', $allMatchingSubjectIds);
-                });
-            }
+        // Only classes of courses the student is enrolled in. There used to be a
+        // second rule giving every class of any course whose subject had the
+        // same NAME (any level), so a Year 4 "Bahasa Melayu" student could see
+        // and join the Form 5 "Bahasa Melayu" class.
+        return LiveClass::whereHas('course.enrollments', function ($eq) use ($student) {
+            $eq->where('student_id', $student->id);
         });
     }
 
