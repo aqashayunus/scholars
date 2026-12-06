@@ -10,6 +10,7 @@ use App\Http\Requests\Timetable\TeacherRescheduleRequest;
 use App\Http\Requests\Timetable\UpdateAcademicEventRequest;
 use App\Models\LiveClass;
 use App\Models\Teacher;
+use App\Models\User;
 use App\Services\TimetableService;
 use Illuminate\Http\Request;
 
@@ -188,7 +189,7 @@ class TimetableController extends Controller
     // ─────────────────────────────────────────────────────────────────────────
     // 7. ICAL (.ics) EXPORT
     // ─────────────────────────────────────────────────────────────────────────
-    public function exportIcs(Request $request, $id)
+    public function exportIcs(Request $request, int $id)
     {
         $liveClass = LiveClass::with(['course.subject', 'course.teacher.user'])->findOrFail($id);
 
@@ -227,7 +228,7 @@ class TimetableController extends Controller
      * and the class's own teacher; students get the portal join route (15-minute
      * window, attendance), everyone else just the portal.
      */
-    private function icsJoinLink($user, LiveClass $liveClass): string
+    private function icsJoinLink(User $user, LiveClass $liveClass): string
     {
         if (empty($liveClass->meeting_url)) {
             return 'N/A';
@@ -240,7 +241,7 @@ class TimetableController extends Controller
         if ($user->role === 'teacher') {
             $teacher = Teacher::where('user_id', $user->id)->first();
             if ($teacher && LiveClass::whereKey($liveClass->id)
-                ->taughtBy($teacher, $teacher->courses->pluck('id'))
+                ->taughtBy($teacher, $teacher->courses()->pluck('id'))
                 ->exists()) {
                 return $liveClass->meeting_url;
             }

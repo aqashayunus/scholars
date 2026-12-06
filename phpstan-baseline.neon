@@ -3196,24 +3196,6 @@ parameters:
 			path: app/Http/Controllers/TeacherDashboardController.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\LiveClass\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\LiveClass\>\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Controllers/TimetableController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\LiveClass\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\LiveClass\>\:\:\$scheduled_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/TimetableController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\LiveClass\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\LiveClass\>\:\:\$title\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/TimetableController.php
-
-		-
 			message: '#^Method App\\Http\\Controllers\\TimetableController\:\:adminIndex\(\) has no return type specified\.$#'
 			identifier: missingType.return
 			count: 1
@@ -3252,12 +3234,6 @@ parameters:
 		-
 			message: '#^Method App\\Http\\Controllers\\TimetableController\:\:exportIcs\(\) has no return type specified\.$#'
 			identifier: missingType.return
-			count: 1
-			path: app/Http/Controllers/TimetableController.php
-
-		-
-			message: '#^Method App\\Http\\Controllers\\TimetableController\:\:exportIcs\(\) has parameter \$id with no type specified\.$#'
-			identifier: missingType.parameter
 			count: 1
 			path: app/Http/Controllers/TimetableController.php
 

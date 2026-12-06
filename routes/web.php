@@ -575,7 +575,7 @@ Route::middleware('auth')->group(function () {
 // ──────────────────────────────────────────────────
 Route::middleware('auth')->group(function () {
     Route::get('/api/timetable/events', [TimetableController::class, 'getEventsJson'])->name('timetable.events');
-    Route::get('/timetable/export-ics/{id}', [TimetableController::class, 'exportIcs'])->name('timetable.export-ics');
+    Route::get('/timetable/export-ics/{id}', [TimetableController::class, 'exportIcs'])->whereNumber('id')->name('timetable.export-ics');
 });
 
 // ──────────────────────────────────────────────────

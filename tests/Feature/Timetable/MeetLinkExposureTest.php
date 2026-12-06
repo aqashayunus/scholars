@@ -11,6 +11,7 @@ use App\Models\Teacher;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 /**
@@ -123,7 +124,7 @@ class MeetLinkExposureTest extends TestCase
         Carbon::setTestNow(Carbon::parse('2026-10-20 09:00:00')); // class is now in the past
 
         foreach (['parent.classes', 'parent.attendance'] as $name) {
-            if (! \Illuminate\Support\Facades\Route::has($name)) {
+            if (! Route::has($name)) {
                 continue;
             }
             $this->actingAs($this->parentUser)->get(route($name))->assertDontSee(self::MEET, false);
