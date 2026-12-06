@@ -12,10 +12,20 @@ use Illuminate\Support\Facades\Validator;
  * Catches common typos of big providers ("gmial.com"), throwaway inboxes, and
  * (when auth.registration_email_dns is on) domains with no mail server, e.g.
  * "abc@abc.com"-style dummies, and Gmail addresses that do not exist. Only
- * Gmail is asked about the inbox itself.
+ * Gmail is asked about the inbox itself: Google Workspace domains (ours,
+ * DELIMa moe-dl.edu.my) accept any name at that stage and bounce later, so
+ * they cannot be checked this way (tried 6 Dec 2026).
+ *
+ * Our own staff domains (auth.staff_email_domains) are refused unless
+ * $allowStaffDomain: students and parents have no inbox there, so a made-up
+ * "nur@olympianscholars.com" would never get a reminder.
  */
 class RealEmailAddress implements ValidationRule
 {
+    public const NOT_REAL = 'This email address does not exist. Please enter your real email address.';
+
+    public function __construct(private bool $allowStaffDomain = false) {}
+
     /** Typo => the domain they almost certainly meant. */
     private const TYPOS = [
         'gmial.com' => 'gmail.com', 'gamil.com' => 'gmail.com', 'gmai.com' => 'gmail.com',
@@ -55,20 +65,40 @@ class RealEmailAddress implements ValidationRule
             return;
         }
 
+        if (! $this->allowStaffDomain && self::isStaffDomain($domain)) {
+            $fail(self::NOT_REAL);
+
+            return;
+        }
+
         if (! config('auth.registration_email_dns', true)) {
             return;
         }
 
         if (in_array($domain, ['gmail.com', 'googlemail.com'], true)) {
             if (app(GmailInbox::class)->isMissing($email)) {
-                $fail('This email address does not exist. Please enter an existing email address.');
+                $fail(self::NOT_REAL);
             }
 
             return;
         }
 
         if (Validator::make(['e' => $email], ['e' => 'email:dns'])->fails()) {
-            $fail('This email address cannot receive emails. Please check it, or use another email address.');
+            $fail(self::NOT_REAL);
         }
+    }
+
+    /** Our own domain (or a subdomain of it), where only staff have inboxes. */
+    public static function isStaffDomain(string $domain): bool
+    {
+        $domain = strtolower(trim($domain));
+        foreach ((array) config('auth.staff_email_domains', []) as $staff) {
+            $staff = strtolower(trim((string) $staff));
+            if ($staff !== '' && ($domain === $staff || str_ends_with($domain, '.'.$staff))) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

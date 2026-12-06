@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Http\Requests\Admin\StoreUserRequest;
 use App\Models\Student;
 use App\Models\Subject;
 use App\Models\Teacher;
@@ -72,7 +73,7 @@ class RegistrationEmailVerificationTest extends TestCase
     {
         config(['auth.registration_email_dns' => true]);
         $this->mock(GmailInbox::class)->shouldReceive('isMissing')->andReturnUsing(fn (string $email) => $email === 'nobody@gmail.com');
-        $message = 'This email address does not exist. Please enter an existing email address.';
+        $message = 'This email address does not exist. Please enter your real email address.';
 
         $this->postJson(route('register.check'), ['email' => 'nobody@gmail.com'])
             ->assertJson(['ok' => false, 'errors' => ['email' => $message]]);
@@ -81,6 +82,37 @@ class RegistrationEmailVerificationTest extends TestCase
         $this->post(route('register.student.submit'), $this->studentPayload('nobody@gmail.com'))
             ->assertSessionHasErrors(['email' => $message]);
         $this->assertDatabaseMissing('users', ['email' => 'nobody@gmail.com']);
+    }
+
+    public function test_our_staff_domain_is_refused_for_students_and_parents(): void
+    {
+        $message = 'This email address does not exist. Please enter your real email address.';
+
+        foreach (['nur@olympianscholars.com', 'NUR@OlympianScholars.com', 'nur@mail.olympianscholars.com'] as $email) {
+            $this->postJson(route('register.check'), ['email' => $email])
+                ->assertJson(['ok' => false, 'errors' => ['email' => $message]]);
+        }
+
+        $this->post(route('register.student.submit'), $this->studentPayload('nur@olympianscholars.com'))
+            ->assertSessionHasErrors(['email' => $message]);
+        $this->assertDatabaseMissing('users', ['email' => 'nur@olympianscholars.com']);
+
+        // A look-alike domain is not ours.
+        $this->postJson(route('register.check'), ['email' => 'nur@notolympianscholars.com'])->assertJson(['ok' => true]);
+    }
+
+    public function test_admin_can_still_add_staff_on_our_domain_but_not_students(): void
+    {
+        $this->assertTrue(Validator::make(['e' => 'cikgu@olympianscholars.com'], ['e' => [new RealEmailAddress(allowStaffDomain: true)]])->passes());
+        $this->assertTrue(Validator::make(['e' => 'cikgu@olympianscholars.com'], ['e' => [new RealEmailAddress]])->fails());
+
+        $request = new StoreUserRequest;
+
+        $request->merge(['role' => 'teacher']);
+        $this->assertTrue(Validator::make(['email' => 'new.cikgu@olympianscholars.com'], ['email' => $request->rules()['email']])->passes());
+
+        $request->merge(['role' => 'student']);
+        $this->assertTrue(Validator::make(['email' => 'new.pelajar@olympianscholars.com'], ['email' => $request->rules()['email']])->fails());
     }
 
     public function test_a_new_student_enters_the_portal_without_a_verification_link(): void

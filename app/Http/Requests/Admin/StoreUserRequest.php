@@ -20,7 +20,9 @@ class StoreUserRequest extends FormRequest
         return [
             'name' => 'required|string|max:255',
             // The temporary password is emailed, so the address has to work.
-            'email' => ['required', 'email', 'max:255', 'unique:users,email', new RealEmailAddress],
+            // Our own staff domain is only for admins and teachers.
+            'email' => ['required', 'email', 'max:255', 'unique:users,email',
+                new RealEmailAddress(allowStaffDomain: in_array($this->input('role'), ['admin', 'teacher'], true))],
             'role' => 'required|in:admin,teacher,student,parent',
             'phone' => 'nullable|string|max:30',
             'ic_number' => ['required_if:role,student,parent', 'nullable', 'string', 'min:6', 'max:50', function (string $attr, mixed $value, \Closure $fail) {

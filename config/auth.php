@@ -120,4 +120,11 @@ return [
     */
     'registration_email_dns' => (bool) env('REGISTRATION_EMAIL_DNS_CHECK', true),
 
+    /*
+    | Our own email domains: only staff have inboxes there, so students and
+    | parents cannot register with them (subdomains included). The admin
+    | Add New User form still accepts them. Comma-separated in the env.
+    */
+    'staff_email_domains' => array_values(array_filter(array_map('trim', explode(',', (string) env('STAFF_EMAIL_DOMAINS', 'olympianscholars.com'))))),
+
 ];
