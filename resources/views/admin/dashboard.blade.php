@@ -729,6 +729,7 @@
                                         'dob' => $st->date_of_birth ? $st->date_of_birth->format('d M Y').' (age '.$st->date_of_birth->age.')' : '—',
                                         'nationality' => $st->nationality ?: '—',
                                         'verify_ic_url' => route('admin.students.verify-ic', $st->id),
+                                        'level_url' => route('admin.students.level', $st->id),
                                         'status' => $st->status ?: 'active',
                                         'joined_date' => $st->created_at ? $st->created_at->format('d M Y') : '—',
                                         'enrollments_count' => $totalEnrollments,
@@ -5060,7 +5061,10 @@
                         <div class="p-3.5 space-y-2">
                             <div class="flex items-baseline justify-between gap-4">
                                 <span class="text-gray-500 text-[11px] font-medium uppercase tracking-wider">Academic Level</span>
-                                <span id="modalStudentLevel" class="text-gray-900 font-normal text-right">—</span>
+                                <span class="text-right">
+                                    <span id="modalStudentLevel" class="text-gray-900 font-normal">—</span>
+                                    <button type="button" onclick="openLevelChange()" class="ml-2 text-[11px] font-semibold text-blue-600 hover:text-blue-800 hover:underline cursor-pointer">Change</button>
+                                </span>
                             </div>
                             <div class="flex items-baseline justify-between gap-4 border-t border-gray-100 pt-2">
                                 <span class="text-gray-500 text-[11px] font-medium uppercase tracking-wider">School / Institution</span>
@@ -5089,6 +5093,20 @@
                                 <span class="text-gray-500 text-[11px] font-medium uppercase tracking-wider">Nationality</span>
                                 <span id="modalStudentNationality" class="text-gray-900 font-normal text-right">—</span>
                             </div>
+                        </div>
+                    </div>
+                    {{-- Change level (mid-year): new Form / Year + subjects; other classes end; no invoice --}}
+                    <div id="levelChangePanel" class="hidden px-4 py-3 border-t border-gray-200 bg-blue-50/40 space-y-3">
+                        <div class="flex flex-wrap items-center gap-3">
+                            <span class="text-gray-500 text-[11px] font-medium uppercase tracking-wider">Move to</span>
+                            <select id="levelChangeSelect" onchange="renderLevelSubjects()" class="bg-white border border-gray-200 rounded-lg px-2 py-1.5 text-xs outline-none focus:ring-2 focus:ring-blue-500"></select>
+                            <span class="text-[11px] text-gray-500">Ticked subjects become the student's classes. Every other class ends. No invoice is issued.</span>
+                        </div>
+                        <div id="levelChangeSubjects" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-1.5"></div>
+                        <div class="flex items-center gap-2">
+                            <button type="button" id="levelChangeSave" onclick="saveLevelChange()" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer disabled:opacity-50">Save level</button>
+                            <button type="button" onclick="document.getElementById('levelChangePanel').classList.add('hidden')" class="px-3 py-1.5 rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-100 text-xs cursor-pointer">Cancel</button>
+                            <span id="levelChangeResult" class="text-[11px] hidden"></span>
                         </div>
                     </div>
                     <div class="px-4 py-2.5 bg-gray-50/70 border-t border-gray-200 flex flex-wrap items-center justify-between gap-2">
@@ -10245,6 +10263,106 @@
             }
         }
 
+        // Admin > Student Relationship & Linkages > Academic Level > Change
+        function levelChangeMessage(ok, text) {
+            const res = document.getElementById('levelChangeResult');
+            if (!res) return;
+            res.classList.remove('hidden', 'text-emerald-700', 'text-rose-700', 'text-gray-600');
+            res.classList.add(ok === null ? 'text-gray-600' : (ok ? 'text-emerald-700' : 'text-rose-700'));
+            res.textContent = text;
+        }
+
+        async function openLevelChange() {
+            const cfg = window.__levelChange || {};
+            const panel = document.getElementById('levelChangePanel');
+            if (!cfg.url || !panel) return;
+            panel.classList.remove('hidden');
+            document.getElementById('levelChangeResult')?.classList.add('hidden');
+            document.getElementById('levelChangeSubjects').innerHTML = '<span class="text-gray-500">Loading…</span>';
+            try {
+                const r = await fetch(cfg.url, { headers: { 'Accept': 'application/json' } });
+                if (!r.ok) throw new Error();
+                cfg.options = await r.json();
+            } catch (e) {
+                document.getElementById('levelChangeSubjects').innerHTML = '';
+                levelChangeMessage(false, 'Could not load the levels. Please try again.');
+                return;
+            }
+            const sel = document.getElementById('levelChangeSelect');
+            sel.innerHTML = '';
+            cfg.options.levels.forEach(l => {
+                const o = document.createElement('option');
+                o.value = l;
+                o.textContent = l + (l === cfg.options.level ? ' (current)' : '');
+                sel.appendChild(o);
+            });
+            // Suggest one level up from the current one.
+            const i = cfg.options.levels.indexOf(cfg.options.level);
+            sel.value = cfg.options.levels[i >= 0 && i + 1 < cfg.options.levels.length ? i + 1 : Math.max(i, 0)];
+            renderLevelSubjects();
+        }
+
+        function renderLevelSubjects() {
+            const cfg = window.__levelChange || {};
+            const box = document.getElementById('levelChangeSubjects');
+            const level = document.getElementById('levelChangeSelect').value;
+            if (!cfg.options || !box) return;
+            const current = (cfg.options.current_subjects || []).map(n => n.toLowerCase());
+            const list = cfg.options.subjects[level] || [];
+            box.innerHTML = '';
+            if (!list.length) {
+                box.innerHTML = '<span class="text-rose-700">No subjects with a class at ' + level + ' yet. Create the class in Course Catalog first.</span>';
+                return;
+            }
+            list.forEach(s => {
+                const label = document.createElement('label');
+                label.className = 'flex items-center gap-2 bg-white border border-gray-200 rounded-lg px-2 py-1.5 cursor-pointer';
+                const cb = document.createElement('input');
+                cb.type = 'checkbox';
+                cb.value = s.id;
+                cb.className = 'level-change-subject rounded border-gray-300';
+                cb.checked = current.includes(String(s.name).toLowerCase()); // same subjects as now
+                const txt = document.createElement('span');
+                txt.textContent = s.name + (s.form_year && s.form_year !== level ? ' (' + s.form_year + ')' : '');
+                label.appendChild(cb);
+                label.appendChild(txt);
+                box.appendChild(label);
+            });
+        }
+
+        async function saveLevelChange() {
+            const cfg = window.__levelChange || {};
+            const level = document.getElementById('levelChangeSelect').value;
+            const ids = Array.from(document.querySelectorAll('.level-change-subject:checked')).map(cb => parseInt(cb.value, 10));
+            if (!ids.length) { levelChangeMessage(false, 'Tick at least one subject.'); return; }
+            if (!confirm('Move ' + cfg.name + ' to ' + level + ' with ' + ids.length + ' subject(s)? Their other classes will end.')) return;
+            const btn = document.getElementById('levelChangeSave');
+            btn.disabled = true;
+            levelChangeMessage(null, 'Saving…');
+            try {
+                const r = await fetch(cfg.url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '' },
+                    body: JSON.stringify({ level: level, subject_ids: ids }),
+                });
+                const j = await r.json().catch(() => ({}));
+                if (!r.ok) {
+                    const first = j.errors ? Object.values(j.errors)[0] : null;
+                    levelChangeMessage(false, (first && first[0]) || j.message || 'Could not change the level.');
+                    btn.disabled = false;
+                    return;
+                }
+                levelChangeMessage(true, j.message + ' Refreshing…');
+                const lv = document.getElementById('modalStudentLevel');
+                if (lv) lv.textContent = j.level;
+                setTimeout(() => window.location.reload(), 1500);
+            } catch (e) {
+                levelChangeMessage(false, 'Could not change the level. Please try again.');
+                btn.disabled = false;
+            }
+        }
+
         function openStudentLinkageModal(btn) {
             try {
                 const raw = btn.getAttribute('data-linkage');
@@ -10268,6 +10386,10 @@
                 setTxt('modalStudentDob', data.dob);
                 setTxt('modalStudentGender', data.gender);
                 setTxt('modalStudentNationality', data.nationality);
+
+                // Change level: closed until "Change" is clicked
+                window.__levelChange = { url: data.level_url, name: data.name || 'this student', options: null };
+                document.getElementById('levelChangePanel')?.classList.add('hidden');
 
                 // Verify IC box: who can be checked (student + each linked parent)
                 window.__linkageVerify = { url: data.verify_ic_url, studentIcId: 'modalStudentIc' };

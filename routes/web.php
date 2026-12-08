@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\GoogleCalendarSyncController;
 use App\Http\Controllers\Admin\RenewalAdminController;
 use App\Http\Controllers\Admin\SettingsController as AdminSettingsController;
 use App\Http\Controllers\Admin\StudentIcController;
+use App\Http\Controllers\Admin\StudentLevelController;
 use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\Auth\ParentRegistrationController;
 use App\Http\Controllers\Auth\RegistrationCheckController;
@@ -316,6 +317,10 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     // Student Relationship & Linkages > Verify IC (only a hash is stored)
     Route::post('/students/{student}/verify-ic', [StudentIcController::class, 'verify'])
         ->whereNumber('student')->middleware('throttle:20,1')->name('students.verify-ic');
+
+    // Student Relationship & Linkages > Academic Level > Change (mid-year, no invoice)
+    Route::get('/students/{student}/level', [StudentLevelController::class, 'show'])->whereNumber('student')->name('students.level');
+    Route::post('/students/{student}/level', [StudentLevelController::class, 'update'])->whereNumber('student')->name('students.level.update');
 
     // Invoice Admin CRUD (View/Edit/Delete — separate from billing/store)
     Route::put('/invoices/{id}/admin-update', [AdminFinanceController::class, 'updateInvoice'])->name('invoices.admin-update');

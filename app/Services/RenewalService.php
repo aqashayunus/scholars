@@ -16,6 +16,7 @@ use App\Models\StudentRenewal;
 use App\Models\Subject;
 use App\Models\User;
 use App\Services\Email\EmailAutomationService;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -190,18 +191,7 @@ class RenewalService
         if (! $year || $year->label !== $renewal->school_year) {
             throw ValidationException::withMessages(['level' => 'Renewals for '.$renewal->school_year.' are closed.']);
         }
-        if (! in_array($level, StudentRegistrationController::REGISTRABLE_LEVELS, true)) {
-            throw ValidationException::withMessages(['level' => 'Choose a Form / Year.']);
-        }
-        $subjects = Subject::where('is_active', true)->whereIn('id', $subjectIds)->get();
-        if ($subjects->isEmpty() || $subjects->count() !== count(array_unique($subjectIds))) {
-            throw ValidationException::withMessages(['subject_ids' => 'Choose at least one subject.']);
-        }
-        foreach ($subjects as $s) {
-            if (! $s->fitsLevel($level)) {
-                throw ValidationException::withMessages(['subject_ids' => "{$s->name} ({$s->form_year}) is not a {$level} subject."]);
-            }
-        }
+        $subjects = $this->subjectsChosen($level, $subjectIds);
         $feeStructure = null;
         if ($feeStructureId) {
             $feeStructure = FeeStructure::where('is_active', true)->whereNull('student_id')->find($feeStructureId);
@@ -216,40 +206,8 @@ class RenewalService
         }
 
         return DB::transaction(function () use ($renewal, $level, $subjects, $feeStructure, $by, $year) {
-            $student = Student::whereKey($renewal->student_id)->lockForUpdate()->firstOrFail();
-            $student->level = $level;
-            $student->save();
-
-            // Courses for the chosen subjects (one that exists, published first).
-            $courseIds = [];
-            foreach ($subjects as $subject) {
-                $course = Course::where('subject_id', $subject->id)
-                    ->orderByRaw("CASE WHEN status = 'published' THEN 0 ELSE 1 END")
-                    ->latest('id')
-                    ->first();
-                if (! $course) {
-                    throw ValidationException::withMessages(['subject_ids' => "{$subject->name} ({$level}) has no class yet. Please contact us."]);
-                }
-                $courseIds[] = $course->id;
-            }
-
             // Last year's / other classes end; chosen ones are (re)activated.
-            Enrollment::where('student_id', $student->id)
-                ->whereNotIn('course_id', $courseIds)
-                ->whereIn('status', [EnrollmentStatus::Active->value, EnrollmentStatus::Dropped->value, EnrollmentStatus::Enrolled->value])
-                ->update(['status' => EnrollmentStatus::Completed->value]);
-            foreach ($courseIds as $courseId) {
-                $e = Enrollment::firstOrNew(['student_id' => $student->id, 'course_id' => $courseId]);
-                if (! $e->exists) {
-                    $e->enrolled_at = now();
-                    $e->progress_pct = 0;
-                    $e->completed_lessons = 0;
-                }
-                $e->status = EnrollmentStatus::Active;
-                $e->save();
-            }
-            $student->unsetRelations();
-            $student->syncGlobalAndCourseAssignments();
+            $student = $this->moveToLevel(Student::findOrFail($renewal->student_id), $level, $subjects);
 
             $firstMonth = $year->firstMonthFor(now());
             $renewal->forceFill([
@@ -382,8 +340,91 @@ class RenewalService
         return $last;
     }
 
-    /** @return Collection<int, Subject> */
-    private function subjectsFor(string $level): Collection
+    // ── Level and classes (shared by Continue and Admin > Change level) ─────
+
+    /**
+     * The chosen subjects, checked: a registrable level, all subjects active
+     * and found, and each one taught at $level.
+     *
+     * @param  list<int>  $subjectIds
+     * @return EloquentCollection<int, Subject>
+     *
+     * @throws ValidationException
+     */
+    public function subjectsChosen(string $level, array $subjectIds): EloquentCollection
+    {
+        if (! in_array($level, StudentRegistrationController::REGISTRABLE_LEVELS, true)) {
+            throw ValidationException::withMessages(['level' => 'Choose a Form / Year.']);
+        }
+        $subjects = Subject::where('is_active', true)->whereIn('id', $subjectIds)->get();
+        if ($subjects->isEmpty() || $subjects->count() !== count(array_unique($subjectIds))) {
+            throw ValidationException::withMessages(['subject_ids' => 'Choose at least one subject.']);
+        }
+        foreach ($subjects as $s) {
+            if (! $s->fitsLevel($level)) {
+                throw ValidationException::withMessages(['subject_ids' => "{$s->name} ({$s->form_year}) is not a {$level} subject."]);
+            }
+        }
+
+        return $subjects;
+    }
+
+    /**
+     * Set the student's level and make the chosen subjects their classes:
+     * each subject's class is (re)activated, every other class ends
+     * (Completed), and assignments are brought up to date. Issues no invoice.
+     *
+     * @param  iterable<Subject>  $subjects
+     *
+     * @throws ValidationException when a subject has no class yet
+     */
+    public function moveToLevel(Student $student, string $level, iterable $subjects): Student
+    {
+        return DB::transaction(function () use ($student, $level, $subjects) {
+            $student = Student::whereKey($student->id)->lockForUpdate()->firstOrFail();
+            $student->level = $level;
+            $student->save();
+
+            // Courses for the chosen subjects (one that exists, published first).
+            $courseIds = [];
+            foreach ($subjects as $subject) {
+                $course = Course::where('subject_id', $subject->id)
+                    ->orderByRaw("CASE WHEN status = 'published' THEN 0 ELSE 1 END")
+                    ->latest('id')
+                    ->first();
+                if (! $course) {
+                    throw ValidationException::withMessages(['subject_ids' => "{$subject->name} ({$level}) has no class yet. Please contact us."]);
+                }
+                $courseIds[] = $course->id;
+            }
+
+            Enrollment::where('student_id', $student->id)
+                ->whereNotIn('course_id', $courseIds)
+                ->whereIn('status', [EnrollmentStatus::Active->value, EnrollmentStatus::Dropped->value, EnrollmentStatus::Enrolled->value])
+                ->update(['status' => EnrollmentStatus::Completed->value]);
+            foreach ($courseIds as $courseId) {
+                $e = Enrollment::firstOrNew(['student_id' => $student->id, 'course_id' => $courseId]);
+                if (! $e->exists) {
+                    $e->enrolled_at = now();
+                    $e->progress_pct = 0;
+                    $e->completed_lessons = 0;
+                }
+                $e->status = EnrollmentStatus::Active;
+                $e->save();
+            }
+            $student->unsetRelations();
+            $student->syncGlobalAndCourseAssignments();
+
+            return $student;
+        });
+    }
+
+    /**
+     * Active subjects with a class, taught at $level (one per subject name).
+     *
+     * @return Collection<int, Subject>
+     */
+    public function subjectsFor(string $level): Collection
     {
         return Subject::where('is_active', true)
             ->whereHas('courses')
