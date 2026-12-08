@@ -6,6 +6,7 @@ use App\Models\AcademicEvent;
 use App\Models\Assignment;
 use App\Models\ClassRequest;
 use App\Models\Course;
+use App\Models\Enrollment;
 use App\Models\LiveClass;
 use App\Models\Student;
 use App\Models\StudentAttendance;
@@ -47,7 +48,7 @@ class TimetableService
     {
         $student = Student::where('user_id', $user->id)->firstOrFail();
 
-        $courses = Course::whereHas('enrollments', fn ($q) => $q->where('student_id', $student->id))
+        $courses = Course::whereHas('enrollments', fn ($q) => $q->where('student_id', $student->id)->whereNotIn('status', Enrollment::ENDED))
             ->with('subject')
             ->get();
 

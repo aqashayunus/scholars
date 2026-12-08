@@ -2,6 +2,7 @@
 
 namespace App\Services\Student;
 
+use App\Models\Enrollment;
 use App\Models\LiveClass;
 use App\Models\RecordedClass;
 use App\Models\Student;
@@ -63,7 +64,7 @@ class DashboardMetricsService
         // Previously any class that started in the last 2h was shown, so an
         // ended class stayed on the card as "UPCOMING" and hid the next one.
         $upcomingClass = LiveClass::whereHas('course', function ($q) use ($student) {
-            $q->whereHas('enrollments', fn ($q2) => $q2->where('student_id', $student->id));
+            $q->whereHas('enrollments', fn ($q2) => $q2->where('student_id', $student->id)->whereNotIn('status', Enrollment::ENDED));
         })
             ->with('course.teacher.user', 'course.subject')
             ->where('status', '!=', 'cancelled')
@@ -109,7 +110,7 @@ class DashboardMetricsService
         // Generate dynamic 7-day calendar schedule (Monday to Sunday)
         $startOfWeek = now()->startOfWeek();
         $weeklyLiveClasses = LiveClass::whereHas('course', function ($q) use ($student) {
-            $q->whereHas('enrollments', fn ($q2) => $q2->where('student_id', $student->id));
+            $q->whereHas('enrollments', fn ($q2) => $q2->where('student_id', $student->id)->whereNotIn('status', Enrollment::ENDED));
         })
             ->with('course.subject', 'course.teacher.user')
             ->whereBetween('scheduled_at', [$startOfWeek->copy()->startOfDay(), $startOfWeek->copy()->addDays(6)->endOfDay()])
@@ -164,7 +165,7 @@ class DashboardMetricsService
         $now = now();
 
         $enrolledClasses = LiveClass::whereHas('course', function ($q) use ($student) {
-            $q->whereHas('enrollments', fn ($q2) => $q2->where('student_id', $student->id));
+            $q->whereHas('enrollments', fn ($q2) => $q2->where('student_id', $student->id)->whereNotIn('status', Enrollment::ENDED));
         })
             ->with('course.teacher.user')
             ->where('scheduled_at', '>=', $now->copy()->subMinutes(180))

@@ -14,6 +14,14 @@ class Enrollment extends Model
 
     protected $casts = ['enrolled_at' => 'datetime', 'status' => EnrollmentStatus::class];
 
+    /**
+     * Statuses that no longer give the class: Completed (the class ended, e.g. after
+     * a level change or a new school year) and Dropped (the family is paused).
+     *
+     * @var list<string>
+     */
+    public const ENDED = ['completed', 'dropped'];
+
     public function student()
     {
         return $this->belongsTo(Student::class);

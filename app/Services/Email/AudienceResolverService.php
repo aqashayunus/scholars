@@ -357,7 +357,7 @@ class AudienceResolverService
                 if ($classId) {
                     $liveClass = LiveClass::find($classId);
                     if ($liveClass && $liveClass->course_id) {
-                        $studentIds = Enrollment::where('course_id', $liveClass->course_id)->pluck('student_id');
+                        $studentIds = Enrollment::where('course_id', $liveClass->course_id)->whereNotIn('status', Enrollment::ENDED)->pluck('student_id');
                         $students = Student::with('user')->whereIn('id', $studentIds)->get();
 
                         foreach ($students as $s) {

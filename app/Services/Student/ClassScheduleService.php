@@ -3,6 +3,7 @@
 namespace App\Services\Student;
 
 use App\Models\AttendanceCorrectionRequest;
+use App\Models\Enrollment;
 use App\Models\LiveClass;
 use App\Models\Student;
 use App\Models\StudentAttendance;
@@ -27,7 +28,7 @@ class ClassScheduleService
         // same NAME (any level), so a Year 4 "Bahasa Melayu" student could see
         // and join the Form 5 "Bahasa Melayu" class.
         return LiveClass::whereHas('course.enrollments', function ($eq) use ($student) {
-            $eq->where('student_id', $student->id);
+            $eq->where('student_id', $student->id)->whereNotIn('status', Enrollment::ENDED);
         });
     }
 
@@ -37,7 +38,7 @@ class ClassScheduleService
     public function classesData(Student $student): array
     {
         $liveClasses = LiveClass::whereHas('course', function ($q) use ($student) {
-            $q->whereHas('enrollments', fn ($q2) => $q2->where('student_id', $student->id));
+            $q->whereHas('enrollments', fn ($q2) => $q2->where('student_id', $student->id)->whereNotIn('status', Enrollment::ENDED));
         })
             ->with('course.subject', 'course.teacher.user')
             ->orderBy('scheduled_at')
@@ -97,7 +98,7 @@ class ClassScheduleService
 
         // All live classes this month for student's enrolled courses
         $monthLiveClasses = LiveClass::whereHas('course', function ($q) use ($student) {
-            $q->whereHas('enrollments', fn ($q2) => $q2->where('student_id', $student->id));
+            $q->whereHas('enrollments', fn ($q2) => $q2->where('student_id', $student->id)->whereNotIn('status', Enrollment::ENDED));
         })
             ->whereBetween('scheduled_at', [$startOfMonth, $endOfMonth])
             ->get();

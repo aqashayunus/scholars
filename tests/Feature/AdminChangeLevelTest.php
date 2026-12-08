@@ -6,10 +6,14 @@ use App\Enums\EnrollmentStatus;
 use App\Models\Course;
 use App\Models\Enrollment;
 use App\Models\Invoice;
+use App\Models\LiveClass;
 use App\Models\Student;
 use App\Models\Subject;
 use App\Models\Teacher;
 use App\Models\User;
+use App\Services\Admin\CourseRosterService;
+use App\Services\Student\ClassScheduleService;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -92,6 +96,61 @@ class AdminChangeLevelTest extends TestCase
         $this->assertSame('completed', $this->enrolment('Form 3', 'CL Maths'));
         $this->assertSame('completed', $this->enrolment('Form 3', 'CL Science'));
         $this->assertSame(0, Invoice::where('student_id', $this->student->id)->count());
+    }
+
+    private function moveToForm4(): void
+    {
+        $this->actingAs($this->admin)
+            ->postJson(route('admin.students.level.update', $this->student->id), [
+                'level' => 'Form 4',
+                'subject_ids' => [$this->subjects['Form 4']['CL Maths']->id, $this->subjects['Form 4']['CL Science']->id],
+            ])
+            ->assertOk();
+    }
+
+    private function liveClass(string $level, string $name): LiveClass
+    {
+        return LiveClass::create([
+            'course_id' => $this->course($level, $name)->id, 'teacher_id' => $this->course($level, $name)->teacher_id,
+            'title' => "{$name} {$level}", 'scheduled_at' => Carbon::parse('2026-12-09 09:00:00'), 'duration_minutes' => 60,
+            'meeting_url' => 'https://meet.google.com/aaa-bbbb-ccc',
+        ]);
+    }
+
+    /** 8 Dec 2026: an ended (Completed) class still gave the student its live classes. */
+    public function test_after_the_move_the_old_level_classes_are_no_longer_given(): void
+    {
+        $old = $this->liveClass('Form 3', 'CL Maths');
+        $new = $this->liveClass('Form 4', 'CL Maths');
+
+        $this->moveToForm4();
+
+        $ids = ClassScheduleService::getStudentLiveClassesQuery($this->student->fresh())->pluck('live_classes.id')->all();
+        $this->assertContains($new->id, $ids);
+        $this->assertNotContains($old->id, $ids);
+    }
+
+    public function test_a_paused_family_does_not_get_its_classes(): void
+    {
+        $class = $this->liveClass('Form 3', 'CL Maths');
+        Enrollment::where('student_id', $this->student->id)->update(['status' => EnrollmentStatus::Dropped->value]);
+
+        $this->assertNotContains($class->id, ClassScheduleService::getStudentLiveClassesQuery($this->student)->pluck('live_classes.id')->all());
+    }
+
+    public function test_the_old_class_roster_no_longer_lists_the_student_and_re_adding_reactivates(): void
+    {
+        $this->moveToForm4();
+        $roster = app(CourseRosterService::class);
+        $form3Maths = $this->course('Form 3', 'CL Maths');
+
+        $listed = $roster->roster($form3Maths);
+        $this->assertNotContains($this->student->id, array_column($listed['enrolled'], 'id'));
+        $this->assertContains($this->student->id, array_column($listed['available'], 'id'));
+
+        $roster->enrol($form3Maths, $this->student->id);
+        $this->assertSame('active', $this->enrolment('Form 3', 'CL Maths'));
+        $this->assertSame(1, Enrollment::where('student_id', $this->student->id)->where('course_id', $form3Maths->id)->count());
     }
 
     public function test_a_subject_from_another_level_is_refused_and_nothing_changes(): void

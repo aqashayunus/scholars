@@ -33,7 +33,11 @@ class CourseRosterService
      */
     public function roster(Course $course): array
     {
-        $enrollments = Enrollment::where('course_id', $course->id)->get()->keyBy('student_id');
+        // Only students who still take the class. An ended one (Completed after a
+        // level change, Dropped while paused) is listed under "available" again.
+        $enrollments = Enrollment::where('course_id', $course->id)
+            ->whereNotIn('status', Enrollment::ENDED)
+            ->get()->keyBy('student_id');
 
         $enrolled = [];
         foreach ($this->withUsers(Student::whereIn('id', $enrollments->keys())->get()) as $row) {
@@ -56,16 +60,17 @@ class CourseRosterService
         $name = User::whereKey($student->user_id)->value('name') ?? 'This student';
 
         $enrollment = DB::transaction(function () use ($course, $student, $name) {
-            $exists = Enrollment::where('student_id', $student->id)
+            $existing = Enrollment::where('student_id', $student->id)
                 ->where('course_id', $course->id)
                 ->lockForUpdate()
-                ->exists();
+                ->first();
 
-            if ($exists) {
+            if ($existing && ! in_array($existing->status->value, Enrollment::ENDED, true)) {
                 throw ValidationException::withMessages(['student_id' => "{$name} is already in this class."]);
             }
 
-            $enrollment = new Enrollment;
+            // A class that had ended for this student starts again from the beginning.
+            $enrollment = $existing ?? new Enrollment;
             $enrollment->student_id = $student->id;
             $enrollment->course_id = $course->id;
             $enrollment->status = EnrollmentStatus::Active;
