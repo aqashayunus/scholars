@@ -592,12 +592,15 @@ class DashboardMetricsService
             ->get()
             ->map(function ($st) use ($diagnostic, $assessment): \stdClass {
                 $sa = $st->studentAssignments->first();
-                // 'completed' was never a valid StudentAssignment status (enum:
-                // pending/submitted/graded/late).
-                $isCompleted = $sa && in_array($sa->status, [StudentAssignmentStatus::Submitted, StudentAssignmentStatus::Graded], true);
+                // Taken = submitted, graded, or waiting for a teacher to mark a
+                // question the engine could not (PendingReview). PendingReview used
+                // to count as "not taken", which hid it and its grade button.
+                $needsMarking = $sa && $sa->status === StudentAssignmentStatus::PendingReview;
+                $isCompleted = $sa && ($needsMarking || in_array($sa->status, [StudentAssignmentStatus::Submitted, StudentAssignmentStatus::Graded], true));
                 $score = $isCompleted ? (int) $sa->score : null;
                 $tahap = $isCompleted ? ($sa->tahap_kepandaian ?: ($score >= 80 ? 'Cemerlang' : ($score >= 60 ? 'Baik' : ($score >= 40 ? 'Sederhana' : 'Perlu Bimbingan')))) : 'Belum Diuji';
-                $timeTaken = $sa?->time_taken_seconds ?: 0;
+                // In-progress drafts also store time; only show it for a finished test.
+                $timeTaken = $isCompleted ? ($sa->time_taken_seconds ?: 0) : 0;
                 $minutes = floor($timeTaken / 60);
                 $seconds = $timeTaken % 60;
                 $formattedTime = $timeTaken > 0 ? ($minutes > 0 ? "{$minutes}m {$seconds}s" : "{$seconds}s") : '-';
@@ -612,7 +615,8 @@ class DashboardMetricsService
                     'email' => $st->user?->email ?? '-',
                     'level' => $st->level ?: 'All Levels',
                     'is_completed' => $isCompleted,
-                    'status' => $isCompleted ? 'Completed' : 'Pending',
+                    'needs_marking' => $needsMarking,
+                    'status' => $needsMarking ? 'Needs marking' : ($isCompleted ? 'Completed' : 'Pending'),
                     'raw_status' => $sa?->status ?? 'pending',
                     'score' => $score,
                     'tahap_kepandaian' => $tahap,

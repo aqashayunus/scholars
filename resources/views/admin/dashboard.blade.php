@@ -971,6 +971,7 @@
                     <div class="flex items-center gap-2 shrink-0">
                         <select id="diagnosticStatusFilter" onchange="filterDiagnosticTable()" class="bg-gray-50 border border-gray-200 rounded-xl pl-3.5 pr-8 py-2 text-xs font-medium text-gray-700 outline-none focus:ring-2 focus:ring-blue-500 min-w-[150px]">
                             <option value="all">All Status</option>
+                            <option value="needs marking">Needs marking</option>
                             <option value="completed">Completed</option>
                             <option value="pending">Pending</option>
                         </select>
@@ -1021,7 +1022,12 @@
 
                                 {{-- Status --}}
                                 <td class="py-3 px-4">
-                                    @if($st->is_completed)
+                                    @if($st->needs_marking ?? false)
+                                    <span class="inline-flex items-center gap-1.5 text-xs text-blue-700 font-medium" title="Some answers need a teacher to mark them. Open the answers to give marks.">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
+                                        Needs marking
+                                    </span>
+                                    @elseif($st->is_completed)
                                     <span class="inline-flex items-center gap-1.5 text-xs text-emerald-700 font-medium">
                                         <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                                         Completed
@@ -1040,6 +1046,9 @@
                                     <span class="text-xs {{ $st->score < 50 ? 'text-red-600 font-bold' : 'text-gray-900 font-semibold' }}">
                                         {{ $st->score }}%
                                     </span>
+                                    @if($st->needs_marking ?? false)
+                                    <span class="text-[10px] text-gray-400 font-normal">so far</span>
+                                    @endif
                                     @else
                                     <span class="text-xs text-gray-400 font-normal">Not taken yet</span>
                                     @endif

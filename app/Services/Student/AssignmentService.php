@@ -55,7 +55,7 @@ class AssignmentService
         // Collection::whereIn()/where() calls (PHP-level loose comparison),
         // not query-builder calls — they need real enum cases, not strings,
         // since == between an enum instance and a string never matches.
-        $completedCount = $assignments->whereIn('status', [StudentAssignmentStatus::Submitted, StudentAssignmentStatus::Graded])->count();
+        $completedCount = $assignments->whereIn('status', StudentAssignment::HANDED_IN)->count();
         $pendingCount = $assignments->where('status', StudentAssignmentStatus::Pending)->count();
 
         // Overdue ONLY applies to tasks due AFTER the student enrolled

@@ -1849,24 +1849,6 @@ parameters:
 			path: app/Http/Controllers/Billing/PaymentController.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\Assignment\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Assignment\>\:\:\$file_path\.$#'
-			identifier: property.notFound
-			count: 3
-			path: app/Http/Controllers/DiagnosticTestController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Assignment\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Assignment\>\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 4
-			path: app/Http/Controllers/DiagnosticTestController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Assignment\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Assignment\>\:\:\$time_limit_minutes\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/DiagnosticTestController.php
-
-		-
 			message: '#^Access to an undefined property App\\Models\\StudentAssignment\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\StudentAssignment\>\:\:\$answers_json\.$#'
 			identifier: property.notFound
 			count: 1
@@ -1894,18 +1876,6 @@ parameters:
 			message: '#^Access to an undefined property App\\Models\\StudentAssignment\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\StudentAssignment\>\:\:\$time_taken_seconds\.$#'
 			identifier: property.notFound
 			count: 1
-			path: app/Http/Controllers/DiagnosticTestController.php
-
-		-
-			message: '#^Call to an undefined method App\\Models\\Assignment\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Assignment\>\:\:getQuestionsList\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Http/Controllers/DiagnosticTestController.php
-
-		-
-			message: '#^Call to an undefined method App\\Models\\Assignment\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Assignment\>\:\:isDiagnostic\(\)\.$#'
-			identifier: method.notFound
-			count: 4
 			path: app/Http/Controllers/DiagnosticTestController.php
 
 		-
@@ -1999,12 +1969,6 @@ parameters:
 			path: app/Http/Controllers/DiagnosticTestController.php
 
 		-
-			message: '#^Parameter \#1 \$assignment of method App\\Services\\Grading\\DiagnosticGradingEngine\:\:gradeSubmission\(\) expects App\\Models\\Assignment, App\\Models\\Assignment\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Assignment\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/DiagnosticTestController.php
-
-		-
 			message: '#^Parameter \#1 \$studentAssignment of method App\\Services\\Admin\\DiagnosticReviewService\:\:saveAdminGrade\(\) expects App\\Models\\StudentAssignment, App\\Models\\StudentAssignment\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\StudentAssignment\> given\.$#'
 			identifier: argument.type
 			count: 1
@@ -2020,12 +1984,6 @@ parameters:
 			message: '#^Relation ''student'' is not found in App\\Models\\StudentAssignment model\.$#'
 			identifier: larastan.relationExistence
 			count: 2
-			path: app/Http/Controllers/DiagnosticTestController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>diagnostic_duration" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
 			path: app/Http/Controllers/DiagnosticTestController.php
 
 		-
@@ -2346,7 +2304,6 @@ parameters:
 			count: 1
 			path: app/Http/Controllers/PageController.php
 
-
 		-
 			message: '#^Method App\\Http\\Controllers\\PageController\:\:faq\(\) has no return type specified\.$#'
 			identifier: missingType.return
@@ -2413,7 +2370,6 @@ parameters:
 			count: 1
 			path: app/Http/Controllers/PageController.php
 
-
 		-
 			message: '#^Relation ''courses'' is not found in App\\Models\\Subject model\.$#'
 			identifier: larastan.relationExistence
@@ -2443,7 +2399,6 @@ parameters:
 			identifier: larastan.relationExistence
 			count: 1
 			path: app/Http/Controllers/PageController.php
-
 
 		-
 			message: '#^Access to an undefined property App\\Models\\Invoice\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Invoice\>\:\:\$status\.$#'

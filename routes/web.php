@@ -124,7 +124,6 @@ Route::prefix('student')->name('student.')->middleware(['auth', 'verified', 'rol
         Route::get('/diagnostic/{id}/pdf', [DiagnosticTestController::class, 'streamPdf'])->name('diagnostic.pdf');
         Route::post('/diagnostic/{id}/save-draft', [DiagnosticTestController::class, 'saveDraft'])->name('diagnostic.save-draft');
         Route::post('/diagnostic/{id}/submit', [DiagnosticTestController::class, 'submit'])->name('diagnostic.submit');
-        Route::post('/diagnostic/{id}/save-draft', [DiagnosticTestController::class, 'saveDraft'])->name('diagnostic.save-draft');
         Route::get('/assignments/{assignment}/interactive', [InteractiveAssignmentController::class, 'show'])->name('assignments.interactive');
         Route::get('/assignments/{assignment}/pdf-stream', [InteractiveAssignmentController::class, 'streamSourcePdf'])->name('assignments.pdf-stream');
         Route::get('/submissions/{submission}/init', [InteractiveAssignmentController::class, 'loadState'])->name('submissions.init');

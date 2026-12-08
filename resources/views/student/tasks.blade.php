@@ -145,7 +145,10 @@
                     {{-- PINNED DIAGNOSTIC TEST CARD --}}
                     @if(isset($diagnosticTask) && $diagnosticTask->assignment)
                     @php
-                        $isDiagDone = in_array($diagnosticTask->status, ['submitted', 'graded', 'completed']);
+                        // status is an enum: comparing it with strings never matched, so a
+                        // finished test always showed "Take Test".
+                        $isDiagDone = $diagnosticTask->isHandedIn();
+                        $diagNeedsMarking = $diagnosticTask->status === \App\Enums\StudentAssignmentStatus::PendingReview;
                     @endphp
                     <div class="mb-4 p-4 rounded-2xl border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 {{ $isDiagDone ? 'bg-emerald-50/40 border-emerald-200' : 'bg-gradient-to-r from-blue-50/80 to-indigo-50/60 border-blue-200 shadow-2xs' }}">
                         <div class="flex items-center gap-3.5">
@@ -162,7 +165,11 @@
                                     <h4 class="font-heading font-black text-sm text-gray-900">{{ $diagnosticTask->assignment->title }}</h4>
                                 </div>
                                 <p class="text-xs text-gray-500 font-medium mt-0.5">
-                                    {{ $isDiagDone ? 'Your score: ' . ($diagnosticTask->score ?? 0) . '% (Automatically graded)' : 'Diagnostic entry assessment to evaluate your academic level.' }}
+                                    {{ $isDiagDone
+                                        ? ($diagNeedsMarking
+                                            ? 'Your score so far: '.($diagnosticTask->score ?? 0).'%. Your teacher is marking the rest.'
+                                            : 'Your score: '.($diagnosticTask->score ?? 0).'%')
+                                        : 'Diagnostic entry assessment to evaluate your academic level.' }}
                                 </p>
                             </div>
                         </div>
@@ -443,7 +450,7 @@
                     @php
                         $isCatchUp = (bool) ($sa->is_catch_up ?? false);
                         $isOverdue = !$isCatchUp && $sa->status === \App\Enums\StudentAssignmentStatus::Pending && $sa->assignment?->due_date && \Carbon\Carbon::parse($sa->assignment->due_date)->isPast();
-                        $displayStatus = $isCatchUp ? 'catch-up' : ($isOverdue ? 'overdue' : ($sa->status === \App\Enums\StudentAssignmentStatus::Submitted || $sa->status === \App\Enums\StudentAssignmentStatus::Graded ? 'completed' : $sa->status->value));
+                        $displayStatus = $isCatchUp ? 'catch-up' : ($isOverdue ? 'overdue' : ($sa->isHandedIn() ? 'completed' : $sa->status->value));
                         $dueCat = $isCatchUp ? 'catch-up' : ($isOverdue ? 'overdue' : ($sa->status === \App\Enums\StudentAssignmentStatus::Pending ? 'week' : 'completed'));
                         $updatedTs = $sa->assignment?->updated_at?->timestamp 
                             ?? $sa->assignment?->created_at?->timestamp 

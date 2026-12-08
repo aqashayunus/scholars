@@ -39,6 +39,7 @@
                     <svg class="w-3.5 h-3.5 text-amber-500 animate-pulse" :class="timerSeconds < 300 ? 'text-rose-600' : 'text-amber-500'" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                     <span x-text="formatTimer()"></span>
                 </div>
+                <span x-show="draftStatus" x-text="draftStatus" class="text-[11px] text-slate-500 font-medium"></span>
                 @endif
             </div>
         </div>
@@ -54,7 +55,13 @@
                     Assessment Completed
                 </span>
                 <h2 class="font-heading font-black text-2xl text-slate-900 mt-2">Your Diagnostic Test Results</h2>
-                <p class="text-xs text-slate-500 font-medium">Your answers have been submitted and automatically graded.</p>
+                <p class="text-xs text-slate-500 font-medium">
+                    @if($needsMarking ?? false)
+                        Your answers have been submitted. Some answers are being marked by your teacher, so this score may still go up.
+                    @else
+                        Your answers have been submitted and graded.
+                    @endif
+                </p>
             </div>
 
             <div class="p-5 bg-blue-50/50 rounded-2xl border border-blue-100 flex items-center justify-around">
@@ -485,7 +492,8 @@
                 touchStartY:         0,
                 touchDeltaX:         0,
                 isSwiping:           false,
-                answers:             {},
+                // Saved answers come back after a reload or a lost connection.
+                answers:             @json((object) $draftAnswers),
                 reviewed:            {},
                 answeredCount:       0,
                 isSubmitting:        false,
@@ -495,12 +503,30 @@
                 finalCorrect:        0,
                 mcqCorrect:          0,
                 fillCorrect:         0,
-                timerSeconds:        {{ ($timeLimitMinutes ?? 20) * 60 }},
+                timeLimitSeconds:    {{ ($timeLimitMinutes ?? 20) * 60 }},
+                // The clock carries on from the saved time; a reload does not reset it.
+                timerSeconds:        {{ max(0, ($timeLimitMinutes ?? 20) * 60 - ($elapsedSeconds ?? 0)) }},
                 timerInterval:       null,
+                draftDirty:          false,
+                draftTimer:          null,
+                draftInterval:       null,
+                draftStatus:         '',
 
                 initApp() {
                     @if(!$isCompleted)
-                    this.startTimer();
+                    this.updateCount();
+                    if (this.timerSeconds <= 0) {
+                        // Time ran out while the page was closed: hand in what was saved.
+                        this.submitExam(true);
+                    } else {
+                        this.startTimer();
+                        this.draftInterval = setInterval(() => this.saveDraft(), 15000);
+                        // Last save when the tab is closed or the phone switches app.
+                        window.addEventListener('pagehide', () => this.saveDraftBeacon());
+                        document.addEventListener('visibilitychange', () => {
+                            if (document.visibilityState === 'hidden') this.saveDraftBeacon();
+                        });
+                    }
                     @endif
 
                     if (this.pdfUrl) {
@@ -848,6 +874,47 @@
 
                 updateCount() {
                     this.answeredCount = Object.values(this.answers).filter(v => v !== undefined && v !== null && String(v).trim() !== '').length;
+                    // Every change is saved a moment later.
+                    if (!this.isExamFinished) {
+                        this.draftDirty = true;
+                        clearTimeout(this.draftTimer);
+                        this.draftTimer = setTimeout(() => this.saveDraft(), 2000);
+                    }
+                },
+
+                elapsedSeconds() {
+                    return Math.max(0, this.timeLimitSeconds - this.timerSeconds);
+                },
+
+                async saveDraft() {
+                    if (this.isExamFinished || this.isSubmitting) return;
+                    try {
+                        const res = await fetch("{{ route('student.diagnostic.save-draft', $assignment->id) }}", {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                                'Accept':        'application/json'
+                            },
+                            body: JSON.stringify({ answers: this.answers, time_taken_seconds: this.elapsedSeconds() })
+                        });
+                        if (res.status === 409) { window.location.reload(); return; } // handed in elsewhere
+                        if (res.ok) { this.draftDirty = false; this.draftStatus = 'Saved'; }
+                        else { this.draftStatus = 'Not saved yet'; }
+                    } catch (e) {
+                        this.draftStatus = 'Offline, will retry';
+                    }
+                },
+
+                saveDraftBeacon() {
+                    if (this.isExamFinished || this.isSubmitting || !navigator.sendBeacon) return;
+                    const fd = new FormData();
+                    fd.append('_token', document.querySelector('meta[name="csrf-token"]').content);
+                    fd.append('time_taken_seconds', this.elapsedSeconds());
+                    Object.entries(this.answers).forEach(([k, v]) => {
+                        if (v !== undefined && v !== null) fd.append(`answers[${k}]`, v);
+                    });
+                    navigator.sendBeacon("{{ route('student.diagnostic.save-draft', $assignment->id) }}", fd);
                 },
 
                 formatTimer() {
@@ -862,22 +929,29 @@
                             this.timerSeconds--;
                         } else {
                             clearInterval(this.timerInterval);
-                            this.submitExam();
+                            this.submitExam(true); // time is up: hand in without asking
                         }
                     }, 1000);
                 },
 
-                async submitExam() {
-                    if (this.answeredCount === 0) {
-                        alert('Please answer at least one question before submitting.');
-                        return;
-                    }
+                // auto = time ran out: no questions asked, and it keeps trying if the connection drops.
+                async submitExam(auto = false, attempt = 1) {
+                    if (this.isSubmitting || this.isExamFinished) return;
 
-                    if (!confirm(`You have answered ${this.answeredCount} of ${this.totalQuestions} questions. Are you sure you want to submit your assessment?`)) {
-                        return;
+                    if (!auto) {
+                        if (this.answeredCount === 0) {
+                            alert('Please answer at least one question before submitting.');
+                            return;
+                        }
+                        if (!confirm(`You have answered ${this.answeredCount} of ${this.totalQuestions} questions. Are you sure you want to submit your assessment?`)) {
+                            return;
+                        }
                     }
 
                     this.isSubmitting = true;
+                    clearTimeout(this.draftTimer);
+                    clearInterval(this.draftInterval);
+                    let retry = false;
 
                     try {
                         const res = await fetch("{{ route('student.diagnostic.submit', $assignment->id) }}", {
@@ -889,11 +963,16 @@
                             },
                             body: JSON.stringify({
                                 answers:            this.answers,
-                                time_taken_seconds: {{ ($timeLimitMinutes ?? 20) * 60 }} - this.timerSeconds
+                                time_taken_seconds: this.elapsedSeconds()
                             })
                         });
 
                         const data = await res.json();
+                        if (data.already_submitted) {
+                            // Handed in already (another tab): show the saved result.
+                            window.location.reload();
+                            return;
+                        }
                         if (data.success) {
                             clearInterval(this.timerInterval);
                             this.finalScore      = data.score;
@@ -904,13 +983,31 @@
                             this.fillTotal       = data.fill_total ?? this.fillTotal;
                             this.isExamFinished  = true;
                             this.showResultModal = true;
+                        } else if (auto) {
+                            retry = true;
                         } else {
                             alert(data.message || 'An error occurred while submitting answers.');
                         }
                     } catch (e) {
-                        alert('Connection error. Please try again.');
+                        if (auto) {
+                            retry = true;
+                        } else {
+                            alert('Connection error. Please try again.');
+                        }
                     } finally {
                         this.isSubmitting = false;
+                    }
+
+                    if (retry) {
+                        if (attempt < 10) {
+                            this.draftStatus = 'Time is up. Submitting, please stay on this page…';
+                            setTimeout(() => this.submitExam(true, attempt + 1), 5000);
+                        } else {
+                            alert('Time is up, but we could not reach the server. Your answers are saved; please reload the page when you are back online.');
+                        }
+                    } else if (!this.isExamFinished && !auto) {
+                        // Submit failed or was refused: keep saving while they carry on.
+                        this.draftInterval = setInterval(() => this.saveDraft(), 15000);
                     }
                 }
             };

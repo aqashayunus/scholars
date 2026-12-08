@@ -35,6 +35,18 @@ class StudentAssignment extends Model
         'status' => StudentAssignmentStatus::class,
     ];
 
+    /** Statuses of work that has been handed in (PendingReview: a teacher still has to mark part of it). */
+    public const HANDED_IN = [
+        StudentAssignmentStatus::Submitted,
+        StudentAssignmentStatus::Graded,
+        StudentAssignmentStatus::PendingReview,
+    ];
+
+    public function isHandedIn(): bool
+    {
+        return in_array($this->status, self::HANDED_IN, true);
+    }
+
     public function getTahapBadgeClass(): string
     {
         return match ($this->tahap_kepandaian) {

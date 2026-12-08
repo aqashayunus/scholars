@@ -28,17 +28,15 @@ class DiagnosticTestController extends Controller
         $user = auth()->user();
         $student = Student::where('user_id', $user->id)->firstOrFail();
 
-        $assignment = Assignment::findOrFail($id);
+        $assignment = Assignment::findOrFail((int) $id);
         if (! $assignment->isDiagnostic()) {
             return redirect()->route('student.tasks')->with('error', 'The requested assessment is not a diagnostic test.');
         }
 
-        $studentAssignment = StudentAssignment::firstOrCreate([
-            'student_id' => $student->id,
-            'assignment_id' => $assignment->id,
-        ], [
-            'status' => 'pending',
-        ]);
+        $studentAssignment = self::assignedRow($student, $assignment);
+        if (! $studentAssignment) {
+            return redirect()->route('student.tasks')->with('error', 'This diagnostic test is not assigned to you.');
+        }
 
         $questionsList = $assignment->getQuestionsList();
         $totalQuestions = count($questionsList);
@@ -87,14 +85,11 @@ class DiagnosticTestController extends Controller
 
         $mcqCount = count(array_filter($questionsList, fn ($q) => $q['type'] === 'mcq'));
         $fillBlankCount = count(array_filter($questionsList, fn ($q) => $q['type'] === 'fill_in_blank'));
-        // Backed-enum comparison — StudentAssignmentStatus has no 'completed' case; that
-        // value was never valid here even before the enum conversion.
-        $isCompleted = in_array($studentAssignment->status, [
-            StudentAssignmentStatus::Submitted,
-            StudentAssignmentStatus::Graded,
-            StudentAssignmentStatus::PendingReview,
-        ], true);
+        $isCompleted = $studentAssignment->isHandedIn();
         $draftAnswers = (! $isCompleted && is_array($studentAssignment->answers_json)) ? $studentAssignment->answers_json : [];
+        $timeLimitMinutes = intdiv(self::timeLimitSeconds($assignment), 60);
+        // A reload carries on from the saved time instead of starting the clock again.
+        $elapsedSeconds = $isCompleted ? 0 : min(max(0, (int) $studentAssignment->time_taken_seconds), $timeLimitMinutes * 60);
 
         $cleanRelPath = $filePath ? ltrim(str_replace('\\', '/', $filePath), '/') : '';
 
@@ -106,7 +101,9 @@ class DiagnosticTestController extends Controller
             'totalQuestions' => $totalQuestions,
             'mcqCount' => $mcqCount,
             'fillBlankCount' => $fillBlankCount,
-            'timeLimitMinutes' => $assignment->subject?->diagnostic_duration ?? ($assignment->time_limit_minutes ?: 20),
+            'timeLimitMinutes' => $timeLimitMinutes,
+            'elapsedSeconds' => $elapsedSeconds,
+            'needsMarking' => $studentAssignment->status === StudentAssignmentStatus::PendingReview,
             'isCompleted' => $isCompleted,
             'answersSummary' => $studentAssignment->answers_json ?: [],
             'draftAnswers' => $draftAnswers,
@@ -130,40 +127,34 @@ class DiagnosticTestController extends Controller
         $user = auth()->user();
         $student = Student::where('user_id', $user->id)->firstOrFail();
 
-        $assignment = Assignment::findOrFail($id);
+        $assignment = Assignment::findOrFail((int) $id);
         if (! $assignment->isDiagnostic()) {
             return response()->json(['success' => false, 'message' => 'Invalid diagnostic test.'], 400);
         }
 
-        $studentAssignment = StudentAssignment::firstOrCreate([
-            'student_id' => $student->id,
-            'assignment_id' => $assignment->id,
-        ], [
-            'status' => 'pending',
-        ]);
+        $studentAssignment = self::assignedRow($student, $assignment);
+        if (! $studentAssignment) {
+            return response()->json(['success' => false, 'message' => 'This diagnostic test is not assigned to you.'], 404);
+        }
+        if ($studentAssignment->isHandedIn()) {
+            return response()->json(['success' => false, 'already_submitted' => true, 'message' => 'This test has already been submitted.'], 409);
+        }
 
-        $isCompleted = in_array($studentAssignment->status, [
-            StudentAssignmentStatus::Submitted,
-            StudentAssignmentStatus::Graded,
-            StudentAssignmentStatus::PendingReview,
-        ], true);
-
-        if (! $isCompleted) {
-            self::ensureDiagnosticColumnsExist();
-            $answers = $request->input('answers', []);
-            $timeTakenSeconds = (int) $request->input('time_taken_seconds', 0);
-
-            $updatePayload = [];
-            if (Schema::hasColumn('student_assignments', 'answers_json')) {
-                $updatePayload['answers_json'] = $answers;
-            }
-            if (Schema::hasColumn('student_assignments', 'time_taken_seconds')) {
-                $updatePayload['time_taken_seconds'] = $timeTakenSeconds;
-            }
-            if (! empty($updatePayload)) {
-                $studentAssignment->update($updatePayload);
+        // Answers keyed by question number; only short text is kept.
+        $answers = [];
+        foreach ((array) $request->input('answers', []) as $k => $v) {
+            if (is_scalar($v) && preg_match('/^[A-Za-z0-9_-]{1,20}$/', (string) $k)) {
+                $answers[(string) $k] = mb_substr((string) $v, 0, 2000);
             }
         }
+        $limit = self::timeLimitSeconds($assignment);
+        // The clock never goes backwards, so a reload cannot win back time.
+        $timeTaken = max((int) $studentAssignment->time_taken_seconds, min($limit, max(0, (int) $request->input('time_taken_seconds', 0))));
+
+        $studentAssignment->update([
+            'answers_json' => $answers,
+            'time_taken_seconds' => $timeTaken,
+        ]);
 
         return response()->json([
             'success' => true,
@@ -181,9 +172,9 @@ class DiagnosticTestController extends Controller
         $user = auth()->user();
         $student = Student::where('user_id', $user->id)->firstOrFail();
 
-        $assignment = Assignment::findOrFail($id);
-        if (! $assignment->isDiagnostic()) {
-            abort(404, 'Assessment is not a diagnostic test.');
+        $assignment = Assignment::findOrFail((int) $id);
+        if (! $assignment->isDiagnostic() || ! self::assignedRow($student, $assignment)) {
+            abort(404, 'Assessment is not a diagnostic test assigned to you.');
         }
 
         $resolvedPath = self::resolvePdfPath($assignment->file_path);
@@ -377,21 +368,31 @@ class DiagnosticTestController extends Controller
         $user = auth()->user();
         $student = Student::where('user_id', $user->id)->firstOrFail();
 
-        $assignment = Assignment::findOrFail($id);
+        $assignment = Assignment::findOrFail((int) $id);
         if (! $assignment->isDiagnostic()) {
             return response()->json(['success' => false, 'message' => 'Invalid diagnostic test.'], 400);
         }
 
-        $studentAssignment = StudentAssignment::firstOrCreate([
-            'student_id' => $student->id,
-            'assignment_id' => $assignment->id,
-        ], [
-            'status' => 'pending',
-        ]);
+        $studentAssignment = self::assignedRow($student, $assignment);
+        if (! $studentAssignment) {
+            return response()->json(['success' => false, 'message' => 'This diagnostic test is not assigned to you.'], 404);
+        }
+        // A test is handed in once: a second submit (two tabs, a double click)
+        // used to re-grade it and overwrite the score, even a teacher's marks.
+        if ($studentAssignment->isHandedIn()) {
+            return response()->json(self::alreadySubmitted($studentAssignment), 409);
+        }
 
         $submittedAnswers = $request->input('answers', []);   // ['1' => 'A', '2' => 'photosynthesis', ...]
         $submittedSectionB = $request->input('section_b', []); // legacy fallback
-        $timeTakenSeconds = (int) $request->input('time_taken_seconds', 0);
+        if (! is_array($submittedAnswers)) {
+            $submittedAnswers = [];
+        }
+        if (! is_array($submittedSectionB)) {
+            $submittedSectionB = [];
+        }
+        $limit = self::timeLimitSeconds($assignment);
+        $timeTakenSeconds = max((int) $studentAssignment->time_taken_seconds, min($limit, max(0, (int) $request->input('time_taken_seconds', 0))));
 
         // Merge legacy section_b into answers keyed by question number
         foreach ($submittedSectionB as $k => $v) {
@@ -435,24 +436,23 @@ class DiagnosticTestController extends Controller
 
         self::ensureDiagnosticColumnsExist();
 
-        // Build dynamic update payload defensively
-        $updatePayload = [
-            'status' => $status,
-            'score' => $score,
-            'submitted_at' => now(),
-        ];
-
-        if (Schema::hasColumn('student_assignments', 'tahap_kepandaian')) {
-            $updatePayload['tahap_kepandaian'] = $tahapKepandaian;
+        // Hand in only if nobody else has in the meantime (atomic: the row must
+        // still be not handed in), so two submits at once cannot both count.
+        $handedIn = array_map(fn (StudentAssignmentStatus $s) => $s->value, StudentAssignment::HANDED_IN);
+        $saved = StudentAssignment::whereKey($studentAssignment->id)
+            ->whereNotIn('status', $handedIn)
+            ->update([
+                'status' => $status->value,
+                'score' => $score,
+                'submitted_at' => now(),
+                'tahap_kepandaian' => $tahapKepandaian,
+                'answers_json' => json_encode(array_values($allBreakdown)),
+                'time_taken_seconds' => $timeTakenSeconds,
+                'updated_at' => now(),
+            ]);
+        if ($saved === 0) {
+            return response()->json(self::alreadySubmitted($studentAssignment->fresh() ?? $studentAssignment), 409);
         }
-        if (Schema::hasColumn('student_assignments', 'answers_json')) {
-            $updatePayload['answers_json'] = array_values($allBreakdown);
-        }
-        if (Schema::hasColumn('student_assignments', 'time_taken_seconds')) {
-            $updatePayload['time_taken_seconds'] = $timeTakenSeconds;
-        }
-
-        $studentAssignment->update($updatePayload);
 
         return response()->json([
             'success' => true,
@@ -567,21 +567,56 @@ class DiagnosticTestController extends Controller
         ]);
     }
 
+    /** The test's time limit: the subject's diagnostic duration, else the test's own, else 20 minutes. */
+    private static function timeLimitSeconds(Assignment $assignment): int
+    {
+        $subject = $assignment->subject;
+        $minutes = $subject ? $subject->diagnostic_duration : ((int) $assignment->time_limit_minutes ?: 20);
+
+        return max(1, (int) $minutes) * 60;
+    }
+
+    /**
+     * The student's row for this test, or null when the test is not assigned to
+     * them. Assignments are brought up to date first (as the Tasks page does), so
+     * a test assigned since the student last looked is found. Opening a test by
+     * its id no longer creates a row for any student who asks.
+     */
+    private static function assignedRow(Student $student, Assignment $assignment): ?StudentAssignment
+    {
+        $find = fn () => StudentAssignment::where('student_id', $student->id)
+            ->where('assignment_id', $assignment->id)
+            ->first();
+
+        $row = $find();
+        if (! $row) {
+            $student->syncGlobalAndCourseAssignments();
+            $row = $find();
+        }
+
+        return $row;
+    }
+
+    /** @return array<string, mixed> */
+    private static function alreadySubmitted(StudentAssignment $studentAssignment): array
+    {
+        return [
+            'success' => false,
+            'already_submitted' => true,
+            'score' => $studentAssignment->score ?? 0,
+            'message' => 'This test has already been submitted. Your result is saved.',
+        ];
+    }
+
     /**
      * Ensure all required diagnostic columns exist in the database.
      * Automatically creates missing columns if migrations have not been run on cPanel/production.
      */
     public static function ensureDiagnosticColumnsExist(): void
     {
-        try {
-            // Defensive fallback: widen status beyond the legacy ENUM so 'pending_review'
-            // never truncates on envs where the real migration hasn't run yet (e.g. cPanel).
-            if (Schema::getConnection()->getDriverName() === 'mysql') {
-                Schema::getConnection()->statement("ALTER TABLE student_assignments MODIFY COLUMN status VARCHAR(30) NOT NULL DEFAULT 'pending'");
-            }
-        } catch (\Throwable $e) {
-            // Ignore if no DDL permissions or already widened.
-        }
+        // The status column is widened to VARCHAR by migration 2026_11_12_000001.
+        // This used to run "ALTER TABLE student_assignments MODIFY status ..." on
+        // every open / save / submit, locking the table each time.
 
         try {
             if (! Schema::hasColumn('student_assignments', 'tahap_kepandaian') ||
