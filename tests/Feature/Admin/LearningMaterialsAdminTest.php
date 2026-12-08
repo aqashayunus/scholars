@@ -75,7 +75,8 @@ class LearningMaterialsAdminTest extends TestCase
             ->assertSee('karangan-notes.pdf')
             ->assertSee('PDF · 300 KB', false)
             ->assertSee(route('materials.download', $this->material->id), false)
-            ->assertDontSee('File missing on server');
+            ->assertDontSee('File missing on server')
+            ->assertDontSee('Teachers Uploading'); // the 4 summary cards were removed (8 Dec 2026)
     }
 
     public function test_a_material_whose_file_is_gone_is_flagged(): void

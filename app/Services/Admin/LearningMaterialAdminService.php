@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Storage;
 class LearningMaterialAdminService
 {
     /**
-     * @return array{rows: list<array<string, mixed>>, total: int, thisWeek: int, teacherCount: int, missingFiles: int}
+     * @return array{rows: list<array<string, mixed>>}
      */
     public function listing(): array
     {
@@ -58,12 +58,6 @@ class LearningMaterialAdminService
             ];
         }
 
-        return [
-            'rows' => $rows,
-            'total' => count($rows),
-            'thisWeek' => $materials->filter(fn (LearningMaterial $m) => $m->created_at && $m->created_at->gte(now()->subDays(7)))->count(),
-            'teacherCount' => $materials->pluck('teacher_id')->filter()->unique()->count(),
-            'missingFiles' => count(array_filter($rows, fn (array $r) => ! $r['has_file'])),
-        ];
+        return ['rows' => $rows];
     }
 }

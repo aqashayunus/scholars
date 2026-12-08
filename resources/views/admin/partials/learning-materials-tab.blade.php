@@ -1,28 +1,9 @@
 {{-- Admin > Curriculum & Classes > Learning Materials (8 Dec 2026): every teacher upload, read-only. --}}
 @php
-    $lm = $learningMaterials ?? ['rows' => [], 'total' => 0, 'thisWeek' => 0, 'teacherCount' => 0, 'missingFiles' => 0];
+    $lm = $learningMaterials ?? ['rows' => []];
     $lmTeachers = collect($lm['rows'])->pluck('teacher')->unique()->sort()->values();
     $lmTypes = collect($lm['rows'])->pluck('type')->unique()->sort()->values();
 @endphp
-
-<div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-    <div class="bg-white rounded-2xl border border-gray-200/80 shadow-xs p-4">
-        <p class="text-[11px] font-medium text-gray-500 uppercase tracking-wider">Total Materials</p>
-        <p class="text-2xl font-bold text-gray-900 mt-1">{{ $lm['total'] }}</p>
-    </div>
-    <div class="bg-white rounded-2xl border border-gray-200/80 shadow-xs p-4">
-        <p class="text-[11px] font-medium text-blue-600 uppercase tracking-wider">Uploaded in the last 7 days</p>
-        <p class="text-2xl font-bold text-blue-900 mt-1">{{ $lm['thisWeek'] }}</p>
-    </div>
-    <div class="bg-white rounded-2xl border border-gray-200/80 shadow-xs p-4">
-        <p class="text-[11px] font-medium text-emerald-600 uppercase tracking-wider">Teachers Uploading</p>
-        <p class="text-2xl font-bold text-emerald-900 mt-1">{{ $lm['teacherCount'] }}</p>
-    </div>
-    <div class="bg-white rounded-2xl border border-gray-200/80 shadow-xs p-4">
-        <p class="text-[11px] font-medium {{ $lm['missingFiles'] ? 'text-rose-600' : 'text-gray-500' }} uppercase tracking-wider">File Missing on Server</p>
-        <p class="text-2xl font-bold {{ $lm['missingFiles'] ? 'text-rose-700' : 'text-gray-900' }} mt-1">{{ $lm['missingFiles'] }}</p>
-    </div>
-</div>
 
 <div class="bg-white rounded-2xl border border-gray-200/80 shadow-xs overflow-hidden p-5">
     <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-4">
