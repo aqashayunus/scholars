@@ -36,9 +36,9 @@
         activeClaim: null,
         filterStatus: 'all',
         searchQuery: '',
-        claimType: 'live_class',
         selectedLiveClassId: '',
-        claimAmount: '50.00',
+        ratePerClass: {{ number_format($ratePerClass, 2, '.', '') }},
+        hasBank: @js(! empty($teacher->bank_name) && ! empty($teacher->bank_account_number)),
         completedClasses: @js($completedClasses),
         claimedIds: @js($claimedLiveClassIds),
         claims: {{ \Illuminate\Support\Js::from($mappedClaims) }},
@@ -87,33 +87,15 @@
             this.currentPage = 1;
         },
 
-        onLiveClassChange() {
-            if (!this.selectedLiveClassId) return;
-            const cls = this.completedClasses.find(c => c.id == this.selectedLiveClassId);
-            if (cls) {
-                const form = this.$refs.claimForm;
-                const subjName = cls.course?.subject?.display_name || cls.course?.subject?.name || cls.course?.title || '';
-                if (subjName && form.subject_name) {
-                    let matched = false;
-                    for (let i = 0; i < form.subject_name.options.length; i++) {
-                        if (form.subject_name.options[i].value === subjName) {
-                            form.subject_name.selectedIndex = i;
-                            matched = true;
-                            break;
-                        }
-                    }
-                    if (!matched && subjName) {
-                        const opt = new Option(subjName, subjName, true, true);
-                        form.subject_name.add(opt);
-                    }
-                }
-                form.class_title.value = cls.title || 'Live Class Session';
-                if (cls.scheduled_at) {
-                    form.class_date.value = cls.scheduled_at.split('T')[0] || cls.scheduled_at.split(' ')[0];
-                }
-                form.duration_minutes.value = cls.duration_minutes || 60;
-                form.course_id.value = cls.course_id || '';
-            }
+        get selectedClass() {
+            return this.completedClasses.find(c => c.id == this.selectedLiveClassId) || null;
+        },
+        classSubject(cls) {
+            return cls?.course?.subject?.display_name || cls?.course?.subject?.name || cls?.course?.title || 'Class';
+        },
+        classDate(cls) {
+            if (!cls?.scheduled_at) return '';
+            return new Date(cls.scheduled_at).toLocaleString('en-MY', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
         },
 
         viewClaimDetails(claim) {
@@ -420,117 +402,54 @@
                       class="space-y-4">
                     @csrf
 
-                    <input type="hidden" name="course_id" value="">
-
-                    {{-- Mode Selector (Live Class vs Manual) --}}
-                    <div>
-                        <label class="block text-xs font-extrabold text-gray-700 uppercase tracking-wider mb-1.5">Claim Mode</label>
-                        <div class="grid grid-cols-2 gap-2 p-1 bg-gray-100 rounded-2xl text-xs font-extrabold">
-                            <button type="button"
-                                    @click="claimType = 'live_class'"
-                                    :class="claimType === 'live_class' ? 'bg-white text-blue-600 shadow-2xs' : 'text-gray-600 hover:text-gray-900'"
-                                    class="py-2 text-center rounded-xl transition-all cursor-pointer">
-                                From Completed Live Class
-                            </button>
-                            <button type="button"
-                                    @click="claimType = 'manual'"
-                                    :class="claimType === 'manual' ? 'bg-white text-blue-600 shadow-2xs' : 'text-gray-600 hover:text-gray-900'"
-                                    class="py-2 text-center rounded-xl transition-all cursor-pointer">
-                                Manual Class Entry
-                            </button>
-                        </div>
-                        <input type="hidden" name="claim_type" :value="claimType">
-                    </div>
-
-                    {{-- Completed Class Dropdown (if live_class mode) --}}
-                    <div x-show="claimType === 'live_class'" class="space-y-1">
-                        <label class="block text-xs font-bold text-gray-700">Select Conducted Live Class Session <span class="text-rose-500">*</span></label>
+                    {{-- Completed class (the only way to claim, 8 Dec 2026) --}}
+                    <div class="space-y-1">
+                        <label class="block text-xs font-bold text-gray-700">Completed Class <span class="text-rose-500">*</span></label>
                         <select name="live_class_id"
+                                required
                                 x-model="selectedLiveClassId"
-                                @change="onLiveClassChange()"
                                 class="w-full bg-gray-50 border border-gray-200 rounded-2xl px-4 py-2.5 text-xs font-medium outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer">
                             <option value="">Choose a completed class...</option>
                             <template x-for="cls in completedClasses" :key="cls.id">
                                 <option :value="cls.id"
                                         :disabled="claimedIds.includes(cls.id)"
-                                        x-text="`${cls.title} — ${cls.course?.subject?.display_name || cls.course?.subject?.name || 'Class'} (${cls.scheduled_at ? cls.scheduled_at.split('T')[0] : ''})${claimedIds.includes(cls.id) ? ' [Already Claimed]' : ''}`">
+                                        x-text="`${cls.title} — ${classSubject(cls)} (${cls.scheduled_at ? cls.scheduled_at.split('T')[0] : ''})${claimedIds.includes(cls.id) ? ' [Already Claimed]' : ''}`">
                                 </option>
                             </template>
                         </select>
-                        <p class="text-[10px] text-gray-400">Selecting a live class will automatically populate subject, title, and session date.</p>
+                        <p class="text-[10px] text-gray-400" x-show="completedClasses.length">Only classes you taught that have already finished are listed. A class can be claimed once.</p>
+                        <p class="text-[11px] text-amber-700 font-semibold" x-show="!completedClasses.length">You have no completed classes to claim yet. A class appears here after it ends.</p>
                     </div>
 
-                    {{-- Class Title & Subject --}}
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div>
-                            <label class="block text-xs font-bold text-gray-700 mb-1">Subject Name <span class="text-rose-500">*</span></label>
-                            <select name="subject_name"
-                                    required
-                                    class="w-full bg-gray-50 border border-gray-200 rounded-2xl px-3.5 py-2.5 text-xs outline-none focus:ring-2 focus:ring-blue-500 font-medium cursor-pointer">
-                                <option value="">Select Assigned Subject...</option>
-                                @foreach($assignedSubjects as $subj)
-                                    @php
-                                        $subjTitle = $subj->display_name ?? $subj->name;
-                                    @endphp
-                                    <option value="{{ $subjTitle }}">{{ $subjTitle }}</option>
-                                @endforeach
-                            </select>
+                    {{-- Details come from the class itself and cannot be edited --}}
+                    <template x-if="selectedClass">
+                        <div class="grid grid-cols-2 gap-3 p-3.5 bg-gray-50 rounded-2xl border border-gray-100 text-xs">
+                            <div>
+                                <span class="text-[10px] font-extrabold text-gray-400 uppercase block">Subject</span>
+                                <span class="font-bold text-gray-900" x-text="classSubject(selectedClass)"></span>
+                            </div>
+                            <div>
+                                <span class="text-[10px] font-extrabold text-gray-400 uppercase block">Class</span>
+                                <span class="font-bold text-gray-900" x-text="selectedClass.title || 'Live Class Session'"></span>
+                            </div>
+                            <div>
+                                <span class="text-[10px] font-extrabold text-gray-400 uppercase block">Date &amp; Time</span>
+                                <span class="font-bold text-gray-900" x-text="classDate(selectedClass)"></span>
+                            </div>
+                            <div>
+                                <span class="text-[10px] font-extrabold text-gray-400 uppercase block">Duration</span>
+                                <span class="font-bold text-gray-900" x-text="(selectedClass.duration_minutes || 60) + ' minutes'"></span>
+                            </div>
                         </div>
+                    </template>
 
+                    {{-- Fixed fee per completed class --}}
+                    <div class="p-3.5 bg-blue-50/70 border border-blue-100 rounded-2xl flex items-center justify-between gap-3 text-xs">
                         <div>
-                            <label class="block text-xs font-bold text-gray-700 mb-1">Class Session Title <span class="text-rose-500">*</span></label>
-                            <input type="text"
-                                   name="class_title"
-                                   required
-                                   placeholder="e.g. Chapter 3: Intensive Revision"
-                                   class="w-full bg-gray-50 border border-gray-200 rounded-2xl px-3.5 py-2.5 text-xs outline-none focus:ring-2 focus:ring-blue-500 font-medium">
+                            <span class="font-extrabold text-blue-900 block">Class Fee</span>
+                            <span class="text-[11px] text-blue-700 font-medium">Fixed rate per completed class</span>
                         </div>
-                    </div>
-
-                    {{-- Date & Duration --}}
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div>
-                            <label class="block text-xs font-bold text-gray-700 mb-1">Session Date <span class="text-rose-500">*</span></label>
-                            <input type="date"
-                                   name="class_date"
-                                   required
-                                   value="{{ date('Y-m-d') }}"
-                                   class="w-full bg-gray-50 border border-gray-200 rounded-2xl px-3.5 py-2.5 text-xs outline-none focus:ring-2 focus:ring-blue-500 font-medium">
-                        </div>
-
-                        <div>
-                            <label class="block text-xs font-bold text-gray-700 mb-1">Duration (Minutes) <span class="text-rose-500">*</span></label>
-                            <input type="number"
-                                   name="duration_minutes"
-                                   required
-                                   min="15"
-                                   max="480"
-                                   value="60"
-                                   class="w-full bg-gray-50 border border-gray-200 rounded-2xl px-3.5 py-2.5 text-xs outline-none focus:ring-2 focus:ring-blue-500 font-medium">
-                        </div>
-                    </div>
-
-                    {{-- Class Teaching Rate / Amount (Editable, preset 50) --}}
-                    <div class="p-3.5 bg-blue-50/70 border border-blue-100 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-                        <div>
-                            <label for="rate_per_class_input" class="font-extrabold text-blue-900 block cursor-pointer">
-                                Class Teaching Rate <span class="text-rose-500">*</span>
-                            </label>
-                            <span class="text-[11px] text-blue-700 font-medium">Standard compensation rate per class session (editable)</span>
-                        </div>
-                        <div class="flex items-center gap-1.5 shrink-0">
-                            <span class="text-xs font-bold text-blue-900">RM</span>
-                            <input type="number"
-                                   id="rate_per_class_input"
-                                   name="rate_per_class"
-                                   step="0.01"
-                                   min="0.01"
-                                   required
-                                   x-model="claimAmount"
-                                   placeholder="50.00"
-                                   class="w-28 bg-white border border-blue-200 rounded-xl px-3 py-1.5 text-sm font-black text-blue-700 outline-none focus:ring-2 focus:ring-blue-500 text-right shadow-2xs font-mono">
-                            <input type="hidden" name="amount" :value="claimAmount">
-                        </div>
+                        <span class="text-lg font-black text-blue-700 font-mono">RM {{ number_format($ratePerClass, 2) }}</span>
                     </div>
 
                     {{-- Teacher Notes / Summary --}}
@@ -595,8 +514,10 @@
                             Cancel
                         </button>
                         <button type="submit"
-                                class="py-2.5 px-6 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-extrabold transition-colors shadow-sm hover:shadow-md cursor-pointer">
-                            Submit RM <span x-text="isNaN(parseFloat(claimAmount)) ? '50.00' : parseFloat(claimAmount).toFixed(2)">50.00</span> Claim
+                                :disabled="!hasBank || !selectedLiveClassId"
+                                :title="!hasBank ? 'Set up your bank details first' : (!selectedLiveClassId ? 'Choose a completed class' : '')"
+                                class="py-2.5 px-6 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-extrabold transition-colors shadow-sm hover:shadow-md cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-blue-600">
+                            Submit RM {{ number_format($ratePerClass, 2) }} Claim
                         </button>
                     </div>
 
@@ -629,7 +550,7 @@
                         </div>
                         <div>
                             <span class="text-[10px] font-extrabold text-gray-400 uppercase block">Fee Amount</span>
-                            <span class="font-black text-blue-700 text-base" x-text="`RM ${Number(activeClaim?.amount || 50).toFixed(2)}`"></span>
+                            <span class="font-black text-blue-700 text-base" x-text="`RM ${Number(activeClaim?.amount || 0).toFixed(2)}`"></span>
                         </div>
                         <div>
                             <span class="text-[10px] font-extrabold text-gray-400 uppercase block">Class Date</span>
@@ -726,14 +647,16 @@
                     </div>
                     <div>
                         <label class="block text-xs font-bold text-gray-700 mb-1">Account Number <span class="text-rose-500">*</span></label>
-                        <input type="text" name="bank_account_number" required value="{{ old('bank_account_number', $teacher->bank_account_number) }}"
+                        <input type="text" name="bank_account_number" required inputmode="numeric"
+                               pattern="[0-9 -]{6,30}" title="6 to 20 digits (spaces and dashes are fine)"
+                               value="{{ old('bank_account_number', $teacher->bank_account_number) }}"
                                placeholder="e.g. 1234567890"
                                class="w-full bg-gray-50 border border-gray-200 rounded-2xl px-3.5 py-2.5 text-xs outline-none focus:ring-2 focus:ring-blue-500 font-medium font-mono">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-gray-700 mb-1">Account Holder Name <span class="text-gray-400 font-normal">(Optional)</span></label>
-                        <input type="text" name="bank_account_holder" value="{{ old('bank_account_holder', $teacher->bank_account_holder) }}"
-                               placeholder="Defaults to your account name"
+                        <label class="block text-xs font-bold text-gray-700 mb-1">Account Holder Name <span class="text-rose-500">*</span></label>
+                        <input type="text" name="bank_account_holder" required value="{{ old('bank_account_holder', $teacher->bank_account_holder ?: ($teacher->user->name ?? '')) }}"
+                               placeholder="Name as it appears at the bank"
                                class="w-full bg-gray-50 border border-gray-200 rounded-2xl px-3.5 py-2.5 text-xs outline-none focus:ring-2 focus:ring-blue-500 font-medium">
                     </div>
 

@@ -9,6 +9,9 @@ class TeacherClassClaim extends Model
 {
     use HasFactory;
 
+    /** Fixed fee per completed class (8 Dec 2026, Sisi). */
+    public const RATE_PER_CLASS = 30.00;
+
     protected $fillable = [
         'claim_number',
         'teacher_id',

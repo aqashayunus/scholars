@@ -2,6 +2,7 @@
 
 namespace App\Services\Teacher;
 
+use App\Models\Course;
 use App\Models\LiveClass;
 use App\Models\Subject;
 use App\Models\Teacher;
@@ -9,6 +10,7 @@ use App\Models\TeacherClassClaim;
 use App\Models\User;
 use App\Models\UserNotification;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class ClaimService
@@ -40,13 +42,18 @@ class ClaimService
         ];
 
         $courseIds = $teacher->courses->pluck('id')->toArray();
+        // Only classes that have finished (start + duration in the past) and
+        // were not cancelled. Before, a class could be claimed once it started.
         $completedClasses = LiveClass::taughtBy($teacher, $courseIds)
             ->where('scheduled_at', '<=', now())
             ->where('status', '!=', 'cancelled')
             ->with('course.subject')
             ->orderByDesc('scheduled_at')
+            ->take(60)
+            ->get()
+            ->filter(fn (LiveClass $lc) => self::hasEnded($lc))
             ->take(40)
-            ->get();
+            ->values();
 
         $claimedLiveClassIds = $claims->pluck('live_class_id')->filter()->toArray();
 
@@ -68,45 +75,59 @@ class ClaimService
             'completedClasses' => $completedClasses,
             'claimedLiveClassIds' => $claimedLiveClassIds,
             'assignedSubjects' => $assignedSubjects,
+            'ratePerClass' => TeacherClassClaim::RATE_PER_CLASS,
         ];
     }
 
+    /** A class counts as completed once its end time has passed. */
+    private static function hasEnded(LiveClass $lc): bool
+    {
+        return $lc->scheduled_at->copy()->addMinutes((int) ($lc->duration_minutes ?: 60))->lte(now());
+    }
+
+    /**
+     * Rules (8 Dec 2026, Sisi): a claim is only for a completed class the
+     * teacher taught; the fee is fixed at RM30 per class; bank details must be
+     * on file. Before, teachers could type any amount (preset RM50), make a
+     * "manual" claim for any class, or claim another teacher's class, and the
+     * class details came from the form rather than the class itself.
+     */
     public function storeClaim(Request $request): TeacherClassClaim
     {
         $teacher = $this->getTeacher();
 
         $validated = $request->validate([
-            'claim_type' => 'required|in:live_class,manual',
-            'live_class_id' => 'nullable|exists:live_classes,id',
-            'course_id' => 'nullable|exists:courses,id',
-            'subject_name' => 'required|string|max:255',
-            'class_title' => 'required|string|max:255',
-            'class_date' => 'required|date',
-            'duration_minutes' => 'required|integer|min:15|max:480',
-            'rate_per_class' => 'nullable|numeric|min:0.01',
-            'amount' => 'nullable|numeric|min:0.01',
+            'live_class_id' => 'required|integer|exists:live_classes,id',
             'teacher_notes' => 'nullable|string|max:2000',
             'proof_attachment' => 'nullable|file|max:10240|mimes:jpg,jpeg,png,pdf',
+        ], [
+            'live_class_id.required' => 'Please choose the completed class you are claiming for.',
         ]);
-
-        if (! empty($validated['live_class_id'])) {
-            $alreadyClaimed = TeacherClassClaim::where('live_class_id', $validated['live_class_id'])
-                ->whereIn('status', ['pending', 'approved', 'paid'])
-                ->exists();
-            if ($alreadyClaimed) {
-                throw ValidationException::withMessages([
-                    'live_class_id' => 'This live class session has already been claimed or is pending approval.',
-                ]);
-            }
-        }
 
         $bankName = trim((string) $teacher->bank_name);
         $bankNumber = trim((string) $teacher->bank_account_number);
         $bankHolder = trim((string) ($teacher->bank_account_holder ?: ($teacher->user->name ?? '')));
 
-        if (empty($bankName) || empty($bankNumber)) {
+        if ($bankName === '' || ! self::validAccountNumber($bankNumber) || $bankHolder === '') {
             throw ValidationException::withMessages([
-                'bank' => 'Please set up your Bank Name and Account Number before submitting a claim.',
+                'bank' => 'Please set up your bank details (bank name, account number and account holder) before submitting a claim.',
+            ]);
+        }
+
+        $courseIds = Course::where('teacher_id', $teacher->id)->pluck('id')->all();
+        $liveClass = LiveClass::taughtBy($teacher, $courseIds)
+            ->whereKey((int) $validated['live_class_id'])
+            ->first();
+
+        if (! $liveClass) {
+            throw ValidationException::withMessages([
+                'live_class_id' => 'You can only claim a class that you taught.',
+            ]);
+        }
+
+        if ($liveClass->getRawOriginal('status') === 'cancelled' || ! self::hasEnded($liveClass)) {
+            throw ValidationException::withMessages([
+                'live_class_id' => 'You can only claim a class after it has been completed.',
             ]);
         }
 
@@ -115,31 +136,41 @@ class ClaimService
             $proofPath = $request->file('proof_attachment')->store('claim_proofs', 'public');
         }
 
-        $ratePerClass = 50.00;
-        if ($request->filled('rate_per_class') && is_numeric($request->input('rate_per_class'))) {
-            $ratePerClass = max(0.01, (float) $request->input('rate_per_class'));
-        } elseif ($request->filled('amount') && is_numeric($request->input('amount'))) {
-            $ratePerClass = max(0.01, (float) $request->input('amount'));
-        }
+        $course = $liveClass->course_id ? Course::find($liveClass->course_id) : null;
+        $subject = $course?->subject_id ? Subject::find($course->subject_id) : null;
 
-        $claim = TeacherClassClaim::create([
-            'claim_number' => TeacherClassClaim::generateClaimNumber(),
-            'teacher_id' => $teacher->id,
-            'live_class_id' => $validated['live_class_id'] ?? null,
-            'course_id' => $validated['course_id'] ?? null,
-            'subject_name' => $validated['subject_name'],
-            'class_title' => $validated['class_title'],
-            'class_date' => $validated['class_date'],
-            'duration_minutes' => $validated['duration_minutes'] ?? 60,
-            'rate_per_class' => $ratePerClass,
-            'amount' => $ratePerClass,
-            'teacher_notes' => $validated['teacher_notes'] ?? null,
-            'proof_attachment_path' => $proofPath,
-            'bank_name' => $bankName,
-            'bank_account_number' => $bankNumber,
-            'bank_account_holder' => $bankHolder,
-            'status' => 'pending',
-        ]);
+        $claim = DB::transaction(function () use ($teacher, $liveClass, $course, $subject, $validated, $proofPath, $bankName, $bankNumber, $bankHolder) {
+            // Lock the class row so a double-click cannot create two claims.
+            LiveClass::whereKey($liveClass->id)->lockForUpdate()->first();
+
+            $alreadyClaimed = TeacherClassClaim::where('live_class_id', $liveClass->id)
+                ->whereIn('status', ['pending', 'approved', 'paid'])
+                ->exists();
+            if ($alreadyClaimed) {
+                throw ValidationException::withMessages([
+                    'live_class_id' => 'This class has already been claimed or is pending approval.',
+                ]);
+            }
+
+            return TeacherClassClaim::create([
+                'claim_number' => TeacherClassClaim::generateClaimNumber(),
+                'teacher_id' => $teacher->id,
+                'live_class_id' => $liveClass->id,
+                'course_id' => $liveClass->course_id,
+                'subject_name' => (string) ($subject ? ($subject->display_name ?? $subject->name) : ($course->title ?? 'Class')),
+                'class_title' => (string) ($liveClass->title ?: 'Live Class Session'),
+                'class_date' => $liveClass->scheduled_at->toDateString(),
+                'duration_minutes' => (int) ($liveClass->duration_minutes ?: 60),
+                'rate_per_class' => TeacherClassClaim::RATE_PER_CLASS,
+                'amount' => TeacherClassClaim::RATE_PER_CLASS,
+                'teacher_notes' => $validated['teacher_notes'] ?? null,
+                'proof_attachment_path' => $proofPath,
+                'bank_name' => $bankName,
+                'bank_account_number' => $bankNumber,
+                'bank_account_holder' => $bankHolder,
+                'status' => 'pending',
+            ]);
+        });
 
         $adminUsers = User::where('role', 'admin')->get();
         $formattedAmount = number_format($claim->amount, 2);
@@ -166,16 +197,30 @@ class ClaimService
 
         $validated = $request->validate([
             'bank_name' => 'required|string|max:100',
-            'bank_account_number' => 'required|string|max:50',
-            'bank_account_holder' => 'nullable|string|max:255',
+            'bank_account_number' => ['required', 'string', 'max:50', function ($attribute, $value, $fail) {
+                if (! self::validAccountNumber((string) $value)) {
+                    $fail('The account number must be 6 to 20 digits (spaces and dashes are fine).');
+                }
+            }],
+            'bank_account_holder' => 'required|string|max:255',
+        ], [
+            'bank_account_holder.required' => 'Please enter the account holder name as it appears at the bank.',
         ]);
 
         $teacher->update([
-            'bank_name' => $validated['bank_name'],
-            'bank_account_number' => $validated['bank_account_number'],
-            'bank_account_holder' => $validated['bank_account_holder'] ?: ($teacher->user->name ?? null),
+            'bank_name' => trim($validated['bank_name']),
+            'bank_account_number' => trim($validated['bank_account_number']),
+            'bank_account_holder' => trim($validated['bank_account_holder']),
         ]);
 
         return $teacher;
+    }
+
+    /** 6 to 20 digits once spaces and dashes are removed. */
+    private static function validAccountNumber(string $number): bool
+    {
+        $digits = str_replace([' ', '-'], '', trim($number));
+
+        return (bool) preg_match('/^\d{6,20}$/', $digits);
     }
 }
