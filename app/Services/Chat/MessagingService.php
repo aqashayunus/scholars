@@ -269,15 +269,23 @@ class MessagingService
                 $query->where('role', $role);
             }
 
-            $users = $query->limit(40)->get()->map(function ($u) {
-                return [
-                    'contact_id' => $u->id,
-                    'contact_name' => $u->name,
-                    'contact_role' => $u->role,
-                    'contact_initials' => $this->initials($u->name),
-                    'context_label' => ucfirst($u->role).' • '.$u->email,
-                ];
-            });
+            // Staff first, then by name (8 Dec 2026). It used to be the first 40
+            // accounts by id, and the widget only searched within those, so
+            // most teachers could never be found. The widget now sends the
+            // search box text here, so the whole school is searchable.
+            $users = $query
+                ->orderByRaw("CASE role WHEN 'admin' THEN 0 WHEN 'teacher' THEN 1 WHEN 'parent' THEN 2 ELSE 3 END")
+                ->orderBy('name')
+                ->limit(50)
+                ->get()->map(function ($u) {
+                    return [
+                        'contact_id' => $u->id,
+                        'contact_name' => $u->name,
+                        'contact_role' => $u->role,
+                        'contact_initials' => $this->initials($u->name),
+                        'context_label' => ucfirst($u->role).' • '.$u->email,
+                    ];
+                });
 
             return response()->json($users);
         }

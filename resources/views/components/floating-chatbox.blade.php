@@ -534,6 +534,7 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
                     </svg>
                     <input x-model="directorySearch"
+                           @input.debounce.300ms="if (window.__IS_ADMIN__) fetchDirectory()"
                            type="text" placeholder="Search by name..."
                            class="w-full pl-9 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl text-slate-800 placeholder-slate-400 focus:outline-none focus:border-primary focus:bg-white transition-all">
                 </div>
@@ -1040,17 +1041,27 @@ function OlympiaChatWidget() {
             this.view = 'directory';
             this.directorySearch = '';
             this.directoryError = null;
+            this.fetchDirectory();
+        },
+
+        // Admins search the whole school on the server (the list only holds
+        // the first 50 accounts); other roles get their full contact list.
+        fetchDirectory() {
+            const seq = this.directorySeq = (this.directorySeq || 0) + 1;
+            const term = window.__IS_ADMIN__ ? this.directorySearch.trim() : '';
+            const url = window.__CHAT_CONFIG__.directory + (term ? '?search=' + encodeURIComponent(term) : '');
             this.loadingDirectory = true;
 
-            fetch(window.__CHAT_CONFIG__.directory, {
+            fetch(url, {
                 headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': this.getCsrfToken() }
             })
             .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
             .then(data => {
+                if (seq !== this.directorySeq) return; // an older search answered late
                 this.directory = Array.isArray(data) ? data : [];
             })
             .catch(() => {})
-            .finally(() => { this.loadingDirectory = false; });
+            .finally(() => { if (seq === this.directorySeq) this.loadingDirectory = false; });
         },
 
         startNewConversationWith(contact) {
