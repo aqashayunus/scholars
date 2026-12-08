@@ -1175,8 +1175,8 @@
                 <button onclick="switchSubTab('courses-tasks')" id="subnav-courses-tasks" class="px-4 py-2 rounded-xl text-xs font-semibold bg-gray-50 text-gray-500 hover:bg-gray-100 hover:text-gray-900 transition subtab-link">
                     Tasks &amp; Diagnostic Tests
                 </button>
-                <button onclick="switchSubTab('courses-quizzes')" id="subnav-courses-quizzes" class="px-4 py-2 rounded-xl text-xs font-semibold bg-gray-50 text-gray-500 hover:bg-gray-100 hover:text-gray-900 transition subtab-link">
-                    Quiz Management
+                <button onclick="switchSubTab('courses-materials')" id="subnav-courses-materials" class="px-4 py-2 rounded-xl text-xs font-semibold bg-gray-50 text-gray-500 hover:bg-gray-100 hover:text-gray-900 transition subtab-link">
+                    Learning Materials
                 </button>
             </div>
 
@@ -2025,12 +2025,9 @@
                     </div>
 
                 </div>
-            </div>
 
-            {{-- ───────────────────────────────────────────────────────────── --}}
-            {{-- PANEL 6: QUIZZES MANAGEMENT                                   --}}
-            {{-- ───────────────────────────────────────────────────────────── --}}
-            <div id="panel-courses-quizzes" class="sub-tab-panel hidden space-y-6">
+            {{-- Quiz Management: part of Tasks & Diagnostic Tests since 8 Dec 2026 (its pill became Learning Materials) --}}
+            <div id="quiz-management-section" class="space-y-6 scroll-mt-4">
                 <div class="bg-white rounded-2xl border border-gray-200/80 shadow-xs overflow-hidden p-5">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
                         <div>
@@ -2103,6 +2100,14 @@
                         </table>
                     </div>
                 </div>
+            </div>
+            </div>{{-- /panel-courses-tasks --}}
+
+            {{-- ───────────────────────────────────────────────────────────── --}}
+            {{-- PANEL 6: LEARNING MATERIALS (teacher uploads, 8 Dec 2026)    --}}
+            {{-- ───────────────────────────────────────────────────────────── --}}
+            <div id="panel-courses-materials" class="sub-tab-panel hidden space-y-6">
+                @include('admin.partials.learning-materials-tab')
             </div>
         </div>
 
@@ -8004,7 +8009,12 @@
 
             matchesRow: function(tableId, row, query) {
                 // Table-specific custom filter rules
-                if (tableId === 'adminTasksTable') {
+                if (tableId === 'learningMaterialsTable') {
+                    const teacher = document.getElementById('materialTeacherFilter')?.value || 'all';
+                    const type = document.getElementById('materialTypeFilter')?.value || 'all';
+                    if (teacher !== 'all' && row.getAttribute('data-teacher') !== teacher) return false;
+                    if (type !== 'all' && row.getAttribute('data-type') !== type) return false;
+                } else if (tableId === 'adminTasksTable') {
                     const typeFilter = document.getElementById('adminTaskTypeFilter')?.value || 'all';
                     const type = row.getAttribute('data-task-type') || '';
                     if (typeFilter !== 'all' && type !== typeFilter) return false;
@@ -8232,6 +8242,7 @@
                     'recordedClassesTable',
                     'adminTasksTable',
                     'quizzesTable',
+                    'learningMaterialsTable',
                     'attendanceTable',
                     'invoicesTable',
                     'verificationsTable',
@@ -13182,6 +13193,23 @@
             });
         }
 
+        // Admin > Curriculum & Classes > Learning Materials
+        function filterLearningMaterials() {
+            if (window.OSTablePaginator && window.OSTablePaginator.instances['learningMaterialsTable']) {
+                window.OSTablePaginator.setSearch('learningMaterialsTable', document.getElementById('materialSearchInput')?.value || '');
+                return;
+            }
+            const q = (document.getElementById('materialSearchInput')?.value || '').toLowerCase().trim();
+            const teacher = document.getElementById('materialTeacherFilter')?.value || 'all';
+            const type = document.getElementById('materialTypeFilter')?.value || 'all';
+            document.querySelectorAll('#learningMaterialsTable .material-row').forEach(row => {
+                const ok = (!q || row.textContent.toLowerCase().includes(q))
+                    && (teacher === 'all' || row.getAttribute('data-teacher') === teacher)
+                    && (type === 'all' || row.getAttribute('data-type') === type);
+                row.classList.toggle('hidden', !ok);
+            });
+        }
+
         function filterQuizzes() {
             if (window.OSTablePaginator && window.OSTablePaginator.instances['quizzesTable']) {
                 window.OSTablePaginator.setSearch('quizzesTable', document.getElementById('quizSearchInput')?.value || '');
@@ -13248,8 +13276,16 @@
 
             const rawHash = window.location.hash.replace('#', '');
 
+            // Quiz Management moved into Tasks & Diagnostic Tests (8 Dec 2026):
+            // old #courses-quizzes links (and the quiz save redirects) land there.
+            let scrollToQuizzes = false;
+
             if (rawHash) {
-                if (rawHash.startsWith('courses-') && document.getElementById('panel-' + rawHash)) {
+                if (rawHash === 'courses-quizzes') {
+                    activeTab = 'tab-courses';
+                    activeSubTab = 'courses-tasks';
+                    scrollToQuizzes = true;
+                } else if (rawHash.startsWith('courses-') && document.getElementById('panel-' + rawHash)) {
                     activeTab = 'tab-courses';
                     activeSubTab = rawHash;
                 } else if (rawHash.startsWith('emailsettings-')) {
@@ -13283,6 +13319,9 @@
 
             switchTab(activeTab, false);
             switchSubTab(activeSubTab, false);
+            if (scrollToQuizzes) {
+                setTimeout(() => document.getElementById('quiz-management-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150);
+            }
         }
 
         // ── Charts Initialization & URL Hash Handling ─────────────────────────
@@ -13299,7 +13338,7 @@
                 @endphp
                 @if($selectedQuizForModal)
                     switchTab('tab-courses', false);
-                    switchSubTab('courses-quizzes', false);
+                    switchSubTab('courses-tasks', false);
                     openManageQuestionsModal(
                         @json($selectedQuizForModal),
                         @json($selectedQuizForModal->questions)

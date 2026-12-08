@@ -4741,30 +4741,6 @@ parameters:
 			path: app/Models/LearningMaterial.php
 
 		-
-			message: '#^Method App\\Models\\LearningMaterial\:\:course\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: app/Models/LearningMaterial.php
-
-		-
-			message: '#^Method App\\Models\\LearningMaterial\:\:subject\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: app/Models/LearningMaterial.php
-
-		-
-			message: '#^Method App\\Models\\LearningMaterial\:\:teacher\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: app/Models/LearningMaterial.php
-
-		-
-			message: '#^Method App\\Models\\LearningMaterial\:\:topicItem\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: app/Models/LearningMaterial.php
-
-		-
 			message: '#^Access to an undefined property App\\Models\\LiveClass\:\:\$course\.$#'
 			identifier: property.notFound
 			count: 1
@@ -8899,19 +8875,13 @@ parameters:
 			path: app/Services/Student/LearningService.php
 
 		-
-			message: '#^Relation ''course'' is not found in App\\Models\\LearningMaterial model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Services/Student/LearningService.php
-
-		-
 			message: '#^Relation ''course'' is not found in App\\Models\\Quiz model\.$#'
 			identifier: larastan.relationExistence
 			count: 1
 			path: app/Services/Student/LearningService.php
 
 		-
-			message: '#^Relation ''teacher'' is not found in App\\Models\\LearningMaterial model\.$#'
+			message: '#^Relation ''subject'' is not found in App\\Models\\Course model\.$#'
 			identifier: larastan.relationExistence
 			count: 1
 			path: app/Services/Student/LearningService.php
@@ -9235,15 +9205,15 @@ parameters:
 			path: app/Services/Teacher/GigService.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\Course\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Course\>\:\:\$enrollments\.$#'
+			message: '#^Access to an undefined property App\\Models\\Course\:\:\$enrollments\.$#'
 			identifier: property.notFound
-			count: 2
+			count: 1
 			path: app/Services/Teacher/MaterialService.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\LearningMaterial\:\:\$course\.$#'
+			message: '#^Access to an undefined property App\\Models\\Course\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Course\>\:\:\$enrollments\.$#'
 			identifier: property.notFound
-			count: 1
+			count: 2
 			path: app/Services/Teacher/MaterialService.php
 
 		-
@@ -9265,25 +9235,19 @@ parameters:
 			path: app/Services/Teacher/MaterialService.php
 
 		-
-			message: '#^Relation ''course'' is not found in App\\Models\\LearningMaterial model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Services/Teacher/MaterialService.php
-
-		-
 			message: '#^Relation ''courses'' is not found in App\\Models\\Teacher model\.$#'
 			identifier: larastan.relationExistence
 			count: 1
 			path: app/Services/Teacher/MaterialService.php
 
 		-
-			message: '#^Relation ''subject'' is not found in App\\Models\\LearningMaterial model\.$#'
+			message: '#^Relation ''enrollments'' is not found in App\\Models\\Course model\.$#'
 			identifier: larastan.relationExistence
 			count: 1
 			path: app/Services/Teacher/MaterialService.php
 
 		-
-			message: '#^Relation ''topicItem'' is not found in App\\Models\\LearningMaterial model\.$#'
+			message: '#^Relation ''subject'' is not found in App\\Models\\Course model\.$#'
 			identifier: larastan.relationExistence
 			count: 1
 			path: app/Services/Teacher/MaterialService.php

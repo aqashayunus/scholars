@@ -21,6 +21,7 @@ use App\Services\Admin\AssignmentQuizService;
 use App\Services\Admin\ClassRequestService;
 use App\Services\Admin\DashboardMetricsService;
 use App\Services\Admin\GigService;
+use App\Services\Admin\LearningMaterialAdminService;
 use App\Services\Admin\ParentAccountService;
 use App\Services\Admin\TeacherApplicationService;
 use App\Services\Admin\TeacherClaimService;
@@ -36,9 +37,11 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AdminDashboardController extends Controller
 {
-    public function dashboard(Request $request, DashboardMetricsService $metrics)
+    public function dashboard(Request $request, DashboardMetricsService $metrics, LearningMaterialAdminService $materials)
     {
-        return view('admin.dashboard', $metrics->build($request->input('diagnostic_id')));
+        return view('admin.dashboard', $metrics->build($request->input('diagnostic_id')) + [
+            'learningMaterials' => $materials->listing(),
+        ]);
     }
 
     // ── USER CRUD ─────────────────────────────────────────────────────────────
