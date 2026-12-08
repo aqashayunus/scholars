@@ -57,7 +57,10 @@ class TimetableController extends Controller
     {
         $user = auth()->user();
         $year = (int) $request->query('year', now()->year);
-        $role = $request->query('role', $user->role ?? 'student');
+        // Always the user's own role (8 Dec 2026): it used to come from ?role=,
+        // so a student could ask for role=admin and get every class's raw Meet
+        // link, joining any class without the portal recording attendance.
+        $role = (string) ($user->role ?? 'student');
 
         $payload = $this->timetable->eventsJson(
             $user,

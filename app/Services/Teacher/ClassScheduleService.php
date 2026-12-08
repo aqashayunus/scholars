@@ -4,6 +4,7 @@ namespace App\Services\Teacher;
 
 use App\Models\AttendanceCorrectionRequest;
 use App\Models\ClassRequest;
+use App\Models\Enrollment;
 use App\Models\LiveClass;
 use App\Models\Teacher;
 use App\Services\AttendanceService;
@@ -147,7 +148,17 @@ class ClassScheduleService
             'records.*.remarks' => 'nullable|string|max:500',
         ]);
 
-        return $attendanceService->saveTeacherAttendance($teacher, $liveClass, $validated['records'], auth()->user());
+        // Only students of this class (any enrolment, so a past session can
+        // still be marked for a student who has since moved on). Before, any
+        // student id was accepted and got an attendance record and notice.
+        $classStudentIds = Enrollment::where('course_id', $liveClass->course_id)->pluck('student_id')
+            ->map(fn ($id) => (int) $id)->all();
+        $records = array_values(array_filter(
+            $validated['records'],
+            fn (array $r) => in_array((int) $r['student_id'], $classStudentIds, true)
+        ));
+
+        return $attendanceService->saveTeacherAttendance($teacher, $liveClass, $records, auth()->user());
     }
 
     /**

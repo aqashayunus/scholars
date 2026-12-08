@@ -4,6 +4,7 @@ namespace App\Services\Teacher;
 
 use App\Models\Assignment;
 use App\Models\AttendanceCorrectionRequest;
+use App\Models\Enrollment;
 use App\Models\LiveClass;
 use App\Models\Quiz;
 use App\Models\StudentAssignment;
@@ -396,10 +397,37 @@ class OverviewService
         // Eager-load liveClasses with attendances for session tracking
         $course->load(['liveClasses.attendances.student.user']);
 
-        $activeSession = $liveSession
+        // The session shown in the Attendance tab (8 Dec 2026):
+        // 1. the one the teacher picked in the session switcher (?session_id=,
+        //    which used to be ignored, so a past class could never be marked);
+        // 2. else the class running now;
+        // 3. else one that started in the last 12 hours, so the teacher lands
+        //    on the class that just ended rather than the next one;
+        // 4. else the next class, then the latest one.
+        $pickedId = (int) request()->query('session_id', 0);
+        $recentlyEnded = $course->liveClasses->filter(fn ($lc) => $lc->scheduled_at
+            && $lc->getRawOriginal('status') !== 'cancelled'
+            && $lc->scheduled_at->lte($now)
+            && $lc->scheduled_at->gte($now->copy()->subHours(12)))
+            ->sortByDesc('scheduled_at')->first();
+
+        $activeSession = ($pickedId ? $course->liveClasses->firstWhere('id', $pickedId) : null)
+            ?? $liveSession
+            ?? $recentlyEnded
             ?? $nextClass
             ?? $course->liveClasses->where('scheduled_at', '<=', now())->sortByDesc('scheduled_at')->first()
             ?? $course->liveClasses->first();
+
+        // Students on the attendance list: those in the class now, plus anyone
+        // who already has a record for this session (e.g. a student who has
+        // since moved level). Ended or paused students are otherwise left out.
+        $sessionStudentIds = $activeSession
+            ? $activeSession->attendances->pluck('student_id')->all()
+            : [];
+        $attendanceEnrollments = $course->enrollments->filter(
+            fn ($e) => ! in_array($e->status->value, Enrollment::ENDED, true)
+                || in_array($e->student_id, $sessionStudentIds, true)
+        )->unique('student_id')->values();
 
         // Pending and recent correction requests for this course's live classes
         $correctionRequests = AttendanceCorrectionRequest::whereIn('live_class_id', $liveClassIds)
@@ -409,7 +437,8 @@ class OverviewService
 
         return compact(
             'teacher', 'course', 'nextClass', 'activeSession', 'liveSession', 'isLiveRunning',
-            'avgAttendancePct', 'classAvgProgress', 'studentsBelowTarget', 'topics', 'correctionRequests'
+            'avgAttendancePct', 'classAvgProgress', 'studentsBelowTarget', 'topics', 'correctionRequests',
+            'attendanceEnrollments'
         );
     }
 

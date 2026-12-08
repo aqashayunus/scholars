@@ -14,7 +14,8 @@
             ? $activeSession->attendances->keyBy('student_id') 
             : collect();
 
-        $initialAttendance = $course->enrollments->map(function($e) use ($sessionAttendances) {
+        // Current students plus anyone already recorded for this session (OverviewService).
+        $initialAttendance = ($attendanceEnrollments ?? $course->enrollments)->map(function($e) use ($sessionAttendances) {
             $studentId = $e->student_id;
             $att = $sessionAttendances->get($studentId);
             return [

@@ -87,6 +87,26 @@ class MeetLinkExposureTest extends TestCase
         $this->assertSame(route('student.classes.join', $this->liveClass->id), $event['meeting_url']);
     }
 
+    public function test_a_student_asking_for_the_admin_feed_still_gets_only_the_join_route(): void
+    {
+        // The role used to come from ?role=, so role=admin handed a student
+        // every class's raw Meet link.
+        $events = $this->actingAs($this->studentUser)
+            ->getJson(route('timetable.events', ['role' => 'admin', 'year' => 2026]))
+            ->assertOk()
+            ->json('events');
+
+        $this->assertStringNotContainsString(self::MEET, json_encode($events));
+        $event = collect($events)->firstWhere('class_id', $this->liveClass->id);
+        $this->assertSame(route('student.classes.join', $this->liveClass->id), $event['meeting_url']);
+
+        $parentEvents = $this->actingAs($this->parentUser)
+            ->getJson(route('timetable.events', ['role' => 'admin', 'year' => 2026]))
+            ->assertOk()
+            ->json('events');
+        $this->assertStringNotContainsString(self::MEET, json_encode($parentEvents));
+    }
+
     public function test_parent_timetable_event_has_no_join_link(): void
     {
         $event = $this->classEvent($this->parentUser, 'parent');

@@ -49,6 +49,25 @@ class AttendanceService
             ];
         }
 
+        // After the class has ended, a click no longer counts as attending
+        // (it used to record "late", i.e. present, even days later).
+        if ($now->gt($classEndTime)) {
+            return [
+                'success' => false,
+                'error' => 'ended',
+                'message' => 'This class has already ended. If you attended, please ask your teacher or submit an attendance correction request.',
+            ];
+        }
+
+        if (empty($liveClass->meeting_url)) {
+            // Checked before anything is recorded: no link means nobody could attend.
+            return [
+                'success' => false,
+                'error' => 'missing_url',
+                'message' => 'The instructor has not provided a live meeting link for this session yet.',
+            ];
+        }
+
         // 3. Process attendance record idempotently in a database transaction
         return DB::transaction(function () use ($student, $liveClass, $scheduledAt, $now, $request) {
             $attendance = StudentAttendance::where('student_id', $student->id)
