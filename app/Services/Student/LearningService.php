@@ -2,6 +2,8 @@
 
 namespace App\Services\Student;
 
+use App\Models\Course;
+use App\Models\Enrollment;
 use App\Models\LearningMaterial;
 use App\Models\Quiz;
 use App\Models\RecordedClass;
@@ -13,8 +15,13 @@ class LearningService
 {
     public function learningData(Student $student): array
     {
-        $enrollments = $student->enrollments()->with('course.subject.topics.subtopics', 'course.teacher.user')->get();
-        $recordings = RecordedClass::latest()->get();
+        // Classes the student is in now: an ended class (Completed, e.g. after a
+        // level change) or a paused one (Dropped) no longer shows, nor do its
+        // quizzes and materials.
+        $enrollments = $student->enrollments()
+            ->whereNotIn('status', Enrollment::ENDED)
+            ->with('course.subject.topics.subtopics', 'course.teacher.user')
+            ->get();
 
         // Build dynamic subjects array from database
         $studentProgress = StudentSubtopicProgress::where('student_id', $student->id)->get()->keyBy('subtopic_id');
@@ -22,6 +29,15 @@ class LearningService
         // Batched per-course tab counts, instead of 2 queries per enrollment
         // inside the loop below.
         $courseIds = $enrollments->pluck('course_id');
+
+        // Recordings of the student's own classes only (or, for a recording not
+        // tied to a class, of their subjects). Every recording used to be sent
+        // to every student and only hidden on screen.
+        $subjectIds = Course::whereIn('id', $courseIds)->pluck('subject_id')->filter()->unique()->values();
+        $recordings = RecordedClass::where(function ($q) use ($courseIds, $subjectIds) {
+            $q->whereIn('course_id', $courseIds)
+                ->orWhere(fn ($q2) => $q2->whereNull('course_id')->whereIn('subject_id', $subjectIds));
+        })->latest()->get();
         $practiceCountByCourseId = Quiz::whereIn('course_id', $courseIds)->has('questions')->get(['id', 'course_id'])
             ->groupBy('course_id')->map(fn ($g) => $g->count());
         $materialCountByCourseId = LearningMaterial::whereIn('course_id', $courseIds)->where('status', 'Published')->get(['id', 'course_id'])

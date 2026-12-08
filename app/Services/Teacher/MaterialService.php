@@ -3,6 +3,7 @@
 namespace App\Services\Teacher;
 
 use App\Models\Course;
+use App\Models\Enrollment;
 use App\Models\LearningMaterial;
 use App\Models\Student;
 use App\Models\StudentAssignment;
@@ -10,6 +11,7 @@ use App\Models\Subject;
 use App\Models\Teacher;
 use App\Models\UserNotification;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 class MaterialService
@@ -206,6 +208,20 @@ class MaterialService
         $material->delete();
     }
 
+    /**
+     * Whether any of these students is in the class now (an ended or paused
+     * class, Enrollment::ENDED, no longer counts).
+     *
+     * @param  array<int, int>  $studentIds
+     */
+    private static function takesClass(array $studentIds, ?int $courseId): bool
+    {
+        return $courseId !== null && Enrollment::whereIn('student_id', $studentIds)
+            ->where('course_id', $courseId)
+            ->whereNotIn('status', Enrollment::ENDED)
+            ->exists();
+    }
+
     public function download(int $id)
     {
         $material = LearningMaterial::findOrFail($id);
@@ -215,8 +231,11 @@ class MaterialService
             abort(401, 'Please log in to download learning materials.');
         }
 
+        // Who may download (8 Dec 2026). Before, any student could download any
+        // material marked "all" (the default) by its id, any parent any
+        // material, and a student account without a profile anything.
         $authorized = false;
-        if ($user->isAdmin() || $user->isParent()) {
+        if ($user->isAdmin()) {
             $authorized = true;
         } elseif ($user->isTeacher()) {
             $teacher = Teacher::where('user_id', $user->id)->first();
@@ -224,15 +243,20 @@ class MaterialService
                 $authorized = true;
             }
         } elseif ($user->isStudent()) {
+            // A Published material of a class the student is in now.
             $student = Student::where('user_id', $user->id)->first();
-            if ($student) {
-                $isEnrolled = $student->enrollments()->where('course_id', $material->course_id)->exists();
-                if ($isEnrolled || $material->visibility === 'all') {
-                    $authorized = true;
-                }
-            } else {
-                $authorized = true;
-            }
+            $authorized = $student
+                && $material->status === 'Published'
+                && self::takesClass([$student->id], $material->course_id);
+        } elseif ($user->isParent()) {
+            // A Published material of a class one of their children is in now.
+            // Linked by students.parent_user_id or the parent_student pivot.
+            $childIds = Student::where('parent_user_id', $user->id)->pluck('id')
+                ->merge(DB::table('parent_student')->where('parent_user_id', $user->id)->pluck('student_id'))
+                ->map(fn ($id) => (int) $id)->unique()->values()->all();
+            $authorized = $childIds !== []
+                && $material->status === 'Published'
+                && self::takesClass($childIds, $material->course_id);
         }
 
         if (! $authorized) {
