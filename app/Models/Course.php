@@ -5,6 +5,8 @@ namespace App\Models;
 use App\Support\RefNumber;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * @property-read Subject|null $subject
@@ -50,37 +52,44 @@ class Course extends Model
         return static::where('ref_no', $refNo)->first();
     }
 
-    public function subject()
+    /** @return BelongsTo<Subject, $this> */
+    public function subject(): BelongsTo
     {
         return $this->belongsTo(Subject::class);
     }
 
-    public function teacher()
+    /** @return BelongsTo<Teacher, $this> */
+    public function teacher(): BelongsTo
     {
         return $this->belongsTo(Teacher::class);
     }
 
-    public function enrollments()
+    /** @return HasMany<Enrollment, $this> */
+    public function enrollments(): HasMany
     {
         return $this->hasMany(Enrollment::class);
     }
 
-    public function assignments()
+    /** @return HasMany<Assignment, $this> */
+    public function assignments(): HasMany
     {
         return $this->hasMany(Assignment::class);
     }
 
-    public function quizzes()
+    /** @return HasMany<Quiz, $this> */
+    public function quizzes(): HasMany
     {
         return $this->hasMany(Quiz::class);
     }
 
-    public function liveClasses()
+    /** @return HasMany<LiveClass, $this> */
+    public function liveClasses(): HasMany
     {
         return $this->hasMany(LiveClass::class);
     }
 
-    public function learningMaterials()
+    /** @return HasMany<LearningMaterial, $this> */
+    public function learningMaterials(): HasMany
     {
         return $this->hasMany(LearningMaterial::class);
     }

@@ -33,7 +33,8 @@
     <script>
         function classWorkspaceData() {
             return {
-                tab: 'overview', 
+                // Opened from a session's Attendance button or the session switcher: go straight to Attendance.
+                tab: @js(request()->filled('session_id') ? 'attendance' : 'overview'), 
                 selectedStudent: null, 
                 showUploadModal: false, 
                 showTaskModal: false,

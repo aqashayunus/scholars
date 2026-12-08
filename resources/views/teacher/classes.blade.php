@@ -285,6 +285,11 @@
                         </div>
 
                         <div class="flex items-center gap-2 shrink-0">
+                            @if($lc->course_id && $lc->getRawOriginal('status') !== 'cancelled')
+                                <a href="{{ route('teacher.classes.show', ['id' => $lc->course_id, 'session_id' => $lc->id]) }}" class="py-2 px-3.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-extrabold text-xs shadow-sm transition-colors">
+                                    Attendance
+                                </a>
+                            @endif
                             @if($lc->meeting_url)
                                 <a href="{{ $lc->meeting_url }}" target="_blank" class="py-2 px-3.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl font-extrabold text-xs transition-colors">
                                     Watch Playback

@@ -148,4 +148,44 @@ class AttendanceJoinRulesTest extends TestCase
         $this->assertDatabaseMissing('student_attendances', ['live_class_id' => $lc->id, 'student_id' => $outsider->id]);
         $this->assertDatabaseMissing('user_notifications', ['user_id' => $outsider->user_id, 'type' => 'attendance_absent']);
     }
+
+    public function test_a_session_teacher_who_is_not_the_catalog_teacher_can_mark_attendance(): void
+    {
+        // e.g. OS-002 on prod: no Course Catalog teacher, the session taught by another teacher.
+        $this->course->forceFill(['teacher_id' => null])->save();
+        $relief = Teacher::factory()->create(['application_status' => 'active'])->fresh();
+        $theirs = LiveClass::create(['course_id' => $this->course->id, 'teacher_id' => $relief->id, 'title' => 'Relief session',
+            'scheduled_at' => Carbon::parse('2026-12-06 09:00:00'), 'duration_minutes' => 60, 'meeting_url' => 'https://meet.google.com/abc-defg-hij']);
+        $notTheirs = $this->liveClass('2026-12-07 09:00:00', title: 'Someone else');
+
+        $page = $this->actingAs($relief->user)
+            ->get(route('teacher.classes.show', ['id' => $this->course->id, 'session_id' => $theirs->id]))
+            ->assertOk();
+
+        $this->assertSame($theirs->id, $page->viewData('activeSession')->id);
+        $this->assertSame([$theirs->id], $page->viewData('course')->liveClasses->pluck('id')->all()); // only their own sessions
+        $this->assertNotContains($notTheirs->id, $page->viewData('course')->liveClasses->pluck('id')->all());
+
+        $this->actingAs($relief->user)->postJson(route('teacher.classes.attendance.save', $theirs->id), ['records' => [
+            ['student_id' => $this->student->id, 'status' => 'attended'],
+        ]])->assertOk()->assertJson(['count' => 1]);
+        $this->assertDatabaseHas('student_attendances', ['live_class_id' => $theirs->id, 'student_id' => $this->student->id, 'status' => 'attended']);
+    }
+
+    public function test_a_teacher_with_no_link_to_the_class_still_cannot_open_it(): void
+    {
+        $this->liveClass('2026-12-08 09:00:00');
+        $stranger = Teacher::factory()->create(['application_status' => 'active'])->fresh();
+
+        $this->actingAs($stranger->user)->get(route('teacher.classes.show', $this->course->id))->assertNotFound();
+    }
+
+    public function test_past_sessions_have_an_attendance_button_that_opens_the_attendance_tab(): void
+    {
+        $past = $this->liveClass('2026-12-08 09:00:00');
+        $url = route('teacher.classes.show', ['id' => $this->course->id, 'session_id' => $past->id]);
+
+        $this->actingAs($this->teacher->user)->get(route('teacher.classes'))->assertOk()->assertSee($url, false);
+        $this->actingAs($this->teacher->user)->get($url)->assertOk()->assertSee("tab: 'attendance'", false);
+    }
 }

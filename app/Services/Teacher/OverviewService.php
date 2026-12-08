@@ -4,6 +4,7 @@ namespace App\Services\Teacher;
 
 use App\Models\Assignment;
 use App\Models\AttendanceCorrectionRequest;
+use App\Models\Course;
 use App\Models\Enrollment;
 use App\Models\LiveClass;
 use App\Models\Quiz;
@@ -326,13 +327,24 @@ class OverviewService
     {
         $teacher = $this->getTeacher();
 
-        $course = $teacher->courses()->where('id', $id)->with([
+        // Who may open the workspace (8 Dec 2026): the Course Catalog teacher,
+        // or a teacher assigned to any of its sessions (a relief teacher, the
+        // calendar co-host, or a class with no catalog teacher). Before, only
+        // the catalog teacher could, so the session's teacher could not mark
+        // attendance. A session teacher sees only the sessions they teach.
+        $isCourseTeacher = Course::whereKey($id)->where('teacher_id', $teacher->id)->exists();
+        $teachesSessions = ! $isCourseTeacher
+            && LiveClass::where('course_id', $id)->where('teacher_id', $teacher->id)->exists();
+
+        $course = ($isCourseTeacher || $teachesSessions) ? Course::whereKey($id)->with([
             'subject.topics',
             'learningMaterials',
             'assignments.results',
             'enrollments.student.user',
-            'liveClasses' => fn ($q) => $q->orderBy('scheduled_at', 'asc'),
-        ])->first();
+            'liveClasses' => fn ($q) => $q
+                ->when(! $isCourseTeacher, fn ($q2) => $q2->where('teacher_id', $teacher->id))
+                ->orderBy('scheduled_at', 'asc'),
+        ])->first() : null;
 
         if (! $course) {
             abort(404, 'Class not found or you do not have permission.');
@@ -395,7 +407,8 @@ class OverviewService
         $topics = $course->subject?->topics ?? collect();
 
         // Eager-load liveClasses with attendances for session tracking
-        $course->load(['liveClasses.attendances.student.user']);
+        // Loaded on the sessions already chosen above (a session teacher's own only).
+        $course->liveClasses->load('attendances.student.user');
 
         // The session shown in the Attendance tab (8 Dec 2026):
         // 1. the one the teacher picked in the session switcher (?session_id=,
@@ -405,8 +418,7 @@ class OverviewService
         //    on the class that just ended rather than the next one;
         // 4. else the next class, then the latest one.
         $pickedId = (int) request()->query('session_id', 0);
-        $recentlyEnded = $course->liveClasses->filter(fn ($lc) => $lc->scheduled_at
-            && $lc->getRawOriginal('status') !== 'cancelled'
+        $recentlyEnded = $course->liveClasses->filter(fn ($lc) => $lc->getRawOriginal('status') !== 'cancelled'
             && $lc->scheduled_at->lte($now)
             && $lc->scheduled_at->gte($now->copy()->subHours(12)))
             ->sortByDesc('scheduled_at')->first();
