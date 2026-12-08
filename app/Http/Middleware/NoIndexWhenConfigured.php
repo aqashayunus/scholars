@@ -10,7 +10,7 @@ use Symfony\Component\HttpFoundation\Response;
  * On the internal test site (APP_NOINDEX=true) tell search engines not to
  * index or follow anything, so it never shows up in Google next to prod.
  * Prod leaves APP_NOINDEX unset and is unaffected. Access itself is blocked
- * by the server's password (.htaccess outside git); this is the second layer.
+ * by TestSiteGate (SITE_GATE_USER / SITE_GATE_PASSWORD); this is the second layer.
  */
 class NoIndexWhenConfigured
 {

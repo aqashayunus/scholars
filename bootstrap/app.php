@@ -6,6 +6,7 @@ use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\NoIndexWhenConfigured;
 use App\Http\Middleware\RoleMiddleware;
 use App\Http\Middleware\TeacherActiveMiddleware;
+use App\Http\Middleware\TestSiteGate;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -18,6 +19,8 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->trustProxies(at: '*');
+        // Test site only (SITE_GATE_USER / SITE_GATE_PASSWORD in its .env).
+        $middleware->prepend(TestSiteGate::class);
         $middleware->append(NoIndexWhenConfigured::class);
         $middleware->validateCsrfTokens(except: [
             'logout',

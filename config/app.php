@@ -31,6 +31,13 @@ return [
     // Internal test site only: send X-Robots-Tag noindex on every response.
     'noindex' => (bool) env('APP_NOINDEX', false),
 
+    // Internal test site only: a browser password on every page (TestSiteGate).
+    // Off unless both are set; prod leaves them unset.
+    'site_gate' => [
+        'user' => env('SITE_GATE_USER'),
+        'password' => env('SITE_GATE_PASSWORD'),
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Application Debug Mode
