@@ -50,6 +50,21 @@ return [
         'calendar_id' => env('GOOGLE_CALENDAR_ID', 'primary'),
         // Off by default: when true, google:sync-calendar runs every 5 minutes.
         'calendar_sync' => (bool) env('GOOGLE_CALENDAR_SYNC', false),
+        // Off by default: when true, every class made, moved, edited or
+        // cancelled in Scholars is pushed to the calendar (with a Meet link).
+        'calendar_push' => (bool) env('GOOGLE_CALENDAR_PUSH', false),
+        // With calendar_push: also set the Meet room to Trusted access with
+        // auto-record and make the teacher co-host (Meet REST API; needs the
+        // meetings.space.settings scope in domain-wide delegation).
+        'meet_settings' => (bool) env('GOOGLE_MEET_SETTINGS', false),
+        // Comma-separated emails. When set, only these are invited as guests
+        // (use it on the test site so real teachers get no test invites).
+        'guest_allowlist' => array_values(array_filter(array_map(
+            fn ($e) => strtolower(trim($e)),
+            explode(',', (string) env('GOOGLE_PUSH_GUEST_ALLOWLIST', ''))
+        ))),
+        // Google's emails to guests: all (invite, update, cancel) or none.
+        'send_updates' => env('GOOGLE_CALENDAR_SEND_UPDATES', 'all') === 'none' ? 'none' : 'all',
     ],
 
 ];

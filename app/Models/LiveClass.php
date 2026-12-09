@@ -3,12 +3,15 @@
 namespace App\Models;
 
 use App\Enums\LiveClassStatus;
+use App\Observers\LiveClassGoogleObserver;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
+#[ObservedBy([LiveClassGoogleObserver::class])]
 class LiveClass extends Model
 {
     /**

@@ -15,9 +15,13 @@ class GoogleWorkspaceClient
 {
     public const SCOPE_CALENDAR_EVENTS = 'https://www.googleapis.com/auth/calendar.events';
 
+    public const SCOPE_MEET_SETTINGS = 'https://www.googleapis.com/auth/meetings.space.settings';
+
     private const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 
     private const CALENDAR_URL = 'https://www.googleapis.com/calendar/v3/calendars/';
+
+    private const MEET_URL = 'https://meet.googleapis.com/v2/';
 
     /** @var array<string, mixed>|null */
     private ?array $credentials = null;
@@ -164,6 +168,112 @@ class GoogleWorkspaceClient
         } while ($pageToken);
 
         return $events;
+    }
+
+    /**
+     * Create an event. With conferenceData.createRequest in $event, Google
+     * makes a Meet room for it (conferenceDataVersion=1).
+     *
+     * @param  array<string, mixed>  $event
+     * @return array<string, mixed>
+     */
+    public function insertEvent(array $event, string $sendUpdates = 'all'): array
+    {
+        return $this->calendarCall('post', 'events', $event, $sendUpdates);
+    }
+
+    /**
+     * Change some fields of an event.
+     *
+     * @param  array<string, mixed>  $fields
+     * @return array<string, mixed>
+     */
+    public function patchEvent(string $eventId, array $fields, string $sendUpdates = 'all'): array
+    {
+        return $this->calendarCall('patch', 'events/'.rawurlencode($eventId), $fields, $sendUpdates);
+    }
+
+    /** Delete an event; one that is already gone counts as deleted. */
+    public function deleteEvent(string $eventId, string $sendUpdates = 'all'): void
+    {
+        $response = Http::withToken($this->accessToken())->timeout(20)
+            ->withQueryParameters(['sendUpdates' => $sendUpdates])
+            ->delete(self::CALENDAR_URL.rawurlencode($this->calendarId()).'/events/'.rawurlencode($eventId));
+
+        if ($response->failed() && ! in_array($response->status(), [404, 410], true)) {
+            throw new GoogleApiException('Google Calendar', $response->status(), (string) $response->json('error.message', $response->body()));
+        }
+    }
+
+    /**
+     * A Meet room, looked up by its meeting code ("abc-mnop-xyz"). The result's
+     * "name" ("spaces/…") is what patchMeetSpace and addMeetCoHost need.
+     *
+     * @return array<string, mixed>
+     */
+    public function meetSpace(string $meetingCode): array
+    {
+        return $this->meetCall('get', 'spaces/'.rawurlencode($meetingCode));
+    }
+
+    /**
+     * Change a Meet room's settings, e.g. ['accessType' => 'TRUSTED'].
+     *
+     * @param  array<string, mixed>  $config
+     * @param  list<string>  $fields  updateMask paths, e.g. config.accessType
+     * @return array<string, mixed>
+     */
+    public function patchMeetSpace(string $spaceName, array $config, array $fields): array
+    {
+        return $this->meetCall('patch', $spaceName.'?updateMask='.implode(',', $fields), ['config' => $config]);
+    }
+
+    /**
+     * Make someone a co-host of a Meet room.
+     *
+     * @return array<string, mixed>
+     */
+    public function addMeetCoHost(string $spaceName, string $email): array
+    {
+        return $this->meetCall('post', $spaceName.'/members', ['email' => $email, 'role' => 'COHOST']);
+    }
+
+    /**
+     * @param  array<string, mixed>  $body
+     * @return array<string, mixed>
+     */
+    private function calendarCall(string $method, string $path, array $body, string $sendUpdates): array
+    {
+        $url = self::CALENDAR_URL.rawurlencode($this->calendarId()).'/'.$path
+            .'?'.http_build_query(['conferenceDataVersion' => 1, 'sendUpdates' => $sendUpdates]);
+        $request = Http::withToken($this->accessToken())->timeout(30);
+        $response = $method === 'patch' ? $request->patch($url, $body) : $request->post($url, $body);
+
+        if ($response->failed()) {
+            throw new GoogleApiException('Google Calendar', $response->status(), (string) $response->json('error.message', $response->body()));
+        }
+
+        return (array) $response->json();
+    }
+
+    /**
+     * @param  array<string, mixed>  $body
+     * @return array<string, mixed>
+     */
+    private function meetCall(string $method, string $path, array $body = []): array
+    {
+        $request = Http::withToken($this->accessToken(self::SCOPE_MEET_SETTINGS))->timeout(20);
+        $response = match ($method) {
+            'get' => $request->get(self::MEET_URL.$path),
+            'patch' => $request->patch(self::MEET_URL.$path, $body),
+            default => $request->post(self::MEET_URL.$path, $body),
+        };
+
+        if ($response->failed()) {
+            throw new GoogleApiException('Google Meet', $response->status(), (string) $response->json('error.message', $response->body()));
+        }
+
+        return (array) $response->json();
     }
 
     /** @param array<string, mixed> $creds */

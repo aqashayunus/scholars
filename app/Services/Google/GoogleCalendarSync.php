@@ -36,6 +36,15 @@ class GoogleCalendarSync
      */
     public function run(bool $dryRun = false, int $days = 60): array
     {
+        // What this sync changes in Scholars came from Google: don't push it back.
+        return GoogleCalendarPush::muted(fn () => $this->pull($dryRun, $days));
+    }
+
+    /**
+     * @return array{created: list<string>, rescheduled: list<string>, updated: list<string>, cancelled: list<string>, unlinked: list<string>, skipped: list<string>}
+     */
+    private function pull(bool $dryRun, int $days): array
+    {
         $result = ['created' => [], 'rescheduled' => [], 'updated' => [], 'cancelled' => [], 'unlinked' => [], 'skipped' => []];
         $tz = (string) config('app.timezone');
         $from = now()->subDay();
@@ -49,7 +58,8 @@ class GoogleCalendarSync
             }
             $seen[] = $eventId;
             $summary = trim((string) ($event['summary'] ?? ''));
-            $existing = LiveClass::where('google_event_id', $eventId)->first();
+            $existing = LiveClass::where('google_event_id', $eventId)->first()
+                ?? $this->pushedFromScholars($event, $eventId, $dryRun);
 
             // Cancelled in Google (one week of a weekly class, or the whole event)
             if (($event['status'] ?? '') === 'cancelled') {
@@ -84,7 +94,11 @@ class GoogleCalendarSync
 
             $title = trim((string) preg_replace(self::CODE_PATTERN, '', $summary)) ?: $course->title;
             $duration = max(15, min(300, (int) $startAt->diffInMinutes($endAt)));
-            $teacherId = $this->teacherFromGuests($event) ?? $course->teacher_id;
+            // For an event Scholars pushed, Scholars decides the teacher (the
+            // guest may be left out on the test site by the allowlist).
+            $teacherId = $existing && isset($event['extendedProperties']['private'][GoogleCalendarPush::PROPERTY])
+                ? $existing->teacher_id
+                : ($this->teacherFromGuests($event) ?? $course->teacher_id);
             $meetingUrl = $event['hangoutLink'] ?? $existing?->meeting_url;
 
             if (! $existing) {
@@ -163,6 +177,28 @@ class GoogleCalendarSync
         $at = Cache::get(self::LAST_RUN_KEY);
 
         return is_string($at) ? Carbon::parse($at) : null;
+    }
+
+    /**
+     * An event Scholars pushed (GoogleCalendarPush tags it with the class id)
+     * whose id the class row doesn't hold yet, e.g. the sync ran between the
+     * event being made and the push saving its id. Links them, so the sync
+     * never makes a second class for it.
+     *
+     * @param  array<string, mixed>  $event
+     */
+    private function pushedFromScholars(array $event, string $eventId, bool $dryRun): ?LiveClass
+    {
+        $id = $event['extendedProperties']['private'][GoogleCalendarPush::PROPERTY] ?? null;
+        if (! is_numeric($id)) {
+            return null;
+        }
+        $liveClass = LiveClass::whereKey((int) $id)->whereNull('google_event_id')->first();
+        if ($liveClass && ! $dryRun) {
+            $liveClass->forceFill(['google_event_id' => $eventId])->saveQuietly();
+        }
+
+        return $liveClass;
     }
 
     private function courseFromTitle(string $summary): ?Course
