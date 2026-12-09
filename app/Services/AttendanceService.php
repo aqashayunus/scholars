@@ -325,6 +325,12 @@ class AttendanceService
                     continue;
                 }
 
+                // A student the teacher has not marked yet stays as they are:
+                // saving them would stamp verified_at and show them as Verified.
+                if ($normalized === StudentAttendance::STATUS_PENDING) {
+                    continue;
+                }
+
                 $attendance = StudentAttendance::where('student_id', $studentId)
                     ->where('live_class_id', $liveClass->id)
                     ->lockForUpdate()
@@ -356,7 +362,6 @@ class AttendanceService
                     StudentAttendance::STATUS_LATE => AttendanceEvent::TYPE_TEACHER_MARKED_LATE,
                     StudentAttendance::STATUS_ABSENT => AttendanceEvent::TYPE_TEACHER_MARKED_ABSENT,
                     StudentAttendance::STATUS_EXCUSED => AttendanceEvent::TYPE_TEACHER_MARKED_EXCUSED,
-                    default => AttendanceEvent::TYPE_ATTENDANCE_VERIFIED,
                 };
 
                 $this->logEvent(

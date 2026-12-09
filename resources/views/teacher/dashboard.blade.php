@@ -271,13 +271,13 @@
                         </div>
                     </a>
 
-                    <a href="{{ route('teacher.monitoring') }}" class="p-3 rounded-2xl border border-gray-100 hover:bg-gray-50 hover:shadow-sm flex items-center gap-3 transition-all">
+                    <a href="{{ route('teacher.classes', ['tab' => 'past']) }}" class="p-3 rounded-2xl border border-gray-100 hover:bg-gray-50 hover:shadow-sm flex items-center gap-3 transition-all">
                         <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-emerald-500/20">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
                         </div>
                         <div>
                             <p class="font-bold text-gray-900">Mark Attendance</p>
-                            <p class="text-[10px] text-gray-500 font-medium">Monitoring</p>
+                            <p class="text-[10px] text-gray-500 font-medium">Past sessions</p>
                         </div>
                     </a>
 

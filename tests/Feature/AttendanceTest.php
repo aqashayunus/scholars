@@ -348,6 +348,54 @@ class AttendanceTest extends TestCase
     }
 
     /**
+     * A student the teacher left unmarked is not saved and not shown as Verified.
+     */
+    public function test_unmarked_student_is_not_saved_or_verified(): void
+    {
+        $response = $this->actingAs($this->teacherUser)
+            ->postJson(route('teacher.classes.attendance.save', $this->liveClass->id), [
+                'records' => [
+                    ['student_id' => $this->student->id, 'status' => StudentAttendance::STATUS_PENDING],
+                ],
+            ]);
+
+        $response->assertOk()->assertJson(['success' => true, 'count' => 0]);
+        $this->assertDatabaseMissing('student_attendances', [
+            'student_id' => $this->student->id,
+            'live_class_id' => $this->liveClass->id,
+        ]);
+
+        // A join record awaiting verification stays unverified too.
+        $joined = StudentAttendance::create([
+            'student_id' => $this->student->id,
+            'live_class_id' => $this->liveClass->id,
+            'status' => StudentAttendance::STATUS_PENDING,
+            'joined_at' => now(),
+        ]);
+
+        $this->actingAs($this->teacherUser)
+            ->postJson(route('teacher.classes.attendance.save', $this->liveClass->id), [
+                'records' => [
+                    ['student_id' => $this->student->id, 'status' => StudentAttendance::STATUS_PENDING],
+                ],
+            ])->assertOk();
+
+        $this->assertNull($joined->fresh()->verified_at);
+    }
+
+    /**
+     * The dashboard's Mark Attendance shortcut opens My Classes on Past Sessions,
+     * where attendance is marked (Student Monitoring is view-only).
+     */
+    public function test_dashboard_mark_attendance_link_opens_past_sessions(): void
+    {
+        $this->actingAs($this->teacherUser)
+            ->get(route('teacher.dashboard'))
+            ->assertOk()
+            ->assertSee(route('teacher.classes', ['tab' => 'past']), false);
+    }
+
+    /**
      * Test 7: Student Attendance Correction Request Workflow (Improvement #6).
      */
     public function test_student_correction_request_lifecycle(): void

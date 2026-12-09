@@ -51,6 +51,18 @@
                         alert('No active class session selected.');
                         return;
                     }
+                    const valid = ['attended', 'late', 'absent', 'excused'];
+                    const unmarked = this.attendanceRecords.filter(function(r) { return !valid.includes(r.status); });
+                    if (unmarked.length === this.attendanceRecords.length) {
+                        this.attendanceSaveError = 'Choose Present, Late, Absent or Excused for each student before saving.';
+                        return;
+                    }
+                    if (unmarked.length > 0) {
+                        const names = unmarked.map(function(r) { return r.name; }).join(', ');
+                        if (!confirm(unmarked.length + ' student(s) are not marked yet and will be left unverified:\n\n' + names + '\n\nSave the others anyway?')) {
+                            return;
+                        }
+                    }
                     this.isSavingAttendance = true;
                     this.attendanceSaveSuccess = '';
                     this.attendanceSaveError = '';
@@ -74,6 +86,9 @@
                         });
                         const data = await res.json();
                         if (res.ok && data.success) {
+                            this.attendanceRecords.forEach(function(r) {
+                                if (valid.includes(r.status)) { r.verified = true; }
+                            });
                             this.attendanceSaveSuccess = data.message || 'Attendance verified and saved successfully!';
                             setTimeout(() => { this.attendanceSaveSuccess = ''; }, 4500);
                         } else {
