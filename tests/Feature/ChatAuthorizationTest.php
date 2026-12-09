@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Course;
 use App\Models\Enrollment;
+use App\Models\LiveClass;
 use App\Models\Student;
 use App\Models\Teacher;
 use App\Models\User;
@@ -135,6 +136,44 @@ class ChatAuthorizationTest extends TestCase
         $response = $this->findOrCreate($teacherUser, $student->user_id);
 
         $response->assertSuccessful();
+    }
+
+    public function test_relief_teacher_can_message_the_students_and_parents_of_a_session_they_teach(): void
+    {
+        $owner = $this->makeTeacherWithUser('owner@test.com');
+        $relief = $this->makeTeacherWithUser('relief@test.com');
+        $course = Course::factory()->create(['teacher_id' => $owner->id]);
+        LiveClass::create([
+            'course_id' => $course->id,
+            'teacher_id' => $relief->id,
+            'title' => 'Covered session',
+            'scheduled_at' => now()->addDay(),
+            'duration_minutes' => 60,
+        ]);
+        $parent = $this->makeParent('reliefparent@test.com');
+        $student = $this->makeStudentWithUser('reliefkid@test.com', $parent->id);
+        Enrollment::create(['student_id' => $student->id, 'course_id' => $course->id, 'status' => 'active']);
+
+        $reliefUser = User::find($relief->user_id);
+
+        $this->findOrCreate($reliefUser, $student->user_id)->assertSuccessful();
+        $this->findOrCreate($reliefUser, $parent->id)->assertSuccessful();
+
+        $ids = collect($this->actingAs($reliefUser)->getJson(route('chat.directory'))->assertOk()->json())
+            ->pluck('contact_id');
+        $this->assertContains($student->user_id, $ids->all());
+    }
+
+    public function test_teacher_of_another_course_still_cannot_message_that_student(): void
+    {
+        $owner = $this->makeTeacherWithUser('owner2@test.com');
+        $other = $this->makeTeacherWithUser('other2@test.com');
+        $course = Course::factory()->create(['teacher_id' => $owner->id]);
+        $student = $this->makeStudentWithUser('kid2@test.com');
+        Enrollment::create(['student_id' => $student->id, 'course_id' => $course->id, 'status' => 'active']);
+        Course::factory()->create(['teacher_id' => $other->id]);
+
+        $this->findOrCreate(User::find($other->user_id), $student->user_id)->assertStatus(403);
     }
 
     public function test_teacher_cannot_message_a_student_not_enrolled_in_their_course(): void

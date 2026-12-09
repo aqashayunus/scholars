@@ -185,50 +185,122 @@ class MessagingServiceContractTest extends TestCase
         $this->assertNull(ConversationParticipant::where('conversation_id', $conv->id)->where('user_id', $b->id)->first()->muted_at);
     }
 
-    public function test_clearing_a_chat_deletes_its_messages_but_keeps_the_conversation(): void
+    /** @return list<int> the message ids $user is served for $conv */
+    private function visibleMessageIds(User $user, Conversation $conv): array
+    {
+        return collect($this->actingAs($user)->getJson(route('chat.conversations.messages', $conv->id))
+            ->assertOk()->json('messages'))->pluck('id')->all();
+    }
+
+    /** @return list<int> the conversation ids in $user's chat list */
+    private function listedConversationIds(User $user): array
+    {
+        return collect($this->actingAs($user)->getJson(route('chat.contacts'))
+            ->assertOk()->json())->pluck('conversation_id')->all();
+    }
+
+    public function test_clearing_a_chat_hides_it_for_me_only_and_deletes_nothing(): void
     {
         $a = $this->makeUser('parent', 'a8@test.com');
         $b = $this->makeUser('student', 'b8@test.com');
         $conv = $this->makeDirectConversation($a, $b);
-        ChatMessage::factory()->create(['conversation_id' => $conv->id, 'sender_id' => $b->id]);
+        $old = ChatMessage::factory()->create(['conversation_id' => $conv->id, 'sender_id' => $b->id]);
 
-        $response = $this->actingAs($a)->deleteJson(route('chat.conversations.clear', $conv->id));
+        $this->actingAs($a)->deleteJson(route('chat.conversations.clear', $conv->id))->assertOk();
 
-        $response->assertOk();
-        $this->assertSame(0, ChatMessage::where('conversation_id', $conv->id)->count());
-        $this->assertNotNull(Conversation::find($conv->id));
-        $this->assertNull($conv->fresh()->last_message_id);
+        $this->assertNotNull(ChatMessage::find($old->id));       // nothing deleted
+        $this->assertSame([], $this->visibleMessageIds($a, $conv));
+        $this->assertSame([$old->id], $this->visibleMessageIds($b, $conv)); // the other person keeps it
+
+        $new = ChatMessage::factory()->create(['conversation_id' => $conv->id, 'sender_id' => $b->id]);
+        $this->assertSame([$new->id], $this->visibleMessageIds($a, $conv));
     }
 
-    public function test_deleting_a_conversation_soft_deletes_it_and_its_messages(): void
+    public function test_deleting_a_chat_removes_it_from_my_list_until_a_new_message(): void
     {
         $a = $this->makeUser('parent', 'a9@test.com');
         $b = $this->makeUser('student', 'b9@test.com');
         $conv = $this->makeDirectConversation($a, $b);
-        ChatMessage::factory()->create(['conversation_id' => $conv->id, 'sender_id' => $b->id]);
+        $old = ChatMessage::factory()->create(['conversation_id' => $conv->id, 'sender_id' => $b->id]);
+        $conv->update(['last_message_id' => $old->id]);
 
-        $response = $this->actingAs($a)->deleteJson(route('chat.conversations.delete', $conv->id));
+        $this->actingAs($a)->deleteJson(route('chat.conversations.delete', $conv->id))->assertOk();
 
-        $response->assertOk();
-        $this->assertSoftDeleted('conversations', ['id' => $conv->id]);
-        $this->assertSame(0, ChatMessage::where('conversation_id', $conv->id)->count());
+        $this->assertDatabaseHas('conversations', ['id' => $conv->id, 'deleted_at' => null]);
+        $this->assertNotNull(ChatMessage::find($old->id));
+        $this->assertNotContains($conv->id, $this->listedConversationIds($a));
+        $this->assertContains($conv->id, $this->listedConversationIds($b));
+
+        $this->actingAs($b)->postJson(route('chat.conversations.messages.send', $conv->id), ['body' => 'Hello again'])
+            ->assertStatus(201);
+        $this->assertContains($conv->id, $this->listedConversationIds($a));
     }
 
-    public function test_clear_all_chats_wipes_only_the_current_users_own_conversations(): void
+    public function test_clear_all_chats_hides_my_chats_and_deletes_nothing(): void
     {
         $a = $this->makeUser('parent', 'a10@test.com');
         $b = $this->makeUser('student', 'b10@test.com');
         $myConv = $this->makeDirectConversation($a, $b);
+        ChatMessage::factory()->create(['conversation_id' => $myConv->id, 'sender_id' => $b->id]);
 
-        $c = $this->makeUser('parent', 'c10@test.com');
-        $d = $this->makeUser('student', 'd10@test.com');
+        $this->actingAs($a)->deleteJson(route('chat.conversations.clear-all'))->assertOk();
+
+        $this->assertDatabaseHas('conversations', ['id' => $myConv->id, 'deleted_at' => null]);
+        $this->assertSame(1, ChatMessage::where('conversation_id', $myConv->id)->count());
+        $this->assertNotContains($myConv->id, $this->listedConversationIds($a));
+        $this->assertSame(1, count($this->visibleMessageIds($b, $myConv)));
+    }
+
+    public function test_admin_clear_all_no_longer_wipes_the_schools_chats(): void
+    {
+        $admin = $this->makeUser('admin', 'admin10@test.com');
+        $c = $this->makeUser('parent', 'c11@test.com');
+        $d = $this->makeUser('student', 'd11@test.com');
         $othersConv = $this->makeDirectConversation($c, $d);
+        ChatMessage::factory()->create(['conversation_id' => $othersConv->id, 'sender_id' => $c->id]);
 
-        $response = $this->actingAs($a)->deleteJson(route('chat.conversations.clear-all'));
+        $this->actingAs($admin)->deleteJson(route('chat.conversations.clear-all'))->assertOk();
 
-        $response->assertOk();
-        $this->assertSoftDeleted('conversations', ['id' => $myConv->id]);
         $this->assertDatabaseHas('conversations', ['id' => $othersConv->id, 'deleted_at' => null]);
+        $this->assertSame(1, ChatMessage::where('conversation_id', $othersConv->id)->count());
+    }
+
+    public function test_admin_cannot_delete_a_chat_between_other_users(): void
+    {
+        $admin = $this->makeUser('admin', 'admin12@test.com');
+        $c = $this->makeUser('parent', 'c12@test.com');
+        $d = $this->makeUser('student', 'd12@test.com');
+        $conv = $this->makeDirectConversation($c, $d);
+        ChatMessage::factory()->create(['conversation_id' => $conv->id, 'sender_id' => $c->id]);
+
+        $this->actingAs($admin)->deleteJson(route('chat.conversations.delete', $conv->id))
+            ->assertStatus(422)
+            ->assertJsonPath('error', 'Chats between other users are kept for safety. Set the status to Closed instead.');
+
+        $this->assertDatabaseHas('conversations', ['id' => $conv->id, 'deleted_at' => null]);
+        $this->assertSame(1, ChatMessage::where('conversation_id', $conv->id)->count());
+    }
+
+    public function test_a_monitoring_parent_still_sees_messages_their_child_cleared(): void
+    {
+        $parent = $this->makeUser('parent', 'mon13@test.com');
+        $childUser = $this->makeUser('student', 'child13@test.com');
+        $student = Student::factory()->create(['user_id' => $childUser->id, 'parent_user_id' => $parent->id, 'level' => 'SPM']);
+        DB::table('parent_student')->insert([
+            'parent_user_id' => $parent->id, 'student_id' => $student->id,
+            'relationship' => 'Guardian', 'status' => 'active', 'is_primary' => true,
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $teacher = $this->makeUser('teacher', 't13@test.com');
+        $conv = $this->makeDirectConversation($childUser, $teacher);
+        $msg = ChatMessage::factory()->create(['conversation_id' => $conv->id, 'sender_id' => $teacher->id]);
+
+        $this->actingAs($childUser)->deleteJson(route('chat.conversations.clear', $conv->id))->assertOk();
+
+        $ids = collect($this->actingAs($parent)
+            ->getJson(route('chat.monitor.child-conversation', [$student->id, $conv->id]))
+            ->assertOk()->json('messages'))->pluck('id')->all();
+        $this->assertSame([$msg->id], $ids);
     }
 
     // ── Parental monitoring ──────────────────────────────────────────────

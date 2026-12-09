@@ -15,10 +15,13 @@ class ConversationParticipant extends Model
         'conversation_id', 'user_id', 'role',
         'last_read_message_id', 'last_read_at',
         'muted_at', 'archived_at', 'joined_at', 'left_at',
+        'cleared_up_to_id', 'hidden_at',
     ];
 
     protected $casts = [
         'last_read_at' => 'datetime',
+        'hidden_at' => 'datetime',
+        'cleared_up_to_id' => 'integer',
         'muted_at' => 'datetime',
         'archived_at' => 'datetime',
         'joined_at' => 'datetime',

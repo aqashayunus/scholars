@@ -63,7 +63,7 @@
                 </div>
                 <h4 class="text-sm font-bold text-slate-800 mb-1">Clear all chats?</h4>
                 <p class="text-[11px] text-slate-500 mb-4 leading-relaxed">
-                    This will remove all conversation blocks and message history. This action cannot be undone.
+                    This clears all chats from your list. The other person in each chat still sees the messages, and a chat comes back when someone sends a new message.
                 </p>
                 <div class="flex items-center gap-2">
                     <button @click="showClearAllModal = false"
@@ -102,7 +102,7 @@
                 </div>
                 <h4 class="text-sm font-bold text-slate-800 mb-1">Delete chat?</h4>
                 <p class="text-[11px] text-slate-500 mb-4 leading-relaxed">
-                    Delete <span class="font-semibold text-slate-700" x-text="targetDeleteContact?.contact_name || 'this conversation'"></span>? The chat and all messages will be removed.
+                    Delete <span class="font-semibold text-slate-700" x-text="targetDeleteContact?.contact_name || 'this conversation'"></span>? It is removed from your list only. They still see the messages, and the chat comes back if they send a new one.
                 </p>
                 <div class="flex items-center gap-2">
                     <button @click="showDeleteConvModal = false"
@@ -141,7 +141,7 @@
                 </div>
                 <h4 class="text-sm font-bold text-slate-800 mb-1">Clear messages?</h4>
                 <p class="text-[11px] text-slate-500 mb-4 leading-relaxed">
-                    Messages in this conversation will be permanently removed.
+                    Messages are cleared for you only. The other person still sees them.
                 </p>
                 <div class="flex items-center gap-2">
                     <button @click="showClearModal = false"
@@ -1470,7 +1470,10 @@ function OlympiaChatWidget() {
                     'X-CSRF-TOKEN': window.__CHAT_CONFIG__.csrf,
                 }
             })
-            .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+            .then(r => r.json().catch(() => ({})).then(body => {
+                if (!r.ok) throw new Error(body.error || 'Failed to delete conversation. Please try again.');
+                return body;
+            }))
             .then(res => {
                 if (res.ok) {
                     this.contacts = this.contacts.filter(c => c.conversation_id !== convId);
@@ -1482,8 +1485,9 @@ function OlympiaChatWidget() {
                     this.targetDeleteContact = null;
                 }
             })
-            .catch(() => {
-                alert('Failed to delete conversation. Please try again.');
+            .catch((err) => {
+                this.showDeleteConvModal = false;
+                alert(err.message);
             })
             .finally(() => {
                 this.deletingConv = false;

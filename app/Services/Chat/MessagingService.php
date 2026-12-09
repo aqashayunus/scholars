@@ -10,6 +10,7 @@ use App\Models\Conversation;
 use App\Models\ConversationParticipant;
 use App\Models\Course;
 use App\Models\Enrollment;
+use App\Models\LiveClass;
 use App\Models\Student;
 use App\Models\Teacher;
 use App\Models\User;
@@ -50,7 +51,7 @@ class MessagingService
             ->filter(function ($p) use ($me) {
                 return ChatMessage::where('conversation_id', $p->conversation_id)
                     ->where('sender_id', '!=', $me)
-                    ->where('id', '>', (int) ($p->last_read_message_id ?? 0))
+                    ->where('id', '>', max((int) ($p->last_read_message_id ?? 0), (int) ($p->cleared_up_to_id ?? 0)))
                     ->exists();
             })
             ->count();
@@ -82,12 +83,22 @@ class MessagingService
                     return null;
                 }
 
-                $other = $conv->otherParticipant($myId);
+                $clearedUpTo = (int) ($p->cleared_up_to_id ?? 0);
                 $lastMsg = $conv->lastMessage;
+                if ($lastMsg && $lastMsg->id <= $clearedUpTo) {
+                    $lastMsg = null; // cleared by me; the other person still sees it
+                }
+
+                // Deleted by me: out of my list until a newer message arrives.
+                if ($p->hidden_at !== null && ! $lastMsg) {
+                    return null;
+                }
+
+                $other = $conv->otherParticipant($myId);
 
                 $unread = ChatMessage::where('conversation_id', $conv->id)
                     ->where('sender_id', '!=', $myId)
-                    ->where('id', '>', (int) ($p->last_read_message_id ?? 0))
+                    ->where('id', '>', max((int) ($p->last_read_message_id ?? 0), $clearedUpTo))
                     ->count();
 
                 // Educational context preview if available
@@ -192,7 +203,7 @@ class MessagingService
         if ($me->isTeacher()) {
             $teacher = $me->teacherProfile;
             if ($teacher) {
-                $enrollments = Enrollment::whereHas('course', fn ($q) => $q->where('teacher_id', $teacher->id))
+                $enrollments = Enrollment::whereIn('course_id', $this->courseIdsTaughtBy($me->id))
                     ->with(['student.user', 'student.parents', 'course'])
                     ->get();
 
@@ -330,6 +341,11 @@ class MessagingService
                     $existing->restore();
                 }
 
+                // Starting a chat I deleted earlier brings it back to my list.
+                ConversationParticipant::where('conversation_id', $existing->id)
+                    ->where('user_id', $me->id)
+                    ->update(['hidden_at' => null]);
+
                 return response()->json(['conversation_id' => $existing->id]);
             }
 
@@ -394,10 +410,12 @@ class MessagingService
         $sinceId = (int) $request->query('since_id', 0);
         $perPage = (int) $request->query('per_page', 25);
         $perPage = min($perPage, 50);
+        $clearedUpTo = $this->clearedUpTo($conversationId, auth()->user()->id);
 
         if ($sinceId === 0) {
             // Initial load: fetch newest N messages and reverse to ascending chronological order (oldest -> newest)
             $messages = ChatMessage::where('conversation_id', $conversationId)
+                ->where('id', '>', $clearedUpTo)
                 ->with(['sender', 'attachments', 'reads'])
                 ->orderBy('id', 'desc')
                 ->limit($perPage)
@@ -408,7 +426,7 @@ class MessagingService
             // Delta poll: only new messages after since_id in ascending order
             $messages = ChatMessage::where('conversation_id', $conversationId)
                 ->with(['sender', 'attachments', 'reads'])
-                ->where('id', '>', $sinceId)
+                ->where('id', '>', max($sinceId, $clearedUpTo))
                 ->orderBy('id', 'asc')
                 ->get();
         }
@@ -452,7 +470,7 @@ class MessagingService
         return response()->json([
             'messages' => $formatted,
             'next_cursor' => $messages->isNotEmpty() ? $messages->max('id') : $sinceId,
-            'has_more' => $sinceId === 0 && ChatMessage::where('conversation_id', $conversationId)->count() > $perPage,
+            'has_more' => $sinceId === 0 && ChatMessage::where('conversation_id', $conversationId)->where('id', '>', $clearedUpTo)->count() > $perPage,
             'other_last_read_id' => $otherLastReadId,
         ]);
     }
@@ -469,9 +487,11 @@ class MessagingService
 
         $beforeId = (int) $request->query('before_id', PHP_INT_MAX);
         $perPage = 20;
+        $clearedUpTo = $this->clearedUpTo($conversationId, auth()->user()->id);
 
         $messages = ChatMessage::where('conversation_id', $conversationId)
             ->with(['sender', 'attachments', 'reads'])
+            ->where('id', '>', $clearedUpTo)
             ->where('id', '<', $beforeId)
             ->orderBy('id', 'desc')
             ->limit($perPage)
@@ -481,7 +501,7 @@ class MessagingService
 
         return response()->json([
             'messages' => $messages->map(fn ($m) => $this->formatMessage($m, $me)),
-            'has_more' => ChatMessage::where('conversation_id', $conversationId)->where('id', '<', $messages->first()?->id ?? 0)->exists(),
+            'has_more' => ChatMessage::where('conversation_id', $conversationId)->where('id', '>', $clearedUpTo)->where('id', '<', $messages->first()?->id ?? 0)->exists(),
         ]);
     }
 
@@ -702,76 +722,108 @@ class MessagingService
         $conv = Conversation::findOrFail($conversationId);
         abort_unless($conv->hasParticipant($me), 403, 'Unauthorized.');
 
-        // Soft-delete all active messages in this conversation
-        ChatMessage::where('conversation_id', $conversationId)->delete();
-
-        // Reset conversation last message pointer
-        $conv->update(['last_message_id' => null]);
-
-        // Reset participant last read message pointers
-        ConversationParticipant::where('conversation_id', $conversationId)
-            ->update([
-                'last_read_message_id' => null,
-                'last_read_at' => now(),
-            ]);
+        // Only for me: the other person, a monitoring parent and the admin
+        // still see every message.
+        $this->hideForUser($conversationId, auth()->user()->id, hide: false);
 
         return response()->json([
             'ok' => true,
-            'message' => 'Chat cleared successfully.',
+            'message' => 'Chat cleared for you.',
         ]);
     }
 
     // ─────────────────────────────────────────────────────────────────────────
-    // 11c. CLEAR ALL CONVERSATIONS (WIPE ALL CHAT BLOCKS & MESSAGES)
+    // 11c. CLEAR ALL CONVERSATIONS (MY OWN LIST ONLY)
     // ─────────────────────────────────────────────────────────────────────────
 
     public function clearAllChats(Request $request): JsonResponse
     {
         $me = auth()->user();
 
-        if ($me->isAdmin()) {
-            // Admin: wipe all active conversations and their messages
-            $convs = Conversation::whereNull('deleted_at')->get();
-            foreach ($convs as $conv) {
-                ChatMessage::where('conversation_id', $conv->id)->delete();
-                $conv->delete();
-            }
-        } else {
-            // Non-admin: clear all conversations current user participates in
-            $convIds = ConversationParticipant::where('user_id', $me->id)
-                ->pluck('conversation_id');
-
-            $convs = Conversation::whereIn('id', $convIds)->whereNull('deleted_at')->get();
-            foreach ($convs as $conv) {
-                ChatMessage::where('conversation_id', $conv->id)->delete();
-                $conv->delete();
-            }
-        }
+        // Admins too: this clears the admin's own chat list, never the
+        // school's conversations (it used to wipe every conversation).
+        ConversationParticipant::where('user_id', $me->id)
+            ->pluck('conversation_id')
+            ->each(fn ($convId) => $this->hideForUser((int) $convId, $me->id, hide: true));
 
         return response()->json([
             'ok' => true,
-            'message' => 'All conversations and chat blocks have been cleared.',
+            'message' => 'Your chats have been cleared.',
         ]);
     }
 
     // ─────────────────────────────────────────────────────────────────────────
-    // 11d. DELETE SINGLE CONVERSATION BLOCK
+    // 11d. DELETE SINGLE CONVERSATION (FROM MY LIST ONLY)
     // ─────────────────────────────────────────────────────────────────────────
 
     public function deleteConversation(int $conversationId): JsonResponse
     {
         $me = auth()->user();
         $conv = Conversation::findOrFail($conversationId);
-        abort_unless($conv->hasParticipant($me->id) || $me->isAdmin(), 403, 'Unauthorized.');
 
-        // Soft-delete messages and conversation
-        ChatMessage::where('conversation_id', $conversationId)->delete();
-        $conv->delete();
+        if (! $conv->hasParticipant($me->id)) {
+            abort_unless($me->isAdmin(), 403, 'Unauthorized.');
+
+            return response()->json([
+                'error' => 'Chats between other users are kept for safety. Set the status to Closed instead.',
+            ], 422);
+        }
+
+        $this->hideForUser($conversationId, $me->id, hide: true);
 
         return response()->json([
             'ok' => true,
-            'message' => 'Conversation deleted successfully.',
+            'message' => 'Chat removed from your list.',
         ]);
+    }
+
+    /**
+     * Hide a conversation's messages so far from one participant only, and
+     * with $hide take it out of their list until a newer message arrives.
+     * Nothing is deleted.
+     */
+    private function hideForUser(int $conversationId, int $userId, bool $hide): void
+    {
+        $lastId = (int) (ChatMessage::where('conversation_id', $conversationId)->max('id') ?? 0);
+
+        $update = [
+            'cleared_up_to_id' => $lastId,
+            'last_read_message_id' => $lastId,
+            'last_read_at' => now(),
+        ];
+        if ($hide) {
+            $update['hidden_at'] = now();
+        }
+
+        ConversationParticipant::where('conversation_id', $conversationId)
+            ->where('user_id', $userId)
+            ->update($update);
+    }
+
+    /**
+     * Ids of the courses this teacher user teaches: as the course's teacher,
+     * or as the teacher assigned to any of its sessions (a relief teacher).
+     * The same rule the Class workspace and attendance use (OverviewService).
+     *
+     * @return Collection<int, int>
+     */
+    private function courseIdsTaughtBy(int $teacherUserId): Collection
+    {
+        $teacherIds = Teacher::where('user_id', $teacherUserId)->pluck('id');
+
+        return Course::whereIn('teacher_id', $teacherIds)->pluck('id')
+            ->merge(LiveClass::whereIn('teacher_id', $teacherIds)->pluck('course_id'))
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values();
+    }
+
+    /** The last message id this user cleared in the conversation (0 = none). */
+    private function clearedUpTo(int $conversationId, int $userId): int
+    {
+        return (int) (ConversationParticipant::where('conversation_id', $conversationId)
+            ->where('user_id', $userId)
+            ->value('cleared_up_to_id') ?? 0);
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -1154,7 +1206,7 @@ class MessagingService
             }
             if ($contact->isStudent()) {
                 $teaches = $contact->studentProfile?->enrollments()
-                    ->whereHas('course.teacher', fn ($q) => $q->where('user_id', $me->id))
+                    ->whereIn('course_id', $this->courseIdsTaughtBy($me->id))
                     ->exists();
                 if (! $teaches) {
                     return 'You can only message students enrolled in your courses.';
@@ -1168,16 +1220,17 @@ class MessagingService
                 // courses — mirrors the student-side enrollment whitelist so a
                 // teacher can't message every parent in the system, only the
                 // families they actually teach.
+                $myCourseIds = $this->courseIdsTaughtBy($me->id);
                 $teachesTheirChild = $contact->studentChildren()
                     ->wherePivot('status', 'active')
                     ->get()
                     ->contains(fn ($student) => $student->enrollments()
-                        ->whereHas('course.teacher', fn ($q) => $q->where('user_id', $me->id))
+                        ->whereIn('course_id', $myCourseIds)
                         ->exists())
                     || $contact->children()
                         ->get()
                         ->contains(fn ($student) => $student->enrollments()
-                            ->whereHas('course.teacher', fn ($q) => $q->where('user_id', $me->id))
+                            ->whereIn('course_id', $myCourseIds)
                             ->exists());
                 if (! $teachesTheirChild) {
                     return 'You can only message parents of students enrolled in your courses.';

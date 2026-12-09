@@ -7221,7 +7221,7 @@ parameters:
 		-
 			message: '#^Relation ''course'' is not found in App\\Models\\Enrollment model\.$#'
 			identifier: larastan.relationExistence
-			count: 4
+			count: 3
 			path: app/Services/Chat/MessagingService.php
 
 		-
