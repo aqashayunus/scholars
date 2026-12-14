@@ -17,6 +17,9 @@ class GoogleWorkspaceClient
 
     public const SCOPE_MEET_SETTINGS = 'https://www.googleapis.com/auth/meetings.space.settings';
 
+    /** The only scope Meet accepts for spaces.members.create (adding a co-host). */
+    public const SCOPE_MEET_CREATED = 'https://www.googleapis.com/auth/meetings.space.created';
+
     private const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 
     private const CALENDAR_URL = 'https://www.googleapis.com/calendar/v3/calendars/';
@@ -229,13 +232,14 @@ class GoogleWorkspaceClient
     }
 
     /**
-     * Make someone a co-host of a Meet room.
+     * Make someone a co-host of a Meet room. Google requires the
+     * meetings.space.created scope here; meetings.space.settings gets a 403.
      *
      * @return array<string, mixed>
      */
     public function addMeetCoHost(string $spaceName, string $email): array
     {
-        return $this->meetCall('post', $spaceName.'/members', ['email' => $email, 'role' => 'COHOST']);
+        return $this->meetCall('post', $spaceName.'/members', ['email' => $email, 'role' => 'COHOST'], self::SCOPE_MEET_CREATED);
     }
 
     /**
@@ -260,9 +264,9 @@ class GoogleWorkspaceClient
      * @param  array<string, mixed>  $body
      * @return array<string, mixed>
      */
-    private function meetCall(string $method, string $path, array $body = []): array
+    private function meetCall(string $method, string $path, array $body = [], string $scope = self::SCOPE_MEET_SETTINGS): array
     {
-        $request = Http::withToken($this->accessToken(self::SCOPE_MEET_SETTINGS))->timeout(20);
+        $request = Http::withToken($this->accessToken($scope))->timeout(20);
         $response = match ($method) {
             'get' => $request->get(self::MEET_URL.$path),
             'patch' => $request->patch(self::MEET_URL.$path, $body),

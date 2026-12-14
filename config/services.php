@@ -55,7 +55,8 @@ return [
         'calendar_push' => (bool) env('GOOGLE_CALENDAR_PUSH', false),
         // With calendar_push: also set the Meet room to Trusted access with
         // auto-record and make the teacher co-host (Meet REST API; needs the
-        // meetings.space.settings scope in domain-wide delegation).
+        // meetings.space.settings and meetings.space.created scopes in
+        // domain-wide delegation; co-host needs .created).
         'meet_settings' => (bool) env('GOOGLE_MEET_SETTINGS', false),
         // Comma-separated emails. When set, only these are invited as guests
         // (use it on the test site so real teachers get no test invites).
