@@ -7,6 +7,7 @@ use App\Models\Enrollment;
 use App\Models\LiveClass;
 use App\Models\Student;
 use App\Models\Teacher;
+use App\Services\Google\GoogleCalendarPush;
 use App\Services\Google\GoogleCalendarSync;
 use App\Services\TimetableService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -58,7 +59,10 @@ class GoogleCalendarPushTest extends TestCase
             }
             if (str_contains($url, 'meet.googleapis.com')) {
                 if ($this->meetStatus !== 200) {
-                    return Http::response(['error' => ['message' => 'Request had insufficient authentication scopes.']], $this->meetStatus);
+                    return Http::response(['error' => ['message' => 'Permission denied on resource MeetingSpace'], 'status' => 'PERMISSION_DENIED'], $this->meetStatus);
+                }
+                if ($request->method() === 'POST' && str_ends_with($url, '/v2/spaces')) {
+                    return Http::response(['name' => 'spaces/OWN1', 'meetingUri' => 'https://meet.google.com/own-room-xyz', 'meetingCode' => 'own-room-xyz']);
                 }
 
                 return Http::response($request->method() === 'GET' ? ['name' => 'spaces/SPACE1'] : []);
@@ -67,7 +71,8 @@ class GoogleCalendarPushTest extends TestCase
                 return Http::response(['items' => $this->listed]);
             }
             if ($request->method() === 'POST') {
-                return Http::response($this->createdEvent);
+                // Like Google: Calendar makes a Meet room only when asked to.
+                return Http::response(isset($request['conferenceData']) ? $this->createdEvent : ['id' => 'evt_new']);
             }
             if ($request->method() === 'DELETE') {
                 return Http::response([], 204);
@@ -97,7 +102,7 @@ class GoogleCalendarPushTest extends TestCase
             ->map(fn ($pair) => $pair[0])->values()->all();
     }
 
-    public function test_a_new_class_gets_a_google_event_with_meet_and_only_the_teacher_as_guest(): void
+    public function test_a_new_class_gets_a_google_event_with_our_own_meet_room_and_only_the_teacher_as_guest(): void
     {
         $student = Student::factory()->create();
         Enrollment::create(['student_id' => $student->id, 'course_id' => $this->course->id, 'status' => 'active']);
@@ -105,16 +110,23 @@ class GoogleCalendarPushTest extends TestCase
         $liveClass = $this->createClass();
 
         $this->assertSame('evt_new', $liveClass->fresh()->google_event_id);
-        $this->assertSame('https://meet.google.com/abc-defg-hij', $liveClass->fresh()->meeting_url);
+        $this->assertSame('https://meet.google.com/own-room-xyz', $liveClass->fresh()->meeting_url);
 
+        Http::assertSent(fn (Request $r) => $r->method() === 'POST'
+            && str_ends_with($r->url(), 'meet.googleapis.com/v2/spaces')
+            && $r['config']['accessType'] === 'TRUSTED');
         Http::assertSent(function (Request $r) use ($liveClass) {
             return $r->method() === 'POST' && str_contains($r->url(), '/calendars/primary/events')
                 && str_contains($r->url(), 'conferenceDataVersion=1')
                 && $r['summary'] === "[{$this->course->sync_code}] Algebra"
                 && $r['attendees'] === [['email' => 'cikgu@gmail.com']]
-                && $r['conferenceData']['createRequest']['conferenceSolutionKey']['type'] === 'hangoutsMeet'
+                && ! isset($r['conferenceData'])
+                && $r['location'] === 'https://meet.google.com/own-room-xyz'
+                && str_contains($r['description'], 'https://meet.google.com/own-room-xyz')
                 && $r['extendedProperties']['private']['scholarsLiveClassId'] === (string) $liveClass->id;
         });
+        Http::assertSent(fn (Request $r) => $r->method() === 'GET'
+            && str_ends_with($r->url(), 'meet.googleapis.com/v2/spaces/own-room-xyz'));
         Http::assertSent(fn (Request $r) => $r->method() === 'PATCH'
             && str_contains($r->url(), 'meet.googleapis.com/v2/spaces/SPACE1?updateMask=config.accessType,config.artifactConfig.recordingConfig.autoRecordingGeneration')
             && $r['config']['accessType'] === 'TRUSTED'
@@ -171,13 +183,34 @@ class GoogleCalendarPushTest extends TestCase
         Http::assertNotSent(fn (Request $r) => str_ends_with($r->url(), '/members'));
     }
 
-    public function test_a_meet_failure_does_not_stop_the_calendar_push(): void
+    public function test_without_meet_settings_calendar_makes_the_room_and_the_meet_api_is_not_used(): void
     {
-        $this->meetStatus = 403;
+        config(['services.google_workspace.meet_settings' => false]);
 
         $liveClass = $this->createClass();
 
-        $this->assertSame('evt_new', $liveClass->fresh()->google_event_id);
+        $this->assertSame('https://meet.google.com/abc-defg-hij', $liveClass->fresh()->meeting_url);
+        Http::assertSent(fn (Request $r) => $r->method() === 'POST' && str_contains($r->url(), '/calendar/v3/')
+            && $r['conferenceData']['createRequest']['conferenceSolutionKey']['type'] === 'hangoutsMeet');
+        Http::assertNotSent(fn (Request $r) => str_contains($r->url(), 'meet.googleapis.com'));
+    }
+
+    public function test_a_meet_failure_does_not_stop_the_push_and_calendar_makes_the_room_instead(): void
+    {
+        $this->meetStatus = 403;
+
+        $result = app(GoogleCalendarPush::class)->push($this->classWithoutPush(), true);
+
+        $this->assertSame('created', $result['action']);
+        $this->assertStringContainsString('Calendar made one instead', $result['meet'][0]);
+        $this->assertStringContainsString('could not open the room', implode("\n", $result['meet']));
+        Http::assertSent(fn (Request $r) => $r->method() === 'POST' && str_contains($r->url(), '/calendar/v3/')
+            && $r['conferenceData']['createRequest']['conferenceSolutionKey']['type'] === 'hangoutsMeet');
+    }
+
+    private function classWithoutPush(): LiveClass
+    {
+        return GoogleCalendarPush::muted(fn () => $this->createClass());
     }
 
     public function test_the_push_command_pushes_upcoming_classes_and_shows_the_meet_result(): void

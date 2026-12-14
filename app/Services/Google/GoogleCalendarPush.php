@@ -15,9 +15,13 @@ use Throwable;
  * students and parents keep joining through Scholars (fee check, join time
  * for attendance) and get Scholars' own emails and reminders.
  *
- * With meet_settings on, the Meet room is also set to Trusted access with
- * auto-record, and the teacher is made co-host. A Meet failure never stops
- * the calendar push: it is reported in the result.
+ * With meet_settings on, we create the Meet room ourselves through the Meet
+ * API (Google allows a co-host only in rooms our app created) and put its
+ * link in the event's location and description. The room is set to Trusted
+ * access with auto-record, and the teacher is made co-host. Without
+ * meet_settings, Calendar makes the room. A Meet failure never stops the
+ * calendar push: it is reported in the result, and if we cannot create the
+ * room, Calendar makes one instead.
  *
  * The other direction (Google → Scholars) is GoogleCalendarSync, which runs
  * inside muted() so its own changes are not pushed back.
@@ -82,13 +86,14 @@ class GoogleCalendarPush
             return ['action' => 'skipped: already ended', 'meet' => []];
         }
 
-        $body = $this->eventBody($liveClass, $course, $teacher);
+        $meetSettings = (bool) config('services.google_workspace.meet_settings');
         $event = null;
         $created = false;
+        $meet = [];
 
         if ($liveClass->google_event_id) {
             try {
-                $event = $this->google->patchEvent($liveClass->google_event_id, $body, $sendUpdates);
+                $event = $this->google->patchEvent($liveClass->google_event_id, $this->eventBody($liveClass, $course, $teacher), $sendUpdates);
             } catch (GoogleApiException $e) {
                 if (! $e->isGone()) {
                     throw $e;
@@ -98,10 +103,26 @@ class GoogleCalendarPush
         }
 
         if ($event === null) {
-            $body['conferenceData'] = ['createRequest' => [
-                'requestId' => (string) Str::uuid(),
-                'conferenceSolutionKey' => ['type' => 'hangoutsMeet'],
-            ]];
+            // With meet_settings, we make the room ourselves: Google lets us add
+            // a co-host only to rooms our app created, not to Calendar's rooms.
+            $space = null;
+            if ($meetSettings) {
+                try {
+                    $space = $this->google->createMeetSpace(['accessType' => 'TRUSTED']);
+                    $liveClass->meeting_url = (string) $space['meetingUri'];
+                } catch (Throwable $e) {
+                    $space = null;
+                    $meet[] = 'Meet: could not create our own room, Calendar made one instead: '.$e->getMessage();
+                }
+            }
+
+            $body = $this->eventBody($liveClass, $course, $teacher);
+            if ($space === null) {
+                $body['conferenceData'] = ['createRequest' => [
+                    'requestId' => (string) Str::uuid(),
+                    'conferenceSolutionKey' => ['type' => 'hangoutsMeet'],
+                ]];
+            }
             $event = $this->google->insertEvent($body, $sendUpdates);
             $created = true;
         }
@@ -112,9 +133,9 @@ class GoogleCalendarPush
             'google_synced_at' => now(),
         ])->saveQuietly();
 
-        $meet = ($created || $applyMeetSettings) && config('services.google_workspace.meet_settings')
-            ? $this->applyMeetSettings($event, $this->guestEmail($teacher))
-            : [];
+        if (($created || $applyMeetSettings) && $meetSettings) {
+            $meet = [...$meet, ...$this->applyMeetSettings($this->meetCode($event, $liveClass), $this->guestEmail($teacher))];
+        }
 
         return ['action' => $created ? 'created' : 'updated', 'meet' => $meet];
     }
@@ -134,15 +155,18 @@ class GoogleCalendarPush
         $start = $liveClass->scheduled_at->copy()->setTimezone($tz);
         $end = $start->copy()->addMinutes($liveClass->duration_minutes ?: 60);
         $guest = $this->guestEmail($teacher);
+        $link = (string) $liveClass->meeting_url;
 
         return [
             'summary' => '['.$course->sync_code.'] '.$liveClass->title,
-            'description' => trim(implode("\n", [
+            'location' => $link,
+            'description' => trim(implode("\n", array_filter([
                 $course->title,
-                $teacher?->user?->name ? 'Teacher: '.$teacher->user->name : '',
+                $teacher?->user?->name ? 'Teacher: '.$teacher->user->name : null,
+                $link !== '' ? 'Class link (teacher): '.$link : null,
                 '',
                 'Students and parents join through Olympia Scholars: '.url('/'),
-            ])),
+            ], fn ($line) => $line !== null))),
             'start' => ['dateTime' => $start->toRfc3339String(), 'timeZone' => $tz],
             'end' => ['dateTime' => $end->toRfc3339String(), 'timeZone' => $tz],
             'attendees' => $guest ? [['email' => $guest]] : [],
@@ -166,20 +190,40 @@ class GoogleCalendarPush
     }
 
     /**
-     * Trusted access + auto-record, and the teacher as co-host. Each step is
-     * tried on its own; the result says what worked.
+     * The Meet code ("abc-mnop-xyz") of the class's room: Calendar's own room
+     * if the event has one, else our room from meeting_url.
      *
      * @param  array<string, mixed>  $event
-     * @return list<string>
      */
-    private function applyMeetSettings(array $event, ?string $coHostEmail): array
+    private function meetCode(array $event, LiveClass $liveClass): ?string
     {
         $code = $event['conferenceData']['conferenceId'] ?? null;
-        if (! $code && isset($event['hangoutLink'])) {
-            $code = basename((string) parse_url((string) $event['hangoutLink'], PHP_URL_PATH));
+        if ($code) {
+            return (string) $code;
         }
+        foreach ([$event['hangoutLink'] ?? null, $liveClass->meeting_url] as $url) {
+            if ($url && parse_url((string) $url, PHP_URL_HOST) === 'meet.google.com') {
+                $code = trim((string) parse_url((string) $url, PHP_URL_PATH), '/');
+                if ($code !== '') {
+                    return $code;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Trusted access + auto-record, and the teacher as co-host. Each step is
+     * tried on its own; the result says what worked. Co-host works only on
+     * rooms our app created (Google refuses it on Calendar's rooms).
+     *
+     * @return list<string>
+     */
+    private function applyMeetSettings(?string $code, ?string $coHostEmail): array
+    {
         if (! $code) {
-            return ['Meet: the event has no Meet room yet'];
+            return ['Meet: the class has no Google Meet room'];
         }
 
         try {

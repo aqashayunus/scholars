@@ -220,6 +220,18 @@ class GoogleWorkspaceClient
     }
 
     /**
+     * Create a Meet room owned by admin@. Only rooms made this way (not ones
+     * Calendar makes) let us add members such as a co-host.
+     *
+     * @param  array<string, mixed>  $config  e.g. ['accessType' => 'TRUSTED']
+     * @return array<string, mixed> with "name", "meetingUri" and "meetingCode"
+     */
+    public function createMeetSpace(array $config): array
+    {
+        return $this->meetCall('post', 'spaces', ['config' => $config], self::SCOPE_MEET_CREATED);
+    }
+
+    /**
      * Change a Meet room's settings, e.g. ['accessType' => 'TRUSTED'].
      *
      * @param  array<string, mixed>  $config
