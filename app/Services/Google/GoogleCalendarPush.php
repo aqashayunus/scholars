@@ -237,11 +237,30 @@ class GoogleCalendarPush
 
         $report = [];
         try {
+            // Host management (moderation) must be ON: without it Google ignores
+            // the co-host role, so an external-Gmail teacher can't record and
+            // auto-record waits for admin@. Students keep chat, reactions and
+            // screen sharing. Meet wants each restriction named in the mask.
             $this->google->patchMeetSpace($spaceName, [
                 'accessType' => 'TRUSTED',
+                'moderation' => 'ON',
+                'moderationRestrictions' => [
+                    'chatRestriction' => 'NO_RESTRICTION',
+                    'reactionRestriction' => 'NO_RESTRICTION',
+                    'presentRestriction' => 'NO_RESTRICTION',
+                    'defaultJoinAsViewerType' => 'OFF',
+                ],
                 'artifactConfig' => ['recordingConfig' => ['autoRecordingGeneration' => 'ON']],
-            ], ['config.accessType', 'config.artifactConfig.recordingConfig.autoRecordingGeneration']);
-            $report[] = 'Meet: Trusted access + auto-record set';
+            ], [
+                'config.accessType',
+                'config.moderation',
+                'config.moderationRestrictions.chatRestriction',
+                'config.moderationRestrictions.reactionRestriction',
+                'config.moderationRestrictions.presentRestriction',
+                'config.moderationRestrictions.defaultJoinAsViewerType',
+                'config.artifactConfig.recordingConfig.autoRecordingGeneration',
+            ]);
+            $report[] = 'Meet: Trusted access + host management + auto-record set';
         } catch (Throwable $e) {
             $report[] = 'Meet: settings failed: '.$e->getMessage();
         }

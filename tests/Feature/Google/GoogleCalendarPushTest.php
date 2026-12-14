@@ -128,8 +128,14 @@ class GoogleCalendarPushTest extends TestCase
         Http::assertSent(fn (Request $r) => $r->method() === 'GET'
             && str_ends_with($r->url(), 'meet.googleapis.com/v2/spaces/own-room-xyz'));
         Http::assertSent(fn (Request $r) => $r->method() === 'PATCH'
-            && str_contains($r->url(), 'meet.googleapis.com/v2/spaces/SPACE1?updateMask=config.accessType,config.artifactConfig.recordingConfig.autoRecordingGeneration')
+            && str_contains($r->url(), 'meet.googleapis.com/v2/spaces/SPACE1?updateMask=config.accessType,config.moderation,'
+                .'config.moderationRestrictions.chatRestriction,config.moderationRestrictions.reactionRestriction,'
+                .'config.moderationRestrictions.presentRestriction,config.moderationRestrictions.defaultJoinAsViewerType,'
+                .'config.artifactConfig.recordingConfig.autoRecordingGeneration')
             && $r['config']['accessType'] === 'TRUSTED'
+            && $r['config']['moderation'] === 'ON'
+            && $r['config']['moderationRestrictions']['chatRestriction'] === 'NO_RESTRICTION'
+            && $r['config']['moderationRestrictions']['presentRestriction'] === 'NO_RESTRICTION'
             && $r['config']['artifactConfig']['recordingConfig']['autoRecordingGeneration'] === 'ON');
         Http::assertSent(fn (Request $r) => $r->method() === 'POST'
             && str_ends_with($r->url(), 'meet.googleapis.com/v2/spaces/SPACE1/members')
