@@ -1,0 +1,144 @@
+<?php
+
+namespace Tests\Feature\Admin;
+
+use App\Models\Teacher;
+use App\Models\TeacherClassClaim;
+use App\Models\User;
+use App\Services\Admin\TeacherClaimFormService;
+use App\Support\AmountInWords;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Smalot\PdfParser\Parser;
+use Tests\TestCase;
+
+/**
+ * Admin's monthly teacher claim form (14 Dec 2026, Sisi): a PDF per teacher
+ * per month, APPROVED claims only, month by class date.
+ */
+class TeacherClaimFormTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $admin;
+
+    private Teacher $teacher;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->admin = User::factory()->create(['role' => 'admin', 'name' => 'Office Admin']);
+        $this->teacher = Teacher::create([
+            'user_id' => User::factory()->create(['role' => 'teacher', 'name' => 'Siti Aminah'])->id,
+            'qualification' => 'B.Ed',
+            'experience_years' => 5,
+            'bank_name' => 'Maybank',
+            'bank_account_number' => '1234567890',
+            'bank_account_holder' => 'Siti Aminah',
+        ]);
+    }
+
+    private function claim(string $number, string $classDate, string $status = 'approved', ?Teacher $teacher = null): TeacherClassClaim
+    {
+        return TeacherClassClaim::create([
+            'claim_number' => $number,
+            'teacher_id' => ($teacher ?? $this->teacher)->id,
+            'subject_name' => 'Mathematics',
+            'class_title' => 'Algebra '.$number,
+            'class_date' => $classDate,
+            'duration_minutes' => 90,
+            'rate_per_class' => 30,
+            'amount' => 30,
+            'bank_name' => 'Maybank',
+            'bank_account_number' => '1234567890',
+            'bank_account_holder' => 'Siti Aminah',
+            'status' => $status,
+        ]);
+    }
+
+    private function pdfText(string $content): string
+    {
+        return (new Parser)->parseContent($content)->getText();
+    }
+
+    public function test_admin_downloads_a_pdf_with_only_that_months_approved_claims(): void
+    {
+        $this->claim('CLM-A1', '2026-12-03');
+        $this->claim('CLM-A2', '2026-12-31');
+        $this->claim('CLM-PENDING', '2026-12-10', 'pending');
+        $this->claim('CLM-REJECTED', '2026-12-11', 'rejected');
+        $this->claim('CLM-PAID', '2026-12-12', 'paid');
+        $this->claim('CLM-NOV', '2026-11-30');
+        $this->claim('CLM-JAN', '2027-01-01');
+        $other = Teacher::create(['user_id' => User::factory()->create(['role' => 'teacher'])->id, 'qualification' => 'B.Ed', 'experience_years' => 1]);
+        $this->claim('CLM-OTHER', '2026-12-05', 'approved', $other);
+
+        $response = $this->actingAs($this->admin)
+            ->get(route('admin.teacher-claims.form', ['teacher_id' => $this->teacher->id, 'month' => '2026-12']));
+
+        $response->assertOk()->assertHeader('content-type', 'application/pdf');
+        $this->assertStringContainsString('Claim-Form_'.$this->teacher->code.'_2026-12.pdf', (string) $response->headers->get('content-disposition'));
+
+        $text = $this->pdfText($response->getContent());
+        $this->assertStringContainsString('CLM-A1', $text);
+        $this->assertStringContainsString('CLM-A2', $text);
+        foreach (['CLM-PENDING', 'CLM-REJECTED', 'CLM-PAID', 'CLM-NOV', 'CLM-JAN', 'CLM-OTHER'] as $excluded) {
+            $this->assertStringNotContainsString($excluded, $text);
+        }
+        $this->assertStringContainsString('SITI AMINAH', $text);
+        $this->assertStringContainsString('RM 60.00', $text);
+        $this->assertStringContainsString('Ringgit Malaysia Sixty Only', $text);
+        $this->assertStringContainsString('TCF-202612-'.$this->teacher->code, $text);
+        $this->assertStringContainsString('Page 1 of', $text);
+        $this->assertStringContainsString('OFFICE ADMIN', $text); // "Prepared by"
+    }
+
+    public function test_a_month_without_approved_claims_goes_back_with_a_message(): void
+    {
+        $this->claim('CLM-PENDING', '2026-12-10', 'pending');
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.teacher-claims.form', ['teacher_id' => $this->teacher->id, 'month' => '2026-12']))
+            ->assertRedirect(route('admin.dashboard').'#teacher-claims')
+            ->assertSessionHas('error');
+    }
+
+    public function test_the_teacher_and_month_are_validated(): void
+    {
+        $this->actingAs($this->admin)
+            ->get(route('admin.teacher-claims.form', ['teacher_id' => 999999, 'month' => 'December']))
+            ->assertSessionHasErrors(['teacher_id', 'month']);
+    }
+
+    public function test_only_admins_can_download_a_claim_form(): void
+    {
+        $this->claim('CLM-A1', '2026-12-03');
+
+        $this->actingAs($this->teacher->user)
+            ->get(route('admin.teacher-claims.form', ['teacher_id' => $this->teacher->id, 'month' => '2026-12']))
+            ->assertForbidden();
+    }
+
+    public function test_the_choices_list_each_teacher_and_month_with_approved_claims(): void
+    {
+        $this->claim('CLM-A1', '2026-12-03');
+        $this->claim('CLM-A2', '2026-12-20');
+        $this->claim('CLM-NOV', '2026-11-15');
+        $this->claim('CLM-PENDING', '2026-10-01', 'pending');
+
+        $forms = app(TeacherClaimFormService::class)->availableForms();
+
+        $this->assertSame(['2026-12', '2026-11'], array_column($forms, 'month'));
+        $this->assertSame(2, $forms[0]['count']);
+        $this->assertEquals(60.0, $forms[0]['total']);
+        $this->assertSame('December 2026', $forms[0]['label']);
+    }
+
+    public function test_amounts_are_written_in_words(): void
+    {
+        $this->assertSame('Ringgit Malaysia Zero Only', AmountInWords::ringgit(0));
+        $this->assertSame('Ringgit Malaysia Thirty Only', AmountInWords::ringgit(30));
+        $this->assertSame('Ringgit Malaysia Four Hundred Twenty Only', AmountInWords::ringgit(420));
+        $this->assertSame('Ringgit Malaysia One Thousand Two Hundred Fifteen and Sen Fifty Only', AmountInWords::ringgit(1215.5));
+        $this->assertSame('Ringgit Malaysia Two Million Five Thousand Eleven Only', AmountInWords::ringgit(2005011));
+    }
+}

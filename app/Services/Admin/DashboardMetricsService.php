@@ -519,7 +519,9 @@ class DashboardMetricsService
         $allParentStudentLinks = $parentsDirectory['allParentStudentLinks'];
 
         // ── Teacher Class Fee Claims ────────────────────────────────────────────
-        $allTeacherClaims = $this->teacherClaims->dashboardData()['allTeacherClaims'];
+        $teacherClaimsData = $this->teacherClaims->dashboardData();
+        $allTeacherClaims = $teacherClaimsData['allTeacherClaims'];
+        $claimForms = $teacherClaimsData['claimForms'];
 
         return $this->classRequests->dashboardData() + [
             'totalUsers' => $totalUsers, 'totalStudents' => $totalStudents, 'totalTeachers' => $totalTeachers, 'totalParents' => $totalParents, 'totalAdmins' => $totalAdmins,
@@ -550,7 +552,7 @@ class DashboardMetricsService
             'attendanceAbsentCount' => $attendanceAbsentCount, 'attendanceExcusedCount' => $attendanceExcusedCount, 'attendancePendingCount' => $attendancePendingCount,
             'pendingAttendanceCorrections' => $pendingAttendanceCorrections, 'attendanceLateThreshold' => $attendanceLateThreshold, 'attendanceEarlyJoinWindow' => $attendanceEarlyJoinWindow, 'attendanceExcusedInDenominator' => $attendanceExcusedInDenominator,
             'allParentsList' => $allParentsList, 'allParentStudentLinks' => $allParentStudentLinks,
-            'allTeacherClaims' => $allTeacherClaims,
+            'allTeacherClaims' => $allTeacherClaims, 'claimForms' => $claimForms,
         ];
     }
 

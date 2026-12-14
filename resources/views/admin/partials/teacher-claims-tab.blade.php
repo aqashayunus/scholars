@@ -25,6 +25,12 @@
                     <option value="paid">Paid</option>
                     <option value="rejected">Rejected</option>
                 </select>
+
+                <button type="button" onclick="openClaimFormModal()"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 hover:bg-black active:scale-95 text-white font-medium text-xs rounded-xl shadow-xs transition cursor-pointer">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v12m0 0l-4-4m4 4l4-4M4 20h16"/></svg>
+                    Download Claim Form
+                </button>
             </div>
         </div>
 
@@ -345,6 +351,56 @@
                 Close
             </button>
         </div>
+    </div>
+</div>
+
+{{-- ══════════════════════════════════════════════════════════════════ --}}
+{{-- DOWNLOAD MONTHLY CLAIM FORM (PDF) MODAL                            --}}
+{{-- ══════════════════════════════════════════════════════════════════ --}}
+<div id="claimFormModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto admin-scrollbar border border-gray-200">
+        <div class="flex items-center justify-between pb-3 border-b border-gray-100">
+            <div>
+                <h3 class="font-semibold text-base text-gray-900">Download Claim Form</h3>
+                <p class="text-xs text-gray-500 font-normal">Monthly PDF of a teacher's approved claims</p>
+            </div>
+            <button type="button" onclick="closeClaimFormModal()" class="text-gray-400 hover:text-gray-600 text-xl font-normal cursor-pointer">&times;</button>
+        </div>
+
+        @if(empty($claimForms))
+            <p class="text-xs text-gray-600 bg-gray-50 border border-gray-200 rounded-xl px-3 py-3">
+                No approved claims yet. A form becomes available once a teacher's claim is approved.
+            </p>
+            <div class="flex justify-end pt-3 border-t border-gray-100">
+                <button type="button" onclick="closeClaimFormModal()" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium text-xs rounded-xl transition cursor-pointer">Close</button>
+            </div>
+        @else
+            <form method="GET" action="{{ route('admin.teacher-claims.form') }}" class="space-y-4" onsubmit="return submitClaimForm(this)">
+                <input type="hidden" name="teacher_id" id="claim_form_teacher_id">
+                <input type="hidden" name="month" id="claim_form_month">
+                <div>
+                    <label for="claim_form_choice" class="block text-xs font-medium text-gray-700 mb-1">Teacher &amp; Month</label>
+                    <select id="claim_form_choice" required
+                            class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-xs text-gray-900 outline-none focus:ring-1 focus:ring-gray-300 font-normal cursor-pointer">
+                        @foreach(collect($claimForms)->groupBy('label') as $monthLabel => $forms)
+                            <optgroup label="{{ $monthLabel }}">
+                                @foreach($forms as $form)
+                                    <option value="{{ $form['teacher_id'] }}|{{ $form['month'] }}">
+                                        {{ $form['teacher'] }} ({{ $form['code'] }}): {{ $form['count'] }} {{ \Illuminate\Support\Str::plural('class', $form['count']) }}, RM {{ number_format($form['total'], 2) }}
+                                    </option>
+                                @endforeach
+                            </optgroup>
+                        @endforeach
+                    </select>
+                    <p class="text-[11px] text-gray-400 mt-1">Only approved claims are included. The month is the class date, not the date the claim was submitted.</p>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-3 border-t border-gray-100">
+                    <button type="button" onclick="closeClaimFormModal()" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 active:scale-95 text-gray-700 font-medium text-xs rounded-xl transition cursor-pointer">Cancel</button>
+                    <button type="submit" class="px-4 py-2 bg-slate-900 hover:bg-black active:scale-95 text-white font-medium text-xs rounded-xl shadow-xs transition cursor-pointer">Download PDF</button>
+                </div>
+            </form>
+        @endif
     </div>
 </div>
 
@@ -760,5 +816,26 @@ function openMarkPaidClaimModal(claimId, claimNumber, amount, teacherName, bankI
 function closeMarkPaidClaimModal() {
     const modal = document.getElementById('markPaidClaimModal');
     if (modal) modal.classList.add('hidden');
+}
+
+function openClaimFormModal() {
+    const modal = document.getElementById('claimFormModal');
+    if (modal) modal.classList.remove('hidden');
+}
+
+function closeClaimFormModal() {
+    const modal = document.getElementById('claimFormModal');
+    if (modal) modal.classList.add('hidden');
+}
+
+// The choice is "teacherId|YYYY-MM"; split it into the two query fields.
+function submitClaimForm(form) {
+    const [teacherId, month] = (document.getElementById('claim_form_choice').value || '').split('|');
+    if (!teacherId || !month) return false;
+    document.getElementById('claim_form_teacher_id').value = teacherId;
+    document.getElementById('claim_form_month').value = month;
+    // The PDF downloads in place; close the popup so the page stays usable.
+    setTimeout(closeClaimFormModal, 300);
+    return true;
 }
 </script>

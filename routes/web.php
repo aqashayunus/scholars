@@ -13,6 +13,7 @@ use App\Http\Controllers\Admin\RenewalAdminController;
 use App\Http\Controllers\Admin\SettingsController as AdminSettingsController;
 use App\Http\Controllers\Admin\StudentIcController;
 use App\Http\Controllers\Admin\StudentLevelController;
+use App\Http\Controllers\Admin\TeacherClaimFormController;
 use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\Auth\ParentRegistrationController;
 use App\Http\Controllers\Auth\RegistrationCheckController;
@@ -379,6 +380,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::post('/parents/unlink', [AdminDashboardController::class, 'unlinkParentStudent'])->name('parents.unlink');
 
     // Teacher Class Fee Claims
+    Route::get('/teacher-claims/form', TeacherClaimFormController::class)->name('teacher-claims.form');
     Route::post('/teacher-claims/{id}/approve', [AdminDashboardController::class, 'approveTeacherClaim'])->name('teacher-claims.approve');
     Route::post('/teacher-claims/{id}/reject', [AdminDashboardController::class, 'rejectTeacherClaim'])->name('teacher-claims.reject');
     Route::post('/teacher-claims/{id}/mark-paid', [AdminDashboardController::class, 'markPaidTeacherClaim'])->name('teacher-claims.mark-paid');

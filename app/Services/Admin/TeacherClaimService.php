@@ -8,6 +8,8 @@ use Illuminate\Support\Carbon;
 
 class TeacherClaimService
 {
+    public function __construct(private TeacherClaimFormService $forms) {}
+
     public function approve(int $id): TeacherClassClaim
     {
         $claim = TeacherClassClaim::findOrFail($id);
@@ -84,6 +86,8 @@ class TeacherClaimService
             'allTeacherClaims' => TeacherClassClaim::with(['teacher.user', 'liveClass', 'course'])
                 ->orderByDesc('id')
                 ->get(),
+            // Teacher + month pairs with approved claims, for "Download claim form".
+            'claimForms' => $this->forms->availableForms(),
         ];
     }
 }

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class TeacherClassClaim extends Model
 {
@@ -46,22 +47,26 @@ class TeacherClassClaim extends Model
         'paid_at' => 'datetime',
     ];
 
-    public function teacher()
+    /** @return BelongsTo<Teacher, $this> */
+    public function teacher(): BelongsTo
     {
         return $this->belongsTo(Teacher::class);
     }
 
-    public function liveClass()
+    /** @return BelongsTo<LiveClass, $this> */
+    public function liveClass(): BelongsTo
     {
         return $this->belongsTo(LiveClass::class);
     }
 
-    public function course()
+    /** @return BelongsTo<Course, $this> */
+    public function course(): BelongsTo
     {
         return $this->belongsTo(Course::class);
     }
 
-    public function approver()
+    /** @return BelongsTo<User, $this> */
+    public function approver(): BelongsTo
     {
         return $this->belongsTo(User::class, 'approved_by');
     }
