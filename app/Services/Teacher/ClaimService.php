@@ -9,6 +9,7 @@ use App\Models\Teacher;
 use App\Models\TeacherClassClaim;
 use App\Models\User;
 use App\Models\UserNotification;
+use App\Support\ClaimSignature;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -76,6 +77,8 @@ class ClaimService
             'claimedLiveClassIds' => $claimedLiveClassIds,
             'assignedSubjects' => $assignedSubjects,
             'ratePerClass' => TeacherClassClaim::RATE_PER_CLASS,
+            'signatureDataUri' => ClaimSignature::dataUri($teacher->signature_path),
+            'declaration' => TeacherClassClaim::DECLARATION,
         ];
     }
 
@@ -100,9 +103,18 @@ class ClaimService
             'live_class_id' => 'required|integer|exists:live_classes,id',
             'teacher_notes' => 'nullable|string|max:2000',
             'proof_attachment' => 'nullable|file|max:10240|mimes:jpg,jpeg,png,pdf',
+            'declaration' => 'accepted',
         ], [
             'live_class_id.required' => 'Please choose the completed class you are claiming for.',
+            'declaration.accepted' => 'Please tick the declaration to sign your claim.',
         ]);
+
+        // Digital signature (14 Dec 2026, Sisi): drawn once, reused on every claim.
+        if (! $teacher->signature_path || ! ClaimSignature::dataUri($teacher->signature_path)) {
+            throw ValidationException::withMessages([
+                'signature' => 'Please draw your signature before submitting a claim.',
+            ]);
+        }
 
         $bankName = trim((string) $teacher->bank_name);
         $bankNumber = trim((string) $teacher->bank_account_number);
@@ -139,7 +151,7 @@ class ClaimService
         $course = $liveClass->course_id ? Course::find($liveClass->course_id) : null;
         $subject = $course?->subject_id ? Subject::find($course->subject_id) : null;
 
-        $claim = DB::transaction(function () use ($teacher, $liveClass, $course, $subject, $validated, $proofPath, $bankName, $bankNumber, $bankHolder) {
+        $claim = DB::transaction(function () use ($teacher, $liveClass, $course, $subject, $validated, $proofPath, $bankName, $bankNumber, $bankHolder, $request) {
             // Lock the class row so a double-click cannot create two claims.
             LiveClass::whereKey($liveClass->id)->lockForUpdate()->first();
 
@@ -168,6 +180,9 @@ class ClaimService
                 'bank_name' => $bankName,
                 'bank_account_number' => $bankNumber,
                 'bank_account_holder' => $bankHolder,
+                'signature_path' => $teacher->signature_path,
+                'signed_at' => now(),
+                'signed_ip' => $request->ip(),
                 'status' => 'pending',
             ]);
         });
@@ -184,6 +199,23 @@ class ClaimService
         }
 
         return $claim;
+    }
+
+    /**
+     * Save (or replace) the teacher's drawn claim signature. A new file each
+     * time, so claims already signed keep the signature they were signed with.
+     */
+    public function saveSignature(Request $request): Teacher
+    {
+        $teacher = $this->getTeacher();
+        $request->validate(['signature' => 'required|string|max:500000']);
+
+        $teacher->update([
+            'signature_path' => ClaimSignature::store($teacher, (string) $request->input('signature')),
+            'signature_updated_at' => now(),
+        ]);
+
+        return $teacher;
     }
 
     /**

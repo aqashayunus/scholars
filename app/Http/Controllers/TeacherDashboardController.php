@@ -18,7 +18,9 @@ use App\Services\Teacher\MaterialService;
 use App\Services\Teacher\OverviewService;
 use App\Services\Teacher\ProfileService;
 use App\Services\Teacher\RecordingService;
+use App\Support\ClaimSignature;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -139,6 +141,22 @@ class TeacherDashboardController extends Controller
         $claims->updateBankDetails($request);
 
         return redirect()->route('teacher.claims')->with('success', 'Bank details updated successfully.');
+    }
+
+    /** Save the teacher's drawn claim signature (JSON for the signature pad, else a redirect). */
+    public function updateClaimSignature(Request $request, ClaimService $claims): JsonResponse|RedirectResponse
+    {
+        $teacher = $claims->saveSignature($request);
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => true,
+                'signature' => ClaimSignature::dataUri($teacher->signature_path),
+                'message' => 'Signature saved.',
+            ]);
+        }
+
+        return redirect()->route('teacher.claims')->with('success', 'Signature saved.');
     }
 
     public function toggleDuty(Request $request, ClassScheduleService $schedule)

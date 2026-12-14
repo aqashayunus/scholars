@@ -81,6 +81,7 @@
                                 'admin_notes' => $claim->admin_notes ?: '—',
                                 'approved_at' => $claim->approved_at ? \Carbon\Carbon::parse($claim->approved_at)->format('d M Y, h:i A') : null,
                                 'paid_at' => $claim->paid_at ? \Carbon\Carbon::parse($claim->paid_at)->format('d M Y, h:i A') : null,
+                                'signed_at' => $claim->signed_at ? \Carbon\Carbon::parse($claim->signed_at)->format('d M Y, h:i A') : null,
                                 'payment_method' => $claim->payment_method ?: 'Bank Transfer',
                                 'payment_reference' => $claim->payment_reference ?: '—',
                             ];
@@ -270,6 +271,7 @@
                     <div class="text-[11px] text-gray-500 font-medium uppercase tracking-wider">Teacher</div>
                     <div class="font-medium text-gray-900 text-sm mt-0.5" id="claimDetailTeacherName">—</div>
                     <div class="text-gray-500 text-[11px]" id="claimDetailTeacherEmail">—</div>
+                    <div class="text-[11px] mt-0.5" id="claimDetailSigned">—</div>
                 </div>
                 <div>
                     <div class="text-[11px] text-gray-500 font-medium uppercase tracking-wider">Claim Status</div>
@@ -710,6 +712,9 @@ function openClaimDetailModal(data) {
     document.getElementById('claimDetailBankAcc').innerText = data.bank_account_number || '—';
     document.getElementById('claimDetailBankHolder').innerText = data.bank_account_holder || '—';
     document.getElementById('claimDetailNotes').innerText = data.teacher_notes || '—';
+    const signedEl = document.getElementById('claimDetailSigned');
+    signedEl.className = data.signed_at ? 'text-[11px] mt-0.5 text-emerald-700' : 'text-[11px] mt-0.5 text-gray-400';
+    signedEl.innerText = data.signed_at ? `Digitally signed on ${data.signed_at}` : 'Not digitally signed';
 
     // Status styling (Plain monochrome text)
     const statusEl = document.getElementById('claimDetailStatus');

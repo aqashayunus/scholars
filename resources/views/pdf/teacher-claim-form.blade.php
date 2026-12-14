@@ -239,10 +239,24 @@
     <table class="sign-box" style="margin-top:3mm; width:60%;">
         <tr>
             <td style="width:100%;">
-                <div class="sign-line"></div>
-                <div class="sign-cap">Claimant's Signature</div>
-                <div class="sign-field">Name: <strong>{{ $teacher->user?->name ?? '' }}</strong></div>
-                <div class="sign-field">Date: ______________________</div>
+                @if($signature)
+                    {{-- Drawn once by the teacher in Scholars and applied when each claim was submitted --}}
+                    <div class="sign-line" style="height:16mm; position:relative;">
+                        <img src="{{ $signature['image'] }}" alt="Signature" style="position:absolute; left:2mm; bottom:0.5mm; height:15mm; max-width:70mm;">
+                    </div>
+                    <div class="sign-cap">Claimant's Signature &middot; digitally signed in {{ $company['name'] }}</div>
+                    <div class="sign-field">Name: <strong>{{ $teacher->user?->name ?? '' }}</strong></div>
+                    <div class="sign-field">Date: <strong>{{ $signature['signed_at']->format('d M Y, g:i A') }}</strong>
+                        @if($signature['signed'] < $claims->count())
+                            <span class="muted">({{ $signature['signed'] }} of {{ $claims->count() }} claims signed digitally)</span>
+                        @endif
+                    </div>
+                @else
+                    <div class="sign-line"></div>
+                    <div class="sign-cap">Claimant's Signature</div>
+                    <div class="sign-field">Name: <strong>{{ $teacher->user?->name ?? '' }}</strong></div>
+                    <div class="sign-field">Date: ______________________</div>
+                @endif
             </td>
         </tr>
     </table>

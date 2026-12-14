@@ -22,6 +22,14 @@ class Teacher extends Model
         'user_id', 'qualification', 'institution', 'experience_years', 'bio', 'teaching_levels',
         'teaching_style', 'rating', 'total_students', 'photo', 'specialization',
         'bank_name', 'bank_account_number', 'bank_account_holder',
+        'signature_path', 'signature_updated_at',
+    ];
+
+    /** The drawn claim signature is a private file: never send its path to the browser. */
+    protected $hidden = ['signature_path'];
+
+    protected $casts = [
+        'signature_updated_at' => 'datetime',
     ];
 
     /** @return BelongsTo<User, $this> */

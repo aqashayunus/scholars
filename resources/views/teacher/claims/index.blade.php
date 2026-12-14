@@ -25,6 +25,7 @@
                 'admin_notes' => $c->admin_notes,
                 'teacher_notes' => $c->teacher_notes,
                 'live_class_id' => $c->live_class_id,
+                'signed_at' => $c->signed_at?->format('d M Y, g:i A'),
             ];
         });
     @endphp
@@ -33,6 +34,10 @@
         showClaimModal: false,
         showDetailModal: false,
         showBankModal: false,
+        showSignatureModal: false,
+        hasSignature: @js((bool) $signatureDataUri),
+        signatureUrl: @js($signatureDataUri),
+        declared: false,
         activeClaim: null,
         filterStatus: 'all',
         searchQuery: '',
@@ -382,7 +387,7 @@
              x-cloak
              class="fixed inset-0 z-50 overflow-y-auto bg-gray-900/60 backdrop-blur-xs flex items-center justify-center p-4">
 
-            <div @click.away="showClaimModal = false"
+            <div @click.away="if (!showSignatureModal && !showBankModal) showClaimModal = false"
                  class="bg-white rounded-3xl shadow-2xl border border-gray-100 w-full max-w-xl p-6 sm:p-7 space-y-6 my-auto max-h-[90vh] overflow-y-auto transform transition-all">
 
                 {{-- Modal Header --}}
@@ -506,6 +511,32 @@
                         <p class="text-[10px] text-gray-400 mt-0.5">Upload attendance sheet or Zoom/Meet completion screenshot (JPG, PNG, PDF up to 10MB).</p>
                     </div>
 
+                    {{-- Declaration & digital signature (14 Dec 2026): drawn once, reused on every claim --}}
+                    <div class="pt-3 border-t border-gray-100 space-y-2.5">
+                        <span class="text-[10px] font-extrabold uppercase text-gray-500 tracking-wider block">Declaration &amp; Signature</span>
+                        <p class="text-[11px] text-gray-600 leading-relaxed bg-gray-50 border border-gray-200 rounded-2xl p-3">{{ $declaration }}</p>
+
+                        <div class="flex items-center justify-between gap-3 p-3 rounded-2xl border"
+                             :class="hasSignature ? 'bg-white border-gray-200' : 'bg-amber-50 border-amber-200'">
+                            <template x-if="hasSignature">
+                                <img :src="signatureUrl" alt="Your saved signature" class="h-14 max-w-[60%] object-contain">
+                            </template>
+                            <template x-if="!hasSignature">
+                                <span class="text-[11px] text-amber-900 font-medium">Draw your signature once. It is saved and used to sign your claims.</span>
+                            </template>
+                            <button type="button" @click="showSignatureModal = true"
+                                    class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer"
+                                    :class="hasSignature ? 'text-blue-600 hover:text-blue-800 underline' : 'bg-amber-600 hover:bg-amber-700 text-white shadow-2xs'"
+                                    x-text="hasSignature ? 'Redraw Signature' : 'Draw Signature'"></button>
+                        </div>
+
+                        <label class="flex items-start gap-2.5 cursor-pointer select-none">
+                            <input type="checkbox" name="declaration" value="1" x-model="declared"
+                                   class="mt-0.5 w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer">
+                            <span class="text-xs text-gray-800 font-semibold">I agree to the declaration above and sign this claim.</span>
+                        </label>
+                    </div>
+
                     {{-- Buttons --}}
                     <div class="flex items-center justify-end gap-3 pt-4 border-t border-gray-100">
                         <button type="button"
@@ -514,8 +545,8 @@
                             Cancel
                         </button>
                         <button type="submit"
-                                :disabled="!hasBank || !selectedLiveClassId"
-                                :title="!hasBank ? 'Set up your bank details first' : (!selectedLiveClassId ? 'Choose a completed class' : '')"
+                                :disabled="!hasBank || !selectedLiveClassId || !hasSignature || !declared"
+                                :title="!hasBank ? 'Set up your bank details first' : (!selectedLiveClassId ? 'Choose a completed class' : (!hasSignature ? 'Draw your signature first' : (!declared ? 'Tick the declaration to sign' : '')))"
                                 class="py-2.5 px-6 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-extrabold transition-colors shadow-sm hover:shadow-md cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-blue-600">
                             Submit RM {{ number_format($ratePerClass, 2) }} Claim
                         </button>
@@ -572,6 +603,11 @@
                         <p class="text-gray-700 bg-gray-50 p-3 rounded-xl border border-gray-100" x-text="activeClaim?.teacher_notes"></p>
                     </div>
 
+                    {{-- Digital signature --}}
+                    <div class="text-[11px] font-medium px-1"
+                         :class="activeClaim?.signed_at ? 'text-emerald-700' : 'text-gray-400'"
+                         x-text="activeClaim?.signed_at ? `Digitally signed on ${activeClaim.signed_at}` : 'Not digitally signed (submitted before signatures were introduced)'"></div>
+
                     {{-- Bank Details --}}
                     <div class="p-3.5 bg-gray-50 rounded-2xl border border-gray-100 space-y-1">
                         <span class="text-[10px] font-extrabold text-gray-400 uppercase block">Payout Destination Account</span>
@@ -618,6 +654,117 @@
                     </button>
                 </div>
 
+            </div>
+        </div>
+
+        {{-- ── 6a. SIGNATURE PAD MODAL: draw once, saved privately, reused on every claim ── --}}
+        <div x-show="showSignatureModal"
+             x-cloak
+             class="fixed inset-0 z-50 overflow-y-auto bg-gray-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+            <div x-data="{
+                    ctx: null, drawing: false, inked: false, saving: false, error: '',
+                    setup() {
+                        const c = this.$refs.pad;
+                        const ratio = Math.max(window.devicePixelRatio || 1, 1);
+                        const rect = c.getBoundingClientRect();
+                        c.width = Math.round(rect.width * ratio);
+                        c.height = Math.round(rect.height * ratio);
+                        this.ctx = c.getContext('2d');
+                        this.ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+                        this.ctx.lineWidth = 2.4;
+                        this.ctx.lineCap = 'round';
+                        this.ctx.lineJoin = 'round';
+                        this.ctx.strokeStyle = '#0f172a';
+                        this.inked = false;
+                        this.error = '';
+                    },
+                    point(e) {
+                        const r = this.$refs.pad.getBoundingClientRect();
+                        return { x: e.clientX - r.left, y: e.clientY - r.top };
+                    },
+                    start(e) {
+                        this.drawing = true;
+                        this.$refs.pad.setPointerCapture(e.pointerId);
+                        const p = this.point(e);
+                        this.ctx.beginPath();
+                        this.ctx.moveTo(p.x, p.y);
+                    },
+                    move(e) {
+                        if (!this.drawing) return;
+                        const p = this.point(e);
+                        this.ctx.lineTo(p.x, p.y);
+                        this.ctx.stroke();
+                        this.inked = true;
+                    },
+                    end() { this.drawing = false; },
+                    clear() {
+                        const c = this.$refs.pad;
+                        this.ctx.save();
+                        this.ctx.setTransform(1, 0, 0, 1, 0, 0);
+                        this.ctx.clearRect(0, 0, c.width, c.height);
+                        this.ctx.restore();
+                        this.inked = false;
+                        this.error = '';
+                    },
+                    async save() {
+                        if (!this.inked) { this.error = 'Please draw your signature first.'; return; }
+                        this.saving = true;
+                        this.error = '';
+                        try {
+                            const res = await fetch(@js(route('teacher.claims.signature')), {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': @js(csrf_token()) },
+                                body: JSON.stringify({ signature: this.$refs.pad.toDataURL('image/png') }),
+                            });
+                            const data = await res.json().catch(() => ({}));
+                            if (!res.ok) {
+                                this.error = data?.errors?.signature?.[0] || data?.message || 'Could not save the signature. Please try again.';
+                                return;
+                            }
+                            this.signatureUrl = data.signature;
+                            this.hasSignature = true;
+                            this.showSignatureModal = false;
+                        } catch (e) {
+                            this.error = 'Could not save the signature. Check your connection and try again.';
+                        } finally {
+                            this.saving = false;
+                        }
+                    }
+                 }"
+                 x-effect="if (showSignatureModal) $nextTick(() => setup())"
+                 class="bg-white rounded-3xl shadow-2xl border border-gray-100 w-full max-w-md p-6 space-y-4 my-auto">
+
+                <div class="flex items-center justify-between border-b border-gray-100 pb-3">
+                    <div>
+                        <span class="text-[10px] font-black uppercase text-blue-600 tracking-wider">Digital Signature</span>
+                        <h3 class="font-heading font-black text-lg text-gray-900">Draw Your Signature</h3>
+                    </div>
+                    <button type="button" @click="showSignatureModal = false" class="text-gray-400 hover:text-gray-600 font-bold text-xl cursor-pointer">✕</button>
+                </div>
+
+                <p class="text-[11px] text-gray-500">Sign inside the box with your finger, stylus or mouse. It is kept privately and appears on your claims and monthly claim form.</p>
+
+                <div class="relative rounded-2xl border-2 border-dashed border-gray-300 bg-gray-50">
+                    <canvas x-ref="pad"
+                            @pointerdown.prevent="start($event)"
+                            @pointermove.prevent="move($event)"
+                            @pointerup="end()" @pointercancel="end()" @pointerleave="end()"
+                            class="block w-full h-44 touch-none cursor-crosshair rounded-2xl"></canvas>
+                    <div class="pointer-events-none absolute left-6 right-6 bottom-9 border-b border-gray-300"></div>
+                    <span class="pointer-events-none absolute left-6 bottom-3 text-[10px] text-gray-400">Sign above the line</span>
+                </div>
+
+                <p x-show="error" x-text="error" class="text-[11px] font-semibold text-rose-600"></p>
+
+                <div class="flex items-center justify-between gap-2 pt-3 border-t border-gray-100">
+                    <button type="button" @click="clear()" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold rounded-xl text-xs transition-colors cursor-pointer">Clear</button>
+                    <div class="flex items-center gap-2">
+                        <button type="button" @click="showSignatureModal = false" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold rounded-xl text-xs transition-colors cursor-pointer">Cancel</button>
+                        <button type="button" @click="save()" :disabled="saving"
+                                class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-xs transition-colors shadow-2xs cursor-pointer disabled:opacity-60"
+                                x-text="saving ? 'Saving…' : 'Save Signature'"></button>
+                    </div>
+                </div>
             </div>
         </div>
 

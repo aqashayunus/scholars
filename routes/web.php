@@ -208,6 +208,7 @@ Route::prefix('teacher')->name('teacher.')->middleware(['auth', 'role:teacher', 
     Route::get('/claims', [TeacherDashboardController::class, 'claimsIndex'])->name('claims');
     Route::post('/claims', [TeacherDashboardController::class, 'storeClaim'])->name('claims.store');
     Route::post('/claims/bank-details', [TeacherDashboardController::class, 'updateClaimBankDetails'])->name('claims.bank-details');
+    Route::post('/claims/signature', [TeacherDashboardController::class, 'updateClaimSignature'])->name('claims.signature');
     Route::get('/classes', [TeacherDashboardController::class, 'classes'])->name('classes');
     Route::get('/timetable', [TimetableController::class, 'teacherIndex'])->name('timetable');
     Route::post('/classes', [TeacherDashboardController::class, 'storeClass'])->name('classes.store');

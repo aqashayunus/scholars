@@ -24,15 +24,33 @@ class ClaimSubmissionTest extends TestCase
 
     private const BANK = ['bank_name' => 'Maybank', 'bank_account_number' => '1234567890', 'bank_account_holder' => 'Siti Aminah'];
 
+    /** Every claim is signed: the declaration ticked, with the saved signature (14 Dec 2026). */
+    private const SIGNED = ['declaration' => '1'];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Storage::fake('local');
+    }
+
+    /** A teacher with a saved signature, unless signature_path is given. */
     protected function makeTeacher(array $overrides = []): Teacher
     {
         $user = User::factory()->create(['role' => 'teacher']);
 
-        return Teacher::create(array_merge([
+        $teacher = Teacher::create(array_merge([
             'user_id' => $user->id,
             'qualification' => 'B.Ed',
             'experience_years' => 5,
         ], $overrides));
+
+        if (! array_key_exists('signature_path', $overrides)) {
+            $path = "signatures/teacher-{$teacher->id}/sig.png";
+            Storage::disk('local')->put($path, 'png');
+            $teacher->update(['signature_path' => $path, 'signature_updated_at' => now()]);
+        }
+
+        return $teacher;
     }
 
     /** A class of this teacher's own course. */
@@ -56,7 +74,7 @@ class ClaimSubmissionTest extends TestCase
         $teacher = $this->makeTeacher();
 
         $this->actingAs($teacher->user)
-            ->post(route('teacher.claims.store'), ['live_class_id' => $this->classOf($teacher)->id])
+            ->post(route('teacher.claims.store'), self::SIGNED + ['live_class_id' => $this->classOf($teacher)->id])
             ->assertSessionHasErrors('bank');
 
         $this->assertSame(0, TeacherClassClaim::count());
@@ -67,7 +85,7 @@ class ClaimSubmissionTest extends TestCase
         $teacher = $this->makeTeacher(['bank_name' => 'Maybank', 'bank_account_number' => 'abc', 'bank_account_holder' => 'Siti']);
 
         $this->actingAs($teacher->user)
-            ->post(route('teacher.claims.store'), ['live_class_id' => $this->classOf($teacher)->id])
+            ->post(route('teacher.claims.store'), self::SIGNED + ['live_class_id' => $this->classOf($teacher)->id])
             ->assertSessionHasErrors('bank');
     }
 
@@ -77,7 +95,7 @@ class ClaimSubmissionTest extends TestCase
         $teacher = $this->makeTeacher(self::BANK);
         $lc = $this->classOf($teacher, '-2 days', 90);
 
-        $this->actingAs($teacher->user)->post(route('teacher.claims.store'), [
+        $this->actingAs($teacher->user)->post(route('teacher.claims.store'), self::SIGNED + [
             'live_class_id' => $lc->id,
             // Ignored: the amount and class details are not taken from the form.
             'rate_per_class' => 500,
@@ -99,6 +117,9 @@ class ClaimSubmissionTest extends TestCase
         $this->assertSame($lc->course_id, $claim->course_id);
         $this->assertSame('pending', $claim->status);
         $this->assertSame('Siti Aminah', $claim->bank_account_holder);
+        $this->assertSame($teacher->signature_path, $claim->signature_path);
+        $this->assertNotNull($claim->signed_at);
+        $this->assertNotNull($claim->signed_ip);
         $this->assertNotNull($claim->proof_attachment_path);
     }
 
@@ -108,7 +129,7 @@ class ClaimSubmissionTest extends TestCase
 
         foreach ([$this->classOf($teacher, '+1 day'), $this->classOf($teacher, '-30 minutes', 60)] as $lc) {
             $this->actingAs($teacher->user)
-                ->post(route('teacher.claims.store'), ['live_class_id' => $lc->id])
+                ->post(route('teacher.claims.store'), self::SIGNED + ['live_class_id' => $lc->id])
                 ->assertSessionHasErrors('live_class_id');
         }
         $this->assertSame(0, TeacherClassClaim::count());
@@ -120,7 +141,7 @@ class ClaimSubmissionTest extends TestCase
         $lc = $this->classOf($teacher, '-1 day', 60, 'cancelled');
 
         $this->actingAs($teacher->user)
-            ->post(route('teacher.claims.store'), ['live_class_id' => $lc->id])
+            ->post(route('teacher.claims.store'), self::SIGNED + ['live_class_id' => $lc->id])
             ->assertSessionHasErrors('live_class_id');
         $this->assertSame(0, TeacherClassClaim::count());
     }
@@ -131,7 +152,7 @@ class ClaimSubmissionTest extends TestCase
         $other = $this->classOf($this->makeTeacher());
 
         $this->actingAs($teacher->user)
-            ->post(route('teacher.claims.store'), ['live_class_id' => $other->id])
+            ->post(route('teacher.claims.store'), self::SIGNED + ['live_class_id' => $other->id])
             ->assertSessionHasErrors('live_class_id');
         $this->assertSame(0, TeacherClassClaim::count());
     }
@@ -140,7 +161,7 @@ class ClaimSubmissionTest extends TestCase
     {
         $teacher = $this->makeTeacher(self::BANK);
 
-        $this->actingAs($teacher->user)->post(route('teacher.claims.store'), [
+        $this->actingAs($teacher->user)->post(route('teacher.claims.store'), self::SIGNED + [
             'claim_type' => 'manual',
             'subject_name' => 'Mathematics',
             'class_title' => 'Algebra',
@@ -155,9 +176,9 @@ class ClaimSubmissionTest extends TestCase
         $teacher = $this->makeTeacher(self::BANK);
         $lc = $this->classOf($teacher);
 
-        $this->actingAs($teacher->user)->post(route('teacher.claims.store'), ['live_class_id' => $lc->id])
+        $this->actingAs($teacher->user)->post(route('teacher.claims.store'), self::SIGNED + ['live_class_id' => $lc->id])
             ->assertRedirect(route('teacher.claims'));
-        $this->actingAs($teacher->user)->post(route('teacher.claims.store'), ['live_class_id' => $lc->id])
+        $this->actingAs($teacher->user)->post(route('teacher.claims.store'), self::SIGNED + ['live_class_id' => $lc->id])
             ->assertSessionHasErrors('live_class_id');
 
         $this->assertSame(1, TeacherClassClaim::count());
@@ -207,5 +228,102 @@ class ClaimSubmissionTest extends TestCase
         $this->assertNotContains($running->id, $ids);
         $this->assertNotContains($future->id, $ids);
         $response->assertSee('RM 30.00')->assertDontSee('Manual Class Entry');
+    }
+
+    // ── Digital signature (14 Dec 2026, Sisi): drawn once, reused on every claim ──
+
+    /** A drawn-looking signature: a dark scribble on a transparent canvas. */
+    private function signaturePng(bool $blank = false): string
+    {
+        $img = imagecreatetruecolor(400, 150);
+        imagesavealpha($img, true);
+        imagefill($img, 0, 0, imagecolorallocatealpha($img, 0, 0, 0, 127));
+        if (! $blank) {
+            imagesetthickness($img, 3);
+            $ink = imagecolorallocate($img, 15, 23, 42);
+            for ($i = 0; $i < 8; $i++) {
+                imageline($img, 20 + $i * 45, 40 + ($i % 2) * 60, 65 + $i * 45, 100 - ($i % 2) * 60, $ink);
+            }
+        }
+        ob_start();
+        imagepng($img);
+        imagedestroy($img);
+
+        return 'data:image/png;base64,'.base64_encode((string) ob_get_clean());
+    }
+
+    public function test_a_claim_without_a_saved_signature_is_refused(): void
+    {
+        $teacher = $this->makeTeacher(self::BANK + ['signature_path' => null]);
+
+        $this->actingAs($teacher->user)
+            ->post(route('teacher.claims.store'), self::SIGNED + ['live_class_id' => $this->classOf($teacher)->id])
+            ->assertSessionHasErrors('signature');
+
+        $this->assertSame(0, TeacherClassClaim::count());
+    }
+
+    public function test_a_claim_without_the_declaration_ticked_is_refused(): void
+    {
+        $teacher = $this->makeTeacher(self::BANK);
+
+        $this->actingAs($teacher->user)
+            ->post(route('teacher.claims.store'), ['live_class_id' => $this->classOf($teacher)->id])
+            ->assertSessionHasErrors('declaration');
+
+        $this->assertSame(0, TeacherClassClaim::count());
+    }
+
+    public function test_teacher_saves_a_drawn_signature_privately(): void
+    {
+        $teacher = $this->makeTeacher(['signature_path' => null]);
+
+        $this->actingAs($teacher->user)
+            ->postJson(route('teacher.claims.signature'), ['signature' => $this->signaturePng()])
+            ->assertOk()
+            ->assertJson(['ok' => true])
+            ->assertJsonPath('signature', fn ($uri) => str_starts_with($uri, 'data:image/png;base64,'));
+
+        $teacher->refresh();
+        $this->assertNotNull($teacher->signature_updated_at);
+        $this->assertStringStartsWith("signatures/teacher-{$teacher->id}/", $teacher->signature_path);
+        Storage::disk('local')->assertExists($teacher->signature_path);
+        $this->assertArrayNotHasKey('signature_path', $teacher->toArray());
+    }
+
+    public function test_redrawing_keeps_the_signature_an_earlier_claim_was_signed_with(): void
+    {
+        $teacher = $this->makeTeacher(self::BANK);
+        $first = $teacher->signature_path;
+
+        $this->actingAs($teacher->user)->post(route('teacher.claims.store'), self::SIGNED + ['live_class_id' => $this->classOf($teacher)->id]);
+        $this->actingAs($teacher->user)->postJson(route('teacher.claims.signature'), ['signature' => $this->signaturePng()])->assertOk();
+
+        $this->assertNotSame($first, $teacher->refresh()->signature_path);
+        $this->assertSame($first, TeacherClassClaim::firstOrFail()->signature_path);
+        Storage::disk('local')->assertExists($first);
+    }
+
+    public function test_a_blank_or_fake_signature_is_refused(): void
+    {
+        $teacher = $this->makeTeacher(['signature_path' => null]);
+
+        foreach ([$this->signaturePng(blank: true), 'data:image/png;base64,'.base64_encode('<?php echo 1;'), 'data:image/svg+xml;base64,PHN2Zz4=', 'hello'] as $bad) {
+            $this->actingAs($teacher->user)
+                ->postJson(route('teacher.claims.signature'), ['signature' => $bad])
+                ->assertStatus(422)
+                ->assertJsonValidationErrors('signature');
+        }
+
+        $this->assertNull($teacher->refresh()->signature_path);
+    }
+
+    public function test_only_teachers_can_save_a_signature(): void
+    {
+        $student = User::factory()->create(['role' => 'student']);
+
+        $this->actingAs($student)
+            ->postJson(route('teacher.claims.signature'), ['signature' => $this->signaturePng()])
+            ->assertForbidden();
     }
 }

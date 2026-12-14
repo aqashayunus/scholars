@@ -6,6 +6,7 @@ use App\Models\Teacher;
 use App\Models\TeacherApplication;
 use App\Models\TeacherClassClaim;
 use App\Support\AmountInWords;
+use App\Support\ClaimSignature;
 use App\Support\MyKad;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Contracts\Encryption\DecryptException;
@@ -127,6 +128,7 @@ class TeacherClaimFormService
                 'holder' => $latest?->bank_account_holder ?: $teacher->bank_account_holder,
             ],
             'rate' => TeacherClassClaim::RATE_PER_CLASS,
+            'signature' => $this->signature($claims),
         ];
 
         $pdf = Pdf::loadView('pdf.teacher-claim-form', $data)
@@ -182,6 +184,27 @@ class TeacherClaimFormService
         }
 
         return $user->passport_number ? 'Passport '.$user->passport_number : null;
+    }
+
+    /**
+     * The teacher's digital signature for the form: the one on the most
+     * recently signed claim of the month, with when it was signed. Null when
+     * none of the month's claims were signed (claims from before 14 Dec 2026).
+     *
+     * @param  Collection<int, TeacherClassClaim>  $claims
+     * @return array{image: string, signed_at: Carbon, signed: int}|null
+     */
+    private function signature(Collection $claims): ?array
+    {
+        $signed = $claims->filter(fn (TeacherClassClaim $c) => $c->signed_at && $c->signature_path);
+        /** @var TeacherClassClaim|null $latest */
+        $latest = $signed->sortBy('signed_at')->last();
+        $image = $latest ? ClaimSignature::dataUri($latest->signature_path) : null;
+        if (! $latest || ! $image) {
+            return null;
+        }
+
+        return ['image' => $image, 'signed_at' => Carbon::parse($latest->signed_at), 'signed' => $signed->count()];
     }
 
     /** "900101145678" -> "900101-14-5678"; anything else (e.g. a passport) as given. */

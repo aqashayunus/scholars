@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\Admin\TeacherClaimFormService;
 use App\Support\AmountInWords;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Smalot\PdfParser\Parser;
 use Tests\TestCase;
 
@@ -116,6 +117,42 @@ class TeacherClaimFormTest extends TestCase
         $this->assertStringContainsString('900101-14-5678', $text);
         $this->assertStringContainsString('Olympia Education Sdn Bhd', $text);
         $this->assertStringContainsString('SSM Reg. No. 202401012345', $text);
+    }
+
+    public function test_the_teachers_digital_signature_and_signing_date_are_on_the_form(): void
+    {
+        Storage::fake('local');
+        $img = imagecreatetruecolor(300, 100);
+        imageline($img, 10, 50, 290, 60, imagecolorallocate($img, 255, 255, 255));
+        ob_start();
+        imagepng($img);
+        Storage::disk('local')->put('signatures/teacher-1/a.png', (string) ob_get_clean());
+
+        $this->claim('CLM-OLD', '2026-12-02'); // submitted before signatures existed
+        $this->claim('CLM-S1', '2026-12-03')->update(['signature_path' => 'signatures/teacher-1/a.png', 'signed_at' => '2026-12-04 09:15:00']);
+        $this->claim('CLM-S2', '2026-12-08')->update(['signature_path' => 'signatures/teacher-1/a.png', 'signed_at' => '2026-12-09 21:30:00']);
+
+        $content = $this->actingAs($this->admin)
+            ->get(route('admin.teacher-claims.form', ['teacher_id' => $this->teacher->id, 'month' => '2026-12']))
+            ->assertOk()->getContent();
+        $text = $this->pdfText($content);
+
+        $this->assertStringContainsString('digitally signed', $text);
+        $this->assertStringContainsString('09 Dec 2026, 9:30 PM', $text); // the latest signing
+        $this->assertStringContainsString('2 of 3 claims signed digitally', $text);
+        $this->assertStringContainsString('/Subtype /Image', $content);
+    }
+
+    public function test_an_unsigned_month_keeps_a_blank_line_to_sign_by_hand(): void
+    {
+        $this->claim('CLM-OLD', '2026-12-02');
+
+        $text = $this->pdfText($this->actingAs($this->admin)
+            ->get(route('admin.teacher-claims.form', ['teacher_id' => $this->teacher->id, 'month' => '2026-12']))
+            ->getContent());
+
+        $this->assertStringNotContainsString('digitally signed', $text);
+        $this->assertStringContainsString('Date: ____', $text);
     }
 
     public function test_the_ssm_number_shows_on_its_own_until_the_registered_name_is_set(): void

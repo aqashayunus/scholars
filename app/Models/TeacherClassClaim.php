@@ -29,6 +29,9 @@ class TeacherClassClaim extends Model
         'bank_name',
         'bank_account_number',
         'bank_account_holder',
+        'signature_path',
+        'signed_at',
+        'signed_ip',
         'status',
         'admin_notes',
         'approved_by',
@@ -45,7 +48,19 @@ class TeacherClassClaim extends Model
         'amount' => 'decimal:2',
         'approved_at' => 'datetime',
         'paid_at' => 'datetime',
+        'signed_at' => 'datetime',
     ];
+
+    /** Private file paths and the signer's IP stay out of JSON sent to pages. */
+    protected $hidden = ['signature_path', 'signed_ip'];
+
+    /**
+     * What the teacher agrees to when signing a claim (14 Dec 2026, Sisi).
+     * Shown above the Submit button and recorded with signed_at.
+     */
+    public const DECLARATION = 'I declare that I conducted this class on the date stated, that I have not claimed it before, '
+        .'and that the information in this claim is true and correct. I understand that a false claim may be withdrawn '
+        .'and further action taken. I sign this claim with my saved signature.';
 
     /** @return BelongsTo<Teacher, $this> */
     public function teacher(): BelongsTo
