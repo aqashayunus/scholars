@@ -3,21 +3,30 @@
 namespace App\Services\Admin;
 
 use App\Models\Teacher;
+use App\Models\TeacherApplication;
 use App\Models\TeacherClassClaim;
 use App\Support\AmountInWords;
+use App\Support\MyKad;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Crypt;
 
 /**
  * The monthly teacher claim form (PDF) that admin downloads: one teacher,
- * one month, APPROVED claims only, the month taken from the class date
+ * one month, approved and paid claims (paid ones stay so the form can be
+ * downloaded again after payment), the month taken from the class date
  * (14 Dec 2026, Sisi).
  */
 class TeacherClaimFormService
 {
+    /** Claim statuses that go on the form. */
+    public const STATUSES = ['approved', 'paid'];
+
     /**
-     * The teacher's approved claims for classes held in that month, oldest first.
+     * The teacher's approved and paid claims for classes held in that month,
+     * oldest first.
      *
      * @return Collection<int, TeacherClassClaim>
      */
@@ -25,7 +34,7 @@ class TeacherClaimFormService
     {
         return TeacherClassClaim::with(['course.subject', 'liveClass'])
             ->where('teacher_id', $teacher->id)
-            ->where('status', 'approved')
+            ->whereIn('status', self::STATUSES)
             // class_date may carry a time, so end at the next month's first day
             // (whereBetween with the last date would drop classes on the 31st).
             ->where('class_date', '>=', $month->copy()->startOfMonth()->toDateString())
@@ -36,15 +45,15 @@ class TeacherClaimFormService
     }
 
     /**
-     * Every teacher and month that has at least one approved claim, newest
-     * month first: the choices in admin's "Download claim form".
+     * Every teacher and month that has at least one approved or paid claim,
+     * newest month first: the choices in admin's "Download claim form".
      *
      * @return list<array{teacher_id: int, teacher: string, code: string, month: string, label: string, count: int, total: float}>
      */
     public function availableForms(): array
     {
         $rows = TeacherClassClaim::with('teacher.user')
-            ->where('status', 'approved')
+            ->whereIn('status', self::STATUSES)
             ->whereNotNull('class_date')
             ->get()
             ->groupBy(fn (TeacherClassClaim $c) => $c->teacher_id.'|'.$c->class_date->format('Y-m'));
@@ -98,6 +107,7 @@ class TeacherClaimFormService
             'company' => config('company'),
             'logo' => $this->logoDataUri(),
             'teacher' => $teacher,
+            'teacherIc' => $this->teacherIc($teacher),
             'claims' => $claims,
             'period' => $month->format('F Y'),
             'periodFrom' => $month->copy()->startOfMonth(),
@@ -106,6 +116,7 @@ class TeacherClaimFormService
             'issuedAt' => now(),
             'preparedBy' => auth()->user()?->name,
             'total' => $total,
+            'paidTotal' => (float) $claims->where('status', 'paid')->sum('amount'),
             'totalInWords' => AmountInWords::ringgit($total),
             'totalMinutes' => $minutes,
             // The bank on the latest claim is what the teacher had on file when
@@ -127,10 +138,56 @@ class TeacherClaimFormService
         // page count is known.
         $pdf->render();
         $canvas = $pdf->getDomPDF()->getCanvas();
-        $font = $pdf->getDomPDF()->getFontMetrics()->getFont('DejaVu Sans');
-        $canvas->page_text($canvas->get_width() - 95, $canvas->get_height() - 35, 'Page {PAGE_NUM} of {PAGE_COUNT}', $font, 7, [0.42, 0.45, 0.5]);
+        $font = $pdf->getDomPDF()->getFontMetrics()->getFont('Times');
+        $canvas->page_text($canvas->get_width() - 92, $canvas->get_height() - 35, 'Page {PAGE_NUM} of {PAGE_COUNT}', $font, 8, [0.42, 0.45, 0.5]);
 
         return $pdf;
+    }
+
+    /**
+     * The teacher's IC for the form: from their teacher application (where
+     * teachers give it), else the encrypted IC on their user account, else
+     * the masked IC or passport. Null when nothing is on file.
+     */
+    public function teacherIc(Teacher $teacher): ?string
+    {
+        $user = $teacher->user;
+        $application = TeacherApplication::query()
+            ->whereNotNull('ic_number')->where('ic_number', '!=', '')
+            ->where(function ($q) use ($teacher, $user) {
+                $q->where('user_id', $teacher->user_id);
+                if ($user?->email) {
+                    $q->orWhereRaw('LOWER(email) = ?', [strtolower($user->email)]);
+                }
+            })
+            ->latest('id')
+            ->first();
+        if ($application) {
+            return $this->formatIc((string) $application->ic_number);
+        }
+        if (! $user) {
+            return null;
+        }
+
+        $raw = $user->getRawOriginal('ic_number');
+        if (is_string($raw) && $raw !== '') {
+            try {
+                return $this->formatIc(Crypt::decryptString($raw));
+            } catch (DecryptException) {
+                // fall through to the masked IC
+            }
+        }
+        if ($user->ic_masked) {
+            return (string) $user->ic_masked;
+        }
+
+        return $user->passport_number ? 'Passport '.$user->passport_number : null;
+    }
+
+    /** "900101145678" -> "900101-14-5678"; anything else (e.g. a passport) as given. */
+    private function formatIc(string $ic): string
+    {
+        return strlen(MyKad::digits($ic)) === 12 ? MyKad::format($ic) : trim($ic);
     }
 
     private function logoDataUri(): ?string

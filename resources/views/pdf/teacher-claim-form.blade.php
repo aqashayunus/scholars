@@ -16,54 +16,56 @@
 <style>
     @page { margin: 16mm 15mm 20mm 15mm; }
     * { box-sizing: border-box; }
-    body { font-family: 'DejaVu Sans', sans-serif; font-size: 8.6pt; color: #1f2937; line-height: 1.35; }
+    /* Times throughout for a formal document (14 Dec 2026, Sisi). */
+    body { font-family: 'Times', 'Times New Roman', serif; font-size: 10pt; color: #1f2937; line-height: 1.3; }
     table { border-collapse: collapse; width: 100%; }
     td, th { vertical-align: top; }
 
-    .footer { position: fixed; bottom: -12mm; left: 0; right: 0; font-size: 7pt; color: #6b7280; border-top: 0.6pt solid #d1d5db; padding-top: 2mm; }
+    .footer { position: fixed; bottom: -12mm; left: 0; right: 0; font-size: 8pt; color: #6b7280; border-top: 0.6pt solid #d1d5db; padding-top: 2mm; font-style: italic; }
 
-    .company-name { font-size: 11pt; font-weight: bold; color: {{ $navy }}; letter-spacing: 0.3pt; }
-    .company-line { font-size: 7.8pt; color: #4b5563; }
+    .company-name { font-size: 13pt; font-weight: bold; color: {{ $navy }}; letter-spacing: 0.6pt; }
+    .company-line { font-size: 9pt; color: #4b5563; }
     .rule-navy { height: 2.2pt; background: {{ $navy }}; margin-top: 4mm; }
     .rule-gold { height: 0.9pt; background: {{ $gold }}; margin-top: 0.8mm; }
 
-    .title { font-size: 15pt; font-weight: bold; color: {{ $navy }}; letter-spacing: 1pt; }
-    .subtitle { font-size: 8pt; color: {{ $gold }}; letter-spacing: 1.6pt; font-weight: bold; }
+    .title { font-size: 19pt; font-weight: bold; color: {{ $navy }}; letter-spacing: 1.2pt; }
+    .subtitle { font-size: 9pt; color: {{ $gold }}; letter-spacing: 2pt; font-weight: bold; }
 
-    .meta td { padding: 1.3mm 2.5mm; font-size: 8pt; border-bottom: 0.5pt solid #e5e7eb; }
+    .meta td { padding: 1.2mm 2.5mm; font-size: 9.5pt; border-bottom: 0.5pt solid #e5e7eb; }
     .meta td.k { color: #6b7280; width: 40%; }
     .meta td.v { font-weight: bold; color: #111827; text-align: right; }
 
-    .panel-head { background: {{ $navy }}; color: #fff; font-weight: bold; font-size: 8pt; letter-spacing: 0.8pt; padding: 1.8mm 2.5mm; text-transform: uppercase; }
-    .panel td.k { color: #6b7280; padding: 1.4mm 2.5mm; width: 34%; white-space: nowrap; border-bottom: 0.5pt solid #eef0f3; }
-    .panel td.v { color: #111827; padding: 1.4mm 2.5mm; border-bottom: 0.5pt solid #eef0f3; font-weight: bold; }
+    .panel-head { background: {{ $navy }}; color: #fff; font-weight: bold; font-size: 9pt; letter-spacing: 1.2pt; padding: 1.7mm 2.5mm; text-transform: uppercase; }
+    .panel td.k { color: #6b7280; padding: 1.3mm 2.5mm; width: 34%; white-space: nowrap; border-bottom: 0.5pt solid #eef0f3; font-size: 9.5pt; }
+    .panel td.v { color: #111827; padding: 1.3mm 2.5mm; border-bottom: 0.5pt solid #eef0f3; font-weight: bold; font-size: 9.5pt; }
     .panel { border: 0.6pt solid #d1d5db; }
 
-    .items th { background: {{ $navy }}; color: #fff; font-size: 7.6pt; font-weight: bold; text-transform: uppercase; letter-spacing: 0.4pt; padding: 2mm 2mm; text-align: left; }
-    .items td { padding: 1.3mm 2mm; border-bottom: 0.5pt solid #e5e7eb; font-size: 8pt; line-height: 1.25; }
+    .items th { background: {{ $navy }}; color: #fff; font-size: 8.6pt; font-weight: bold; text-transform: uppercase; letter-spacing: 0.6pt; padding: 1.9mm 2mm; text-align: left; }
+    .items td { padding: 1.3mm 2mm; border-bottom: 0.5pt solid #e5e7eb; font-size: 9.5pt; line-height: 1.2; }
     .items tr.alt td { background: #f5f7fb; }
     .items .num { text-align: right; white-space: nowrap; }
     .items .c { text-align: center; }
-    .muted { color: #6b7280; font-size: 7.4pt; }
-    .mono { font-family: 'DejaVu Sans Mono', monospace; font-size: 7.6pt; }
+    .muted { color: #6b7280; font-size: 8.6pt; font-style: italic; }
+    .code { letter-spacing: 0.3pt; }
 
-    .totals td { padding: 1.7mm 2.5mm; font-size: 8.2pt; border-bottom: 0.5pt solid #e5e7eb; }
+    .totals td { padding: 1.6mm 2.5mm; font-size: 9.6pt; border-bottom: 0.5pt solid #e5e7eb; }
     .totals td.k { color: #4b5563; }
     .totals td.v { text-align: right; font-weight: bold; }
-    .totals tr.grand td { background: {{ $navy }}; color: #fff; font-size: 9.6pt; font-weight: bold; border-bottom: none; }
+    .totals tr.grand td { background: {{ $navy }}; color: #fff; font-size: 11.5pt; font-weight: bold; border-bottom: none; }
     .totals tr.grand td.v { color: #fff; }
 
-    .words { border-left: 2.2pt solid {{ $gold }}; background: #fbf7ef; padding: 2.5mm 3mm; font-size: 8pt; }
-    .words .lbl { color: {{ $gold }}; font-size: 7pt; font-weight: bold; letter-spacing: 1pt; text-transform: uppercase; }
+    .words { border-left: 2.2pt solid {{ $gold }}; background: #fbf7ef; padding: 2.5mm 3mm; font-size: 9.6pt; }
+    .words .lbl { color: {{ $gold }}; font-size: 8pt; font-weight: bold; letter-spacing: 1.4pt; text-transform: uppercase; }
 
-    .section-title { font-size: 8.4pt; font-weight: bold; color: {{ $navy }}; letter-spacing: 1pt; text-transform: uppercase; border-bottom: 0.8pt solid {{ $gold }}; padding-bottom: 1mm; margin-bottom: 2mm; }
-    .declaration { font-size: 8pt; color: #374151; text-align: justify; }
+    .section-title { font-size: 10pt; font-weight: bold; color: {{ $navy }}; letter-spacing: 1.4pt; text-transform: uppercase; border-bottom: 0.8pt solid {{ $gold }}; padding-bottom: 1mm; margin-bottom: 2mm; }
+    .declaration { font-size: 9.6pt; color: #374151; text-align: justify; }
     .sign-box td { padding: 0 3mm 0 0; }
     .sign-line { border-bottom: 0.6pt solid #374151; height: 13mm; }
-    .sign-cap { font-size: 7.4pt; color: #6b7280; padding-top: 1mm; }
-    .sign-field { font-size: 7.6pt; color: #374151; padding-top: 1.6mm; }
+    .sign-cap { font-size: 8.6pt; color: #6b7280; padding-top: 1mm; font-style: italic; }
+    .sign-field { font-size: 9pt; color: #374151; padding-top: 1.6mm; }
     .office { border: 0.6pt solid #d1d5db; background: #fafafa; }
-    .office-head { background: #eef1f6; color: {{ $navy }}; font-weight: bold; font-size: 7.8pt; letter-spacing: 0.8pt; padding: 1.6mm 2.5mm; text-transform: uppercase; border-bottom: 0.6pt solid #d1d5db; }
+    .office-head { background: #eef1f6; color: {{ $navy }}; font-weight: bold; font-size: 9pt; letter-spacing: 1.2pt; padding: 1.6mm 2.5mm; text-transform: uppercase; border-bottom: 0.6pt solid #d1d5db; }
+    .status-paid { color: #166534; font-weight: bold; }
     .keep { page-break-inside: avoid; }
 </style>
 </head>
@@ -91,6 +93,11 @@
         <td style="width:54%; text-align:right; vertical-align:middle;">
             <div class="company-name">{{ strtoupper($company['name']) }}</div>
             <div class="company-line">Tuition &amp; Learning Centre by Olympia Education</div>
+            @if(! empty($company['legal_name']) || ! empty($company['registration_no']))
+                <div class="company-line" style="color:#111827;">
+                    {{ $company['legal_name'] ?? '' }}@if(! empty($company['registration_no'])){{ ! empty($company['legal_name']) ? ' ' : '' }}(SSM Reg. No. {{ $company['registration_no'] }})@endif
+                </div>
+            @endif
             <div class="company-line">{{ $company['address'] }}</div>
             <div class="company-line">Tel: {{ $company['phone'] }} &nbsp;&middot;&nbsp; Email: {{ $company['email'] }}</div>
         </td>
@@ -105,11 +112,11 @@
         <td style="width:55%; vertical-align:bottom;">
             <div class="subtitle">TEACHER PAYMENT</div>
             <div class="title">CLASS FEE CLAIM FORM</div>
-            <div class="muted" style="margin-top:1mm;">Monthly statement of approved class fee claims</div>
+            <div class="muted" style="margin-top:1mm;">Monthly statement of approved and paid class fee claims</div>
         </td>
         <td style="width:45%;">
             <table class="meta">
-                <tr><td class="k">Form No.</td><td class="v mono">{{ $formNumber }}</td></tr>
+                <tr><td class="k">Form No.</td><td class="v code">{{ $formNumber }}</td></tr>
                 <tr><td class="k">Claim Period</td><td class="v">{{ $period }}</td></tr>
                 <tr><td class="k">Classes Held</td><td class="v">{{ $periodFrom->format('d M Y') }} &ndash; {{ $periodTo->format('d M Y') }}</td></tr>
                 <tr><td class="k">Date Issued</td><td class="v">{{ $issuedAt->format('d M Y') }}</td></tr>
@@ -125,7 +132,8 @@
             <table class="panel">
                 <tr><td colspan="2" class="panel-head">Claimant Details</td></tr>
                 <tr><td class="k">Teacher Name</td><td class="v">{{ $teacher->user?->name ?? $dash }}</td></tr>
-                <tr><td class="k">Teacher Code</td><td class="v mono">{{ $teacher->code }}</td></tr>
+                <tr><td class="k">IC No.</td><td class="v code">{{ $teacherIc ?: $dash }}</td></tr>
+                <tr><td class="k">Teacher Code</td><td class="v code">{{ $teacher->code }}</td></tr>
                 <tr><td class="k">Email</td><td class="v" style="font-weight:normal;">{{ $teacher->user?->email ?? $dash }}</td></tr>
                 <tr><td class="k">Phone</td><td class="v" style="font-weight:normal;">{{ $teacher->user?->phone ?: $dash }}</td></tr>
             </table>
@@ -134,9 +142,10 @@
             <table class="panel">
                 <tr><td colspan="2" class="panel-head">Payment Details</td></tr>
                 <tr><td class="k">Bank</td><td class="v">{{ $bank['name'] ?: $dash }}</td></tr>
-                <tr><td class="k">Account No.</td><td class="v mono">{{ $bank['number'] ?: $dash }}</td></tr>
+                <tr><td class="k">Account No.</td><td class="v code">{{ $bank['number'] ?: $dash }}</td></tr>
                 <tr><td class="k">Account Holder</td><td class="v">{{ $bank['holder'] ?: $dash }}</td></tr>
                 <tr><td class="k">Payment Method</td><td class="v" style="font-weight:normal;">Bank Transfer</td></tr>
+                <tr><td class="k">Paid / Total</td><td class="v" style="font-weight:normal;">{{ $claims->where('status', 'paid')->count() }} of {{ $claims->count() }} {{ \Illuminate\Support\Str::plural('claim', $claims->count()) }} paid</td></tr>
             </table>
         </td>
     </tr>
@@ -147,12 +156,13 @@
 <table class="items">
     <thead>
         <tr>
-            <th class="c" style="width:6%;">No.</th>
+            <th class="c" style="width:5%;">No.</th>
             <th style="width:13%;">Class Date</th>
-            <th style="width:17%;">Claim Ref.</th>
+            <th style="width:16%;">Claim Ref.</th>
             <th>Course / Class</th>
-            <th class="c" style="width:10%;">Duration</th>
-            <th class="num" style="width:14%;">Amount (RM)</th>
+            <th class="c" style="width:9%;">Duration</th>
+            <th style="width:13%;">Status</th>
+            <th class="num" style="width:12%;">Amount (RM)</th>
         </tr>
     </thead>
     <tbody>
@@ -164,12 +174,19 @@
             <tr class="{{ $loop->even ? 'alt' : '' }}">
                 <td class="c">{{ $loop->iteration }}</td>
                 <td style="white-space:nowrap;">{{ $claim->class_date?->format('d M Y') ?? $dash }}<br><span class="muted">{{ $claim->class_date?->format('l') }}</span></td>
-                <td class="mono">{{ $claim->claim_number }}</td>
+                <td class="code" style="white-space:nowrap;">{{ $claim->claim_number }}</td>
                 <td>
                     <strong>{{ $claim->class_title ?: ($claim->liveClass?->title ?? 'Class Session') }}</strong><br>
                     <span class="muted">{{ trim(($code ? $code.' · ' : '').$subject, ' ·') ?: $dash }}</span>
                 </td>
                 <td class="c">{{ trim($duration($claim->duration_minutes ?: 60)) }}</td>
+                <td>
+                    @if($claim->status === 'paid')
+                        <span class="status-paid">Paid</span>@if($claim->paid_at)<br><span class="muted">{{ $claim->paid_at->format('d M Y') }}</span>@endif
+                    @else
+                        Approved
+                    @endif
+                </td>
                 <td class="num">{{ number_format((float) $claim->amount, 2) }}</td>
             </tr>
         @endforeach
@@ -181,7 +198,7 @@
     <tr>
         <td style="width:55%; padding-right:5mm; vertical-align:bottom;">
             <div class="words">
-                <div class="lbl">Amount in Words</div>
+                <div class="lbl">{{ $paidTotal > 0 ? 'Total Claimed in Words' : 'Amount in Words' }}</div>
                 <div style="margin-top:0.8mm; font-weight:bold; color:#111827;">{{ $totalInWords }}</div>
             </div>
         </td>
@@ -190,7 +207,14 @@
                 <tr><td class="k">Number of Classes</td><td class="v">{{ $claims->count() }}</td></tr>
                 <tr><td class="k">Total Teaching Time</td><td class="v">{{ $hours }}h {{ str_pad((string) $mins, 2, '0', STR_PAD_LEFT) }}m</td></tr>
                 <tr><td class="k">Rate</td><td class="v" style="font-weight:normal;">RM {{ number_format($rate, 2) }} per class</td></tr>
-                <tr class="grand"><td class="k" style="color:#fff;">TOTAL PAYABLE</td><td class="v">RM {{ number_format($total, 2) }}</td></tr>
+                @if($paidTotal > 0)
+                    {{-- Some claims are already paid: show what's left to pay. --}}
+                    <tr><td class="k">Total Claimed</td><td class="v">RM {{ number_format($total, 2) }}</td></tr>
+                    <tr><td class="k">Less: Already Paid</td><td class="v" style="font-weight:normal;">(RM {{ number_format($paidTotal, 2) }})</td></tr>
+                    <tr class="grand"><td class="k" style="color:#fff;">BALANCE PAYABLE</td><td class="v">RM {{ number_format($total - $paidTotal, 2) }}</td></tr>
+                @else
+                    <tr class="grand"><td class="k" style="color:#fff;">TOTAL PAYABLE</td><td class="v">RM {{ number_format($total, 2) }}</td></tr>
+                @endif
             </table>
         </td>
     </tr>
@@ -232,8 +256,8 @@
     </table>
     <table style="border-top:0.6pt solid #d1d5db;">
         <tr>
-            <td style="padding:2mm 3mm; font-size:7.6pt; width:50%;">Payment Reference: ____________________________</td>
-            <td style="padding:2mm 3mm; font-size:7.6pt; width:50%;">Date Paid: ____________________________</td>
+            <td style="padding:2mm 3mm; font-size:9pt; width:50%;">Payment Reference: ________________________</td>
+            <td style="padding:2mm 3mm; font-size:9pt; width:50%;">Date Paid: ________________________</td>
         </tr>
     </table>
 </div>

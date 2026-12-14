@@ -3,6 +3,7 @@
 namespace Tests\Feature\Admin;
 
 use App\Models\Teacher;
+use App\Models\TeacherApplication;
 use App\Models\TeacherClassClaim;
 use App\Models\User;
 use App\Services\Admin\TeacherClaimFormService;
@@ -13,7 +14,8 @@ use Tests\TestCase;
 
 /**
  * Admin's monthly teacher claim form (14 Dec 2026, Sisi): a PDF per teacher
- * per month, APPROVED claims only, month by class date.
+ * per month, approved and paid claims, month by class date, with the
+ * teacher's IC and the company's SSM number.
  */
 class TeacherClaimFormTest extends TestCase
 {
@@ -60,13 +62,13 @@ class TeacherClaimFormTest extends TestCase
         return (new Parser)->parseContent($content)->getText();
     }
 
-    public function test_admin_downloads_a_pdf_with_only_that_months_approved_claims(): void
+    public function test_admin_downloads_a_pdf_with_only_that_months_approved_and_paid_claims(): void
     {
         $this->claim('CLM-A1', '2026-12-03');
         $this->claim('CLM-A2', '2026-12-31');
+        $this->claim('CLM-PAID', '2026-12-12', 'paid')->update(['paid_at' => '2026-12-20 10:00:00']);
         $this->claim('CLM-PENDING', '2026-12-10', 'pending');
         $this->claim('CLM-REJECTED', '2026-12-11', 'rejected');
-        $this->claim('CLM-PAID', '2026-12-12', 'paid');
         $this->claim('CLM-NOV', '2026-11-30');
         $this->claim('CLM-JAN', '2027-01-01');
         $other = Teacher::create(['user_id' => User::factory()->create(['role' => 'teacher'])->id, 'qualification' => 'B.Ed', 'experience_years' => 1]);
@@ -81,15 +83,46 @@ class TeacherClaimFormTest extends TestCase
         $text = $this->pdfText($response->getContent());
         $this->assertStringContainsString('CLM-A1', $text);
         $this->assertStringContainsString('CLM-A2', $text);
-        foreach (['CLM-PENDING', 'CLM-REJECTED', 'CLM-PAID', 'CLM-NOV', 'CLM-JAN', 'CLM-OTHER'] as $excluded) {
+        $this->assertStringContainsString('CLM-PAID', $text);
+        $this->assertStringContainsString('20 Dec 2026', $text); // paid date in the Status column
+        foreach (['CLM-PENDING', 'CLM-REJECTED', 'CLM-NOV', 'CLM-JAN', 'CLM-OTHER'] as $excluded) {
             $this->assertStringNotContainsString($excluded, $text);
         }
         $this->assertStringContainsString('SITI AMINAH', $text);
-        $this->assertStringContainsString('RM 60.00', $text);
-        $this->assertStringContainsString('Ringgit Malaysia Sixty Only', $text);
+        $this->assertStringContainsString('RM 90.00', $text); // total claimed
+        $this->assertStringContainsString('Ringgit Malaysia Ninety Only', $text);
+        $this->assertStringContainsString('(RM 30.00)', $text); // less: already paid
+        $this->assertMatchesRegularExpression('/BALANCE PAYABLE\s+RM 60\.00/', $text);
         $this->assertStringContainsString('TCF-202612-'.$this->teacher->code, $text);
         $this->assertStringContainsString('Page 1 of', $text);
         $this->assertStringContainsString('OFFICE ADMIN', $text); // "Prepared by"
+    }
+
+    public function test_the_form_shows_the_teacher_ic_and_the_company_registration(): void
+    {
+        config(['company.legal_name' => 'Olympia Education Sdn Bhd', 'company.registration_no' => '202401012345']);
+        TeacherApplication::factory()->create([
+            'user_id' => $this->teacher->user_id,
+            'email' => $this->teacher->user->email,
+            'ic_number' => '900101145678',
+        ]);
+        $this->claim('CLM-A1', '2026-12-03');
+
+        $content = $this->actingAs($this->admin)
+            ->get(route('admin.teacher-claims.form', ['teacher_id' => $this->teacher->id, 'month' => '2026-12']))
+            ->assertOk()->getContent();
+        $text = $this->pdfText($content);
+
+        $this->assertStringContainsString('900101-14-5678', $text);
+        $this->assertStringContainsString('Olympia Education Sdn Bhd', $text);
+        $this->assertStringContainsString('SSM Reg. No. 202401012345', $text);
+    }
+
+    public function test_the_teacher_ic_falls_back_to_the_ic_on_their_account(): void
+    {
+        $this->teacher->user->forceFill(['ic_number' => '880202105555'])->save();
+
+        $this->assertSame('880202-10-5555', app(TeacherClaimFormService::class)->teacherIc($this->teacher->fresh()));
     }
 
     public function test_a_month_without_approved_claims_goes_back_with_a_message(): void

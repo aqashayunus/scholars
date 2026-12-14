@@ -362,14 +362,14 @@
         <div class="flex items-center justify-between pb-3 border-b border-gray-100">
             <div>
                 <h3 class="font-semibold text-base text-gray-900">Download Claim Form</h3>
-                <p class="text-xs text-gray-500 font-normal">Monthly PDF of a teacher's approved claims</p>
+                <p class="text-xs text-gray-500 font-normal">Monthly PDF of a teacher's approved and paid claims</p>
             </div>
             <button type="button" onclick="closeClaimFormModal()" class="text-gray-400 hover:text-gray-600 text-xl font-normal cursor-pointer">&times;</button>
         </div>
 
         @if(empty($claimForms))
             <p class="text-xs text-gray-600 bg-gray-50 border border-gray-200 rounded-xl px-3 py-3">
-                No approved claims yet. A form becomes available once a teacher's claim is approved.
+                No approved or paid claims yet. A form becomes available once a teacher's claim is approved.
             </p>
             <div class="flex justify-end pt-3 border-t border-gray-100">
                 <button type="button" onclick="closeClaimFormModal()" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium text-xs rounded-xl transition cursor-pointer">Close</button>
@@ -392,7 +392,7 @@
                             </optgroup>
                         @endforeach
                     </select>
-                    <p class="text-[11px] text-gray-400 mt-1">Only approved claims are included. The month is the class date, not the date the claim was submitted.</p>
+                    <p class="text-[11px] text-gray-400 mt-1">Approved and paid claims are included. The month is the class date, not the date the claim was submitted.</p>
                 </div>
 
                 <div class="flex items-center justify-end gap-2 pt-3 border-t border-gray-100">

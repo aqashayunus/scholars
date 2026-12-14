@@ -28,7 +28,7 @@ class TeacherClaimFormController extends Controller
 
         if ($claims->isEmpty()) {
             return redirect()->to(route('admin.dashboard').'#teacher-claims')
-                ->with('error', 'No approved claims for '.($teacher->user->name ?? 'this teacher').' in '.$month->format('F Y').'.');
+                ->with('error', 'No approved or paid claims for '.($teacher->user->name ?? 'this teacher').' in '.$month->format('F Y').'.');
         }
 
         return $forms->pdf($teacher, $month, $claims)->download($forms->filename($teacher, $month));
