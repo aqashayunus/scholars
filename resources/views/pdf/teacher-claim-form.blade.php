@@ -93,10 +93,18 @@
         <td style="width:54%; text-align:right; vertical-align:middle;">
             <div class="company-name">{{ strtoupper($company['name']) }}</div>
             <div class="company-line">Tuition &amp; Learning Centre by Olympia Education</div>
-            @if(! empty($company['legal_name']) || ! empty($company['registration_no']))
-                <div class="company-line" style="color:#111827;">
-                    {{ $company['legal_name'] ?? '' }}@if(! empty($company['registration_no'])){{ ! empty($company['legal_name']) ? ' ' : '' }}(SSM Reg. No. {{ $company['registration_no'] }})@endif
-                </div>
+            @php
+                $legalName = trim((string) ($company['legal_name'] ?? ''));
+                $regNo = trim((string) ($company['registration_no'] ?? ''));
+                // "Name Sdn Bhd (SSM Reg. No. X)", or just "SSM Reg. No. X" / the name alone.
+                $registered = match (true) {
+                    $legalName !== '' && $regNo !== '' => $legalName.' (SSM Reg. No. '.$regNo.')',
+                    $regNo !== '' => 'SSM Reg. No. '.$regNo,
+                    default => $legalName,
+                };
+            @endphp
+            @if($registered !== '')
+                <div class="company-line" style="color:#111827;">{{ $registered }}</div>
             @endif
             <div class="company-line">{{ $company['address'] }}</div>
             <div class="company-line">Tel: {{ $company['phone'] }} &nbsp;&middot;&nbsp; Email: {{ $company['email'] }}</div>

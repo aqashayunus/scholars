@@ -118,6 +118,19 @@ class TeacherClaimFormTest extends TestCase
         $this->assertStringContainsString('SSM Reg. No. 202401012345', $text);
     }
 
+    public function test_the_ssm_number_shows_on_its_own_until_the_registered_name_is_set(): void
+    {
+        config(['company.legal_name' => null, 'company.registration_no' => '200201006058']);
+        $this->claim('CLM-A1', '2026-12-03');
+
+        $text = $this->pdfText($this->actingAs($this->admin)
+            ->get(route('admin.teacher-claims.form', ['teacher_id' => $this->teacher->id, 'month' => '2026-12']))
+            ->getContent());
+
+        $this->assertStringContainsString('SSM Reg. No. 200201006058', $text);
+        $this->assertStringNotContainsString('(SSM Reg. No.', $text);
+    }
+
     public function test_the_teacher_ic_falls_back_to_the_ic_on_their_account(): void
     {
         $this->teacher->user->forceFill(['ic_number' => '880202105555'])->save();
