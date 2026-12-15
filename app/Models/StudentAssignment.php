@@ -6,6 +6,10 @@ use App\Enums\StudentAssignmentStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * @property bool|null $is_catch_up Not a column: set by Student\AssignmentService::tasksData()
+ *                                  when the task was due before the student enrolled.
+ */
 class StudentAssignment extends Model
 {
     use HasFactory;

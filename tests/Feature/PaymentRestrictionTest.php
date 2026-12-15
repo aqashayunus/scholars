@@ -263,6 +263,7 @@ class PaymentRestrictionTest extends TestCase
             route('parent.progress', ['child_id' => $this->childOverdue->id]),
             route('parent.classes', ['child_id' => $this->childOverdue->id]),
             route('parent.attendance', ['child_id' => $this->childOverdue->id]),
+            route('parent.tasks', ['child_id' => $this->childOverdue->id]),
         ];
 
         foreach ($restrictedUrls as $url) {

@@ -252,11 +252,18 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasMany(Student::class, 'parent_user_id');
     }
 
-    /** Pivot-based: all students linked via parent_student pivot */
+    /**
+     * Pivot-based: students linked via the parent_student pivot, APPROVED
+     * links only. A 'pending' request (waiting for the existing guardian)
+     * or a 'denied' one gives no access: this relation gates graded-file
+     * downloads, chat monitoring and billing. Link requests themselves are
+     * handled on the pivot table directly (ParentLinkRequestController).
+     */
     public function studentChildren()
     {
         return $this->belongsToMany(Student::class, 'parent_student', 'parent_user_id', 'student_id')
             ->withPivot('relationship', 'is_primary', 'status')
+            ->wherePivot('status', 'active')
             ->withTimestamps();
     }
 

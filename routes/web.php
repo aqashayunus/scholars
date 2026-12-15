@@ -167,6 +167,7 @@ Route::prefix('parent')->name('parent.')->middleware(['auth', 'verified', 'role:
     // Query-param style routes (?child_id=X)
     Route::get('/progress', [ParentDashboardController::class, 'progress'])->name('progress');
     Route::get('/classes', [ParentDashboardController::class, 'classes'])->name('classes');
+    Route::get('/tasks', [ParentDashboardController::class, 'tasks'])->name('tasks');
     Route::get('/timetable', [TimetableController::class, 'parentIndex'])->name('timetable');
     Route::get('/attendance', [ParentDashboardController::class, 'attendance'])->name('attendance');
 

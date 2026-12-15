@@ -3,20 +3,25 @@
 namespace App\Http\Controllers;
 
 use App\Enums\InvoiceStatus;
+use App\Enums\StudentAssignmentStatus;
 use App\Http\Requests\Parent\ConnectChildRequest;
 use App\Http\Requests\Parent\CreateCustomInvoiceRequest;
 use App\Http\Requests\Parent\PayChildInvoiceRequest;
 use App\Http\Requests\Parent\StoreChildRequest;
 use App\Models\Invoice;
 use App\Models\Student;
+use App\Models\StudentAssignment;
 use App\Models\StudentAttendance;
 use App\Services\Parent\AcademicProgressService;
 use App\Services\Parent\BillingService;
 use App\Services\Parent\ChildAccessService;
 use App\Services\ParentLinkService;
+use App\Services\Student\AssignmentService;
 use App\Services\Student\ClassScheduleService;
 use App\Services\StudentAccessRestrictionService;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 class ParentDashboardController extends Controller
 {
@@ -165,7 +170,9 @@ class ParentDashboardController extends Controller
         $childrenStats = $children->map(function (Student $c) {
             $att = $this->academic->getAttendanceStats($c);
             $pgs = $c->enrollments->avg('progress_pct') ?? 0;
-            $pendingTasks = $c->assignments()->where('status', 'pending')->count();
+            // Same rule as the student's Tasks page: only tasks that still exist.
+            $pendingTasks = $c->assignments()->whereHas('assignment')
+                ->where('status', StudentAssignmentStatus::Pending)->count();
 
             return [
                 'student' => $c,
@@ -252,7 +259,43 @@ class ParentDashboardController extends Controller
             return response()->view('parent.child-restricted', compact('children', 'child', 'details'), 403);
         }
 
-        return redirect()->route('parent.dashboard', ['child_id' => $child->id]);
+        return redirect()->route('parent.tasks', ['child_id' => $child->id]);
+    }
+
+    /**
+     * The child's tasks, read-only: to do (overdue / catch-up flagged),
+     * waiting for the teacher, and graded with score, feedback and the
+     * graded file. Built from the student's own Tasks data, so both sides
+     * always show the same tasks and counts.
+     */
+    public function tasks(Request $request, AssignmentService $assignmentService): View|Response
+    {
+        $user = auth()->user();
+        $children = $this->access->getParentChildren($user);
+        $child = $this->access->getAuthorizedChild($children, $request->query('child_id'));
+
+        if ($child && $this->restrictionService->isStudentRestricted($child)) {
+            $details = $this->restrictionService->getRestrictionDetails($child);
+
+            return response()->view('parent.child-restricted', compact('children', 'child', 'details'), 403);
+        }
+
+        $data = $child ? $assignmentService->tasksData($child) : ['assignments' => collect()];
+        $assignments = $data['assignments'];
+
+        $toDo = $assignments->filter(fn (StudentAssignment $sa) => $sa->status === StudentAssignmentStatus::Pending)
+            ->sortBy(fn (StudentAssignment $sa) => [
+                $sa->is_catch_up ? 1 : 0,
+                $sa->assignment?->due_date->timestamp ?? PHP_INT_MAX,
+            ])->values();
+        $waiting = $assignments->filter(fn (StudentAssignment $sa) => in_array($sa->status, [
+            StudentAssignmentStatus::Submitted, StudentAssignmentStatus::Late, StudentAssignmentStatus::PendingReview,
+        ], true))->values();
+        $graded = $assignments->filter(fn (StudentAssignment $sa) => $sa->status === StudentAssignmentStatus::Graded)->values();
+
+        $overdueCount = $data['overdueCount'] ?? 0;
+
+        return view('parent.tasks', compact('children', 'child', 'toDo', 'waiting', 'graded', 'overdueCount'));
     }
 
     public function storeChild(StoreChildRequest $request)

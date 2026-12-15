@@ -53,10 +53,15 @@ class ChildAccessService
         return $children;
     }
 
+    /** Session key holding the child a parent last picked. */
+    public const SELECTED_CHILD_KEY = 'parent.selected_child_id';
+
     /**
      * Resolve a child that is AUTHORIZED to the authenticated parent.
      * Aborts with 403 if the child_id is provided but doesn't belong to this parent.
-     * Falls back to the first child if no child_id is provided.
+     * The chosen child is remembered for the session, so moving between
+     * parent pages stays on that child; without a child_id we use the
+     * remembered one (if still linked), else the first child.
      */
     public function getAuthorizedChild(Collection $children, ?string $childId): ?Student
     {
@@ -65,11 +70,14 @@ class ChildAccessService
             if (! $child) {
                 abort(403, 'You are not authorized to access this student\'s data.');
             }
+            session()->put(self::SELECTED_CHILD_KEY, $child->getKey());
 
             return $child;
         }
 
-        return $children->first();
+        $remembered = session(self::SELECTED_CHILD_KEY);
+
+        return ($remembered ? $children->firstWhere('id', (int) $remembered) : null) ?? $children->first();
     }
 
     /**
