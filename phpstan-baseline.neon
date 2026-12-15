@@ -2521,12 +2521,6 @@ parameters:
 			path: app/Http/Controllers/ParentDashboardController.php
 
 		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<\(int\|string\),Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\|string\)\: array\{student\: App\\Models\\Student, attPct\: mixed, progressPct\: int, pendingTasks\: mixed\}, Closure\(App\\Models\\Student\)\: array\{student\: App\\Models\\Student, attPct\: mixed, progressPct\: int, pendingTasks\: mixed\} given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/ParentDashboardController.php
-
-		-
 			message: '#^Relation ''liveClass'' is not found in App\\Models\\StudentAttendance model\.$#'
 			identifier: larastan.relationExistence
 			count: 3
@@ -6181,24 +6175,6 @@ parameters:
 			path: app/Services/Admin/DashboardMetricsService.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\Student\:\:\$is_restricted\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Services/Admin/DashboardMetricsService.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Student\:\:\$payment_status\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/Admin/DashboardMetricsService.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Student\:\:\$restriction_details\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/Admin/DashboardMetricsService.php
-
-		-
 			message: '#^Access to an undefined property App\\Models\\Student\:\:\$studentAssignments\.$#'
 			identifier: property.notFound
 			count: 1
@@ -8131,24 +8107,6 @@ parameters:
 			path: app/Services/Parent/BillingService.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\Student\:\:\$is_restricted\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/Parent/ChildAccessService.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Student\:\:\$payment_status\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/Parent/ChildAccessService.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Student\:\:\$restriction_details\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/Parent/ChildAccessService.php
-
-		-
 			message: '#^Method App\\Services\\Parent\\ChildAccessService\:\:connectChild\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
@@ -8181,18 +8139,6 @@ parameters:
 		-
 			message: '#^Method App\\Services\\Parent\\ChildAccessService\:\:getAuthorizedChild\(\) should return App\\Models\\Student\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
 			identifier: return.type
-			count: 1
-			path: app/Services/Parent/ChildAccessService.php
-
-		-
-			message: '#^Method App\\Services\\Parent\\ChildAccessService\:\:getParentChildren\(\) has parameter \$with with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Services/Parent/ChildAccessService.php
-
-		-
-			message: '#^Method App\\Services\\Parent\\ChildAccessService\:\:getParentChildren\(\) return type with generic class Illuminate\\Database\\Eloquent\\Collection does not specify its types\: TKey, TModel$#'
-			identifier: missingType.generics
 			count: 1
 			path: app/Services/Parent/ChildAccessService.php
 
@@ -9205,12 +9151,6 @@ parameters:
 			path: app/Services/TimetableService.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$theme\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/TimetableService.php
-
-		-
 			message: '#^Method App\\Services\\TimetableService\:\:activeParentIdsOf\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
@@ -9315,18 +9255,6 @@ parameters:
 		-
 			message: '#^Method App\\Services\\TimetableService\:\:updateAcademicEvent\(\) has parameter \$validated with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
-			count: 1
-			path: app/Services/TimetableService.php
-
-		-
-			message: '#^Parameter \#1 \$student of method App\\Services\\TimetableService\:\:appendStudentAssignmentEvents\(\) expects App\\Models\\Student, Illuminate\\Database\\Eloquent\\Model given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Services/TimetableService.php
-
-		-
-			message: '#^Parameter \#1 \$student of method App\\Services\\TimetableService\:\:appendStudentClassEvents\(\) expects App\\Models\\Student, Illuminate\\Database\\Eloquent\\Model given\.$#'
-			identifier: argument.type
 			count: 1
 			path: app/Services/TimetableService.php
 

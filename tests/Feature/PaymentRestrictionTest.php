@@ -3,9 +3,13 @@
 namespace Tests\Feature;
 
 use App\Enums\InvoiceStatus;
+use App\Models\Course;
+use App\Models\Enrollment;
 use App\Models\Invoice;
+use App\Models\LiveClass;
 use App\Models\Payment;
 use App\Models\Student;
+use App\Models\Subject;
 use App\Models\User;
 use App\Services\StudentAccessRestrictionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -114,6 +118,33 @@ class PaymentRestrictionTest extends TestCase
             'due_date' => now()->subDays(5)->toDateString(),
             'status' => InvoiceStatus::Overdue,
         ]);
+    }
+
+    /**
+     * The family timetable shows every child together, so a restricted
+     * child is left out of it (with a notice) instead of blocking the page.
+     */
+    public function test_the_family_timetable_hides_only_the_restricted_childs_classes(): void
+    {
+        $subject = Subject::create(['name' => 'Physics', 'slug' => 'physics-restrict', 'level' => 'SPM']);
+        $course = Course::create(['title' => 'SPM Physics', 'subject_id' => $subject->id, 'level' => 'SPM', 'status' => 'published', 'price' => 50]);
+        foreach ([$this->childPaid, $this->childOverdue] as $child) {
+            Enrollment::create(['student_id' => $child->id, 'course_id' => $course->id, 'status' => 'active', 'progress_pct' => 0]);
+        }
+        LiveClass::create(['course_id' => $course->id, 'title' => 'Mechanics', 'scheduled_at' => now()->addDays(2), 'duration_minutes' => 60]);
+
+        $events = collect($this->actingAs($this->parent)
+            ->getJson(route('timetable.events', ['year' => now()->year]))
+            ->assertOk()
+            ->json('events'))
+            ->where('type', 'live_class');
+
+        $this->assertSame([$this->childPaid->id], $events->pluck('child_id')->unique()->values()->all());
+
+        $this->actingAs($this->parent)->get(route('parent.timetable'))
+            ->assertOk()
+            ->assertSee('hidden from this timetable until the outstanding fees are settled')
+            ->assertSee('CHILD ALI');
     }
 
     /**

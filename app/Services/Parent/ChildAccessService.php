@@ -23,6 +23,9 @@ class ChildAccessService
      * Get all students that belong to the authenticated parent.
      * Uses BOTH the legacy parent_user_id AND the new parent_student pivot
      * so existing relationships continue to work after the pivot migration.
+     *
+     * @param  list<string>  $with
+     * @return Collection<int, Student>
      */
     public function getParentChildren(User $user, array $with = []): Collection
     {

@@ -14,6 +14,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $ic_masked Masked IC, e.g. "******-**-1234"
  * @property string|null $ic_number Full IC, encrypted at rest (since 2026-11-30; older rows have only the hash)
  * @property int|null $ref_no Reference number, OS-S042 → 42 (App\Support\RefNumber)
+ * @property bool|null $is_restricted Not a column: set by Parent\ChildAccessService::getParentChildren() (blocked for unpaid fees)
+ * @property string|null $payment_status Not a column: set by Parent\ChildAccessService::getParentChildren()
+ * @property array<string, mixed>|null $restriction_details Not a column: set by Parent\ChildAccessService::getParentChildren()
+ * @property array<string, string>|null $theme Not a column: the child's colours on the family timetable (TimetableService)
  */
 class Student extends Model
 {

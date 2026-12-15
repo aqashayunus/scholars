@@ -143,6 +143,9 @@ class="olympia-timetable-wrapper space-y-6">
             <div class="px-3 py-1 rounded-full border {{ $ch->theme['bg'] ?? 'bg-blue-50' }} {{ $ch->theme['border'] ?? 'border-blue-200' }} {{ $ch->theme['text'] ?? 'text-blue-800' }} font-medium text-xs flex items-center gap-1.5 shadow-2xs shrink-0 select-none">
                 <span class="w-2.5 h-2.5 rounded-full {{ $ch->theme['dot'] ?? 'bg-blue-600' }} shadow-2xs"></span>
                 <span>{{ $ch->user->name ?? 'Child' }}</span>
+                @if ($ch->is_restricted ?? false)
+                    <span class="text-[10px] opacity-70">(hidden: fees due)</span>
+                @endif
             </div>
             @endforeach
         </div>

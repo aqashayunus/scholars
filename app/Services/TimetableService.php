@@ -149,6 +149,12 @@ class TimetableService
             $palette = self::colorPalette();
 
             foreach ($children as $idx => $child) {
+                // A child blocked for unpaid fees gets no timetable, the same as
+                // their own (student.not_restricted) and the other parent pages.
+                // $idx still advances, so the other children keep their colours.
+                if ($child->is_restricted) {
+                    continue;
+                }
                 $theme = $palette[$idx % count($palette)];
                 $childName = $child->user->name ?? 'Child '.($idx + 1);
                 $this->appendStudentClassEvents($child, $startDate, $endDate, $events, $childName, $theme['color'], $theme);

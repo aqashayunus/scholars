@@ -23,6 +23,18 @@
             </div>
         </div>
 
+        {{-- ── CHILDREN HIDDEN FOR UNPAID FEES ── --}}
+        @php $restrictedChildren = $children->filter(fn ($ch) => $ch->is_restricted); @endphp
+        @if ($restrictedChildren->isNotEmpty())
+            <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <p class="text-xs text-amber-800 font-medium">
+                    <strong>{{ $restrictedChildren->map(fn ($ch) => $ch->user->name ?? 'Your child')->join(', ', ' and ') }}</strong>:
+                    classes and tasks are hidden from this timetable until the outstanding fees are settled.
+                </p>
+                <a href="{{ route('parent.fees') }}" class="shrink-0 text-xs font-extrabold text-amber-900 underline hover:text-amber-700">View Fees →</a>
+            </div>
+        @endif
+
         {{-- ── GOOGLE CALENDAR COMPONENT ── --}}
         <x-calendar.google-calendar 
             role="parent"
