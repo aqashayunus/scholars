@@ -943,7 +943,7 @@
                             alert('Please answer at least one question before submitting.');
                             return;
                         }
-                        if (!confirm(`You have answered ${this.answeredCount} of ${this.totalQuestions} questions. Are you sure you want to submit your assessment?`)) {
+                        if (!(await confirmDialog({ title: 'Submit your assessment?', message: `You have answered ${this.answeredCount} of ${this.totalQuestions} questions. Once submitted, your answers cannot be changed.`, confirmLabel: 'Submit' }))) {
                             return;
                         }
                     }
@@ -1003,7 +1003,7 @@
                             this.draftStatus = 'Time is up. Submitting, please stay on this page…';
                             setTimeout(() => this.submitExam(true, attempt + 1), 5000);
                         } else {
-                            alert('Time is up, but we could not reach the server. Your answers are saved; please reload the page when you are back online.');
+                            notify.warning('Connection lost', 'Time is up, but we could not reach the server. Your answers are saved; please reload the page when you are back online.', { duration: 15000 });
                         }
                     } else if (!this.isExamFinished && !auto) {
                         // Submit failed or was refused: keep saving while they carry on.

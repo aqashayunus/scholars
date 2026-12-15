@@ -168,7 +168,7 @@
                 }, 3500);
             },
             async deleteTask(tk) {
-                if (!confirm(`Are you sure you want to delete "${tk.name || tk.title}"? All student tracking and records will be permanently removed.`)) {
+                if (!(await confirmDialog({ message: `Delete “${tk.name || tk.title}”? All student tracking and records will be permanently removed.` }))) {
                     return;
                 }
                 this.isDeletingId = tk.id;

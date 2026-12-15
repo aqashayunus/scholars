@@ -295,12 +295,13 @@ export class InteractivePdfApp {
         }
     }
 
-    clearPage() {
+    async clearPage() {
         const pageNum = this.viewer.currentPage;
         const strokes = this.drawingEngine.strokes;
         if (!strokes || strokes.length === 0) return;
 
-        if (!confirm('Clear all handwriting and text on this page?')) {
+        const ask = window.confirmDialog ?? ((o) => Promise.resolve(window.confirm(o.message)));
+        if (!(await ask({ message: 'Clear all handwriting and text on this page?', confirmLabel: 'Clear page', danger: true }))) {
             return;
         }
 
@@ -477,7 +478,7 @@ export class InteractivePdfApp {
             const result = await submitResponse.json();
 
             if (submitResponse.ok && result.success) {
-                alert('Congratulations! Your assignment answers have been successfully submitted.');
+                (window.notify?.success ?? ((t, m) => alert(m)))('Assignment submitted', 'Well done! Your answers have been received and sent to your teacher for marking.');
                 window.location.href = result.redirect_url || '/student/tasks';
             } else {
                 throw new Error(result.message || 'Submission failed.');

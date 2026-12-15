@@ -2868,14 +2868,14 @@
                                  'cancelled': 'Cancelled'
                              };
                              const label = labels[newStatus] || newStatus;
-                             if (confirm(`Change status of ${inv.invoice_number} to ${label}?`)) {
+                             const select = event.target;
+                             confirmDialog({ message: `Change the status of ${inv.invoice_number} to ${label}?`, confirmLabel: 'Change status', danger: newStatus === 'cancelled' }).then((yes) => {
+                                 if (!yes) { select.value = inv.status; return; }
                                  const form = document.getElementById('directStatusForm');
                                  form.action = '{{ url('/admin/invoices') }}/' + inv.id + '/status';
                                  document.getElementById('directStatusInput').value = newStatus;
                                  form.submit();
-                             } else {
-                                 event.target.value = inv.status;
-                             }
+                             });
                          }
                      },
 
@@ -3331,7 +3331,7 @@
                                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                                         <span>Edit</span>
                                     </button>
-                                    <form method="POST" action="{{ route('admin.fee-structures.destroy', $fs->id) }}" onsubmit="return confirm('Remove fee structure \'{{ addslashes($fs->name) }}\'? This cannot be undone.')">
+                                    <form method="POST" action="{{ route('admin.fee-structures.destroy', $fs->id) }}" data-confirm="Remove fee structure “{{ $fs->name }}”? This cannot be undone." data-confirm-label="Remove">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" title="Delete fee plan" class="px-2.5 py-1.5 rounded-lg border border-gray-200 text-gray-400 hover:text-rose-600 hover:bg-rose-50 hover:border-rose-200 text-xs font-semibold transition cursor-pointer flex items-center gap-1">
@@ -8426,8 +8426,8 @@
             syncQuestionsState(prefix);
         }
 
-        function clearAllQuestions(prefix) {
-            if (diagnosticQuestions[prefix].length > 0 && !confirm('Clear all questions in this test?')) {
+        async function clearAllQuestions(prefix) {
+            if (diagnosticQuestions[prefix].length > 0 && !(await confirmDialog({ message: 'Clear all questions in this test?' }))) {
                 return;
             }
             diagnosticQuestions[prefix] = [];
@@ -9621,7 +9621,7 @@
                 const data = await response.json().catch(() => ({}));
                 if (response.ok) {
                     closeResetPasswordModal();
-                    alert(data.message || 'Password updated successfully.');
+                    notify.success('Password updated', data.message || 'The new password is now active for this account.');
                 } else {
                     alert(data.message || data.error || 'Failed to update password.');
                 }
@@ -10183,7 +10183,7 @@
             const level = document.getElementById('levelChangeSelect').value;
             const ids = Array.from(document.querySelectorAll('.level-change-subject:checked')).map(cb => parseInt(cb.value, 10));
             if (!ids.length) { levelChangeMessage(false, 'Tick at least one subject.'); return; }
-            if (!confirm('Move ' + cfg.name + ' to ' + level + ' with ' + ids.length + ' subject(s)? Their other classes will end.')) return;
+            if (!(await confirmDialog({ message: 'Move ' + cfg.name + ' to ' + level + ' with ' + ids.length + ' subject(s)? Their other classes will end.', confirmLabel: 'Move student' }))) return;
             const btn = document.getElementById('levelChangeSave');
             btn.disabled = true;
             levelChangeMessage(null, 'Saving…');
@@ -10955,9 +10955,9 @@
                 .then(data => applyRoster(data, data.message)).catch(() => {});
         }
 
-        function rosterRemove(studentId, name) {
+        async function rosterRemove(studentId, name) {
             if (rosterState.busy) return;
-            if (!confirm(`Remove ${name} from this class?`)) return;
+            if (!(await confirmDialog({ message: `Remove ${name} from this class?` }))) return;
             rosterRequest('DELETE', `/admin/courses/${rosterState.courseId}/students/${studentId}`)
                 .then(data => applyRoster(data, data.message)).catch(() => {});
         }
@@ -11632,9 +11632,9 @@
             currentDiagSubjectId = null;
         }
 
-        function submitDetachDiagnostic() {
+        async function submitDetachDiagnostic() {
             if (!currentDiagSubjectId) return;
-            if (confirm('Detach and remove this diagnostic test from the subject? The test itself will not be deleted.')) {
+            if (await confirmDialog({ message: 'Detach this diagnostic test from the subject? The test itself will not be deleted.', confirmLabel: 'Detach', danger: true })) {
                 const form = document.getElementById('detachDiagnosticForm');
                 form.action = '/admin/subjects/' + currentDiagSubjectId + '/diagnostic-test';
                 form.submit();
@@ -13009,7 +13009,7 @@
                             ${previewContent}
                         </div>
                     </div>
-                    <form action="/admin/questions/${q.id}" method="POST" class="del-btn-form shrink-0" onsubmit="return confirm('Delete this question?');">
+                    <form action="/admin/questions/${q.id}" method="POST" class="del-btn-form shrink-0" data-confirm="Delete this question?">
                         <input type="hidden" name="_token" value="${document.querySelector('meta[name="csrf-token"]').getAttribute('content')}">
                         <input type="hidden" name="_method" value="DELETE">
                         <button type="submit" class="del-btn p-1 text-gray-400 hover:text-red-500 rounded transition" title="Delete Question">
@@ -13325,7 +13325,7 @@
                 {{-- Actions --}}
                 <div class="flex items-center justify-end gap-3 pt-2 border-t border-gray-100">
                     <button type="button" onclick="closeBlastEmailModal()" class="px-4 py-2 text-xs font-medium text-gray-600 border border-gray-200 rounded-lg hover:bg-gray-50 transition">Cancel</button>
-                    <button type="submit" onclick="return confirm('Send this email blast to all selected recipients? This action cannot be undone.')"
+                    <button type="submit" data-confirm="Send this email blast to all selected recipients? This action cannot be undone." data-confirm-label="Send now"
                         class="px-4 py-2 text-xs font-medium text-white bg-gray-900 hover:bg-gray-800 rounded-lg transition">
                         Send Email Blast
                     </button>
@@ -13426,7 +13426,7 @@ function copyInactiveEmails() {
         ta.select();
         document.execCommand('copy');
         document.body.removeChild(ta);
-        alert('Emails copied to clipboard.');
+        notify.success('Copied to clipboard', 'The email addresses are ready to paste.');
     });
 }
 

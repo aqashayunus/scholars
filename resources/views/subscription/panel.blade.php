@@ -64,7 +64,7 @@
 
         @if($state === 'confirmed')
             <form method="POST" action="{{ route('subscription.stop', $student->id) }}" class="pt-3 border-t border-gray-100"
-                  onsubmit="return confirm('Stop after this month? No invoices are issued after it, and classes end after that month.')">
+                  data-confirm="Stop after this month? No invoices are issued after it, and classes end after that month." data-confirm-label="Stop after this month">
                 @csrf
                 <button type="submit" class="text-sm font-semibold text-red-600 hover:underline">Stop after this month</button>
                 <p class="text-xs text-gray-400 mt-0.5">You can undo this until the month ends.</p>
@@ -167,7 +167,7 @@
 
         @if($status !== \App\Models\StudentRenewal::DECLINED)
             <form method="POST" action="{{ route('subscription.decline', $student->id) }}" class="text-center"
-                  onsubmit="return confirm({{ \Illuminate\Support\Js::from($childName.' will not continue in '.$year->label.'?') }})">
+                  data-confirm="{{ $childName.' will not continue in '.$year->label.'?' }}" data-confirm-label="Confirm">
                 @csrf
                 <button type="submit" class="text-sm font-semibold text-gray-500 hover:text-red-600 hover:underline">
                     {{ $isSelf ? 'I will not continue' : $childName.' will not continue' }} in {{ $year->label }}

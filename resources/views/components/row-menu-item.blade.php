@@ -23,7 +23,7 @@
     </a>
 @elseif ($form)
     <form method="POST" action="{{ $form }}"
-          @if ($confirm) onsubmit="return confirm(@js($confirm))" @endif>
+          @if ($confirm) data-confirm="{{ $confirm }}" @endif>
         @csrf
         @if (strtoupper($method) !== 'POST') @method($method) @endif
         {{ $fields ?? '' }}

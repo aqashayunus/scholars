@@ -33,7 +33,7 @@
     </a>
 @elseif ($form || $bindForm)
     <form method="POST" @if ($form) action="{{ $form }}" @else x-bind:action="{{ $bindForm }}" @endif class="inline-flex"
-          @if ($confirm) onsubmit="return confirm(@js($confirm))" @endif>
+          @if ($confirm) data-confirm="{{ $confirm }}" @if ($icon === 'delete') data-confirm-label="Delete" @endif @endif>
         @csrf
         @if (strtoupper($method) !== 'POST') @method($method) @endif
         {{ $slot }}

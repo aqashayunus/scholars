@@ -59,7 +59,7 @@
                     }
                     if (unmarked.length > 0) {
                         const names = unmarked.map(function(r) { return r.name; }).join(', ');
-                        if (!confirm(unmarked.length + ' student(s) are not marked yet and will be left unverified:\n\n' + names + '\n\nSave the others anyway?')) {
+                        if (!(await confirmDialog({ title: 'Some students are not marked', message: unmarked.length + ' student(s) are not marked yet and will be left unverified:\n\n' + names + '\n\nSave the others anyway?', confirmLabel: 'Save the others' }))) {
                             return;
                         }
                     }
@@ -101,7 +101,8 @@
                     }
                 },
                 async reviewCorrection(requestId, action) {
-                    if (!confirm(`Are you sure you want to ${action} this correction request?`)) return;
+                    const verb = action === 'approved' ? 'approve' : 'reject';
+                    if (!(await confirmDialog({ message: `${verb[0].toUpperCase() + verb.slice(1)} this attendance correction request?`, confirmLabel: verb[0].toUpperCase() + verb.slice(1), danger: verb === 'reject' }))) return;
                     try {
                         const res = await fetch(`/teacher/attendance/corrections/${requestId}/review`, {
                             method: 'POST',
@@ -114,7 +115,7 @@
                         });
                         const data = await res.json();
                         if (res.ok && data.success) {
-                            alert('Correction request ' + action + ' successfully.');
+                            notify.success('Request ' + action, 'The attendance correction request has been ' + action + '.');
                             window.location.reload();
                         } else {
                             alert(data.message || 'Failed to review request.');

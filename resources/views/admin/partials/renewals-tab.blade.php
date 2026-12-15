@@ -62,7 +62,7 @@
                     </button>
                     @if($unanswered > 0)
                         <form method="POST" action="{{ route('admin.renewals.remind') }}" class="inline"
-                              onsubmit="return confirm('Send a reminder to {{ $unanswered }} family(ies) who have not replied?')">
+                              data-confirm="Send a reminder to {{ $unanswered }} family(ies) who have not replied?" data-confirm-label="Send reminder">
                             @csrf
                             <button type="submit" class="px-3 py-1.5 bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 rounded-xl text-xs font-semibold transition cursor-pointer">
                                 Send Reminder ({{ $unanswered }})
@@ -185,7 +185,7 @@
                                         </a>
                                         @if($row['status'] === 'confirmed')
                                             <form method="POST" action="{{ route('admin.renewals.stop', $r->id) }}" class="inline"
-                                                  onsubmit="return confirm({{ \Illuminate\Support\Js::from('Stop billing '.$name.' after this month?') }})">
+                                                  data-confirm="{{ 'Stop billing '.$name.' after this month?' }}" data-confirm-label="Stop billing">
                                                 @csrf
                                                 <button type="submit" class="px-2.5 py-1 rounded-lg border border-rose-200/60 text-[11px] font-semibold text-rose-600 hover:text-rose-800 hover:bg-rose-50 transition cursor-pointer">Stop</button>
                                             </form>

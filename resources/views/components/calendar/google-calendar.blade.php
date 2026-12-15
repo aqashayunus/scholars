@@ -1721,7 +1721,7 @@ function googleCalendar(config) {
                 const json = await res.json();
                 if (json.success) {
                     this.showRescheduleModal = false;
-                    alert(json.message || 'Session rescheduled successfully!');
+                    notify.success('Session rescheduled', json.message || 'The new date and time are now on the timetable.');
                     this.fetchEvents();
                 } else {
                     alert(json.message || 'Could not reschedule. Check date or permissions.');
@@ -1751,7 +1751,7 @@ function googleCalendar(config) {
                 if (json.success) {
                     this.showQuickCreateModal = false;
                     this.showAdminDateModal = false;
-                    alert('Live class scheduled successfully!');
+                    notify.success('Live class scheduled', 'The session has been added to the timetable and is now visible to its teacher and students.');
                     this.fetchEvents();
                 } else {
                     alert(json.message || 'Could not schedule class.');
@@ -1781,7 +1781,7 @@ function googleCalendar(config) {
                 if (json.success) {
                     this.showAcademicEventModal = false;
                     this.showAdminDateModal = false;
-                    alert('Academic milestone published successfully!');
+                    notify.success('Milestone published', 'The event is now on the calendar for students, teachers and parents.');
                     this.fetchEvents();
                 } else {
                     alert(json.message || 'Failed to save milestone.');
@@ -1795,7 +1795,7 @@ function googleCalendar(config) {
         },
 
         async deleteAcademicEvent(id) {
-            if (!confirm('Are you sure you want to delete this academic milestone? It will be removed from all student, teacher, and parent calendars.')) {
+            if (!(await confirmDialog({ message: 'Delete this academic milestone? It will be removed from all student, teacher and parent calendars.' }))) {
                 return;
             }
 
@@ -1813,7 +1813,7 @@ function googleCalendar(config) {
                 const json = await res.json();
                 if (json.success) {
                     this.showDetailsModal = false;
-                    alert('Event deleted successfully.');
+                    notify.success('Event removed', 'The event has been removed from all calendars.');
                     this.fetchEvents();
                 } else {
                     alert(json.message || 'Failed to delete event.');

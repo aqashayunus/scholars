@@ -337,6 +337,59 @@ select.form-input:not([multiple]):not(.appearance-none) {
 }
 .ui-tooltip.is-visible { @apply opacity-100; }
 
+/* ── Notices & confirmations (resources/js/notify.js) ─────────────────── */
+.os-notice-stack {
+    @apply fixed z-[130] top-4 right-4 left-4 sm:left-auto sm:w-[380px] flex flex-col gap-2.5 pointer-events-none;
+}
+.os-notice {
+    @apply relative flex items-start gap-3 pl-4 pr-10 py-3.5 bg-white rounded-2xl border border-gray-200/80 overflow-hidden pointer-events-auto;
+    box-shadow: 0 18px 40px -18px rgba(15, 23, 42, 0.35), 0 2px 6px rgba(15, 23, 42, 0.06);
+    opacity: 0;
+    transform: translateX(24px) scale(0.98);
+    transition: opacity 0.22s ease, transform 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+.os-notice.is-in { opacity: 1; transform: none; }
+.os-notice.is-out { opacity: 0; transform: translateX(24px); transition-duration: 0.2s; }
+.os-notice-icon { @apply shrink-0 w-9 h-9 rounded-full inline-flex items-center justify-center; }
+.os-notice-close {
+    @apply absolute top-2.5 right-2.5 w-7 h-7 rounded-lg inline-flex items-center justify-center text-gray-400
+        hover:text-gray-700 hover:bg-gray-100 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500;
+}
+.os-notice-bar {
+    @apply absolute left-0 bottom-0 h-[3px] w-full origin-left opacity-70;
+    animation-name: os-notice-countdown;
+    animation-timing-function: linear;
+    animation-fill-mode: forwards;
+}
+.os-notice.is-paused .os-notice-bar { animation-play-state: paused; }
+@keyframes os-notice-countdown { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
+.os-dialog-backdrop {
+    @apply fixed inset-0 z-[140] flex items-center justify-center p-4 bg-slate-900/50;
+    -webkit-backdrop-filter: blur(3px);
+    backdrop-filter: blur(3px);
+    opacity: 0;
+    transition: opacity 0.18s ease;
+}
+.os-dialog-backdrop.is-in { opacity: 1; }
+.os-dialog {
+    @apply w-full max-w-[420px] bg-white rounded-2xl p-6 border border-gray-100;
+    box-shadow: 0 30px 60px -20px rgba(15, 23, 42, 0.45);
+    transform: translateY(8px) scale(0.97);
+    transition: transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+.os-dialog-backdrop.is-in .os-dialog { transform: none; }
+.os-btn {
+    @apply inline-flex items-center justify-center h-10 px-4 rounded-xl text-[13px] font-semibold transition
+        focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2;
+}
+.os-btn--ghost { @apply text-gray-700 bg-white border border-gray-200 hover:bg-gray-50 focus-visible:ring-gray-400; }
+.os-btn--primary { @apply text-white bg-slate-900 hover:bg-slate-800 focus-visible:ring-slate-500; }
+.os-btn--danger { @apply text-white bg-rose-600 hover:bg-rose-700 focus-visible:ring-rose-500; }
+@media (prefers-reduced-motion: reduce) {
+    .os-notice, .os-dialog, .os-dialog-backdrop { transition: none; }
+}
+
 /* ── Bigger tap area for small standalone links ── */
 /* Adds 8px above and below the hit area without moving the layout (inline
    links: vertical padding widens the hit area and is ignored by line layout). */

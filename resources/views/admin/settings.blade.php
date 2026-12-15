@@ -358,7 +358,7 @@
                     
                     <form action="{{ route('admin.settings.cache-clear') }}" method="POST">
                         @csrf
-                        <button type="submit" onclick="return confirm('Purge application cache and compiled templates now?')" class="w-full py-2.5 bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-800 font-medium text-xs rounded-xl transition flex items-center justify-center gap-2">
+                        <button type="submit" data-confirm="Clear the application cache and compiled templates now?" data-confirm-label="Clear cache" class="w-full py-2.5 bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-800 font-medium text-xs rounded-xl transition flex items-center justify-center gap-2">
                             <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
                             <span>Purge Application Caches</span>
                         </button>

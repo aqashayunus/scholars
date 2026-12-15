@@ -408,7 +408,7 @@
                                 <td class="py-3 px-4 text-center">
                                     <div class="inline-flex items-center gap-1.5">
                                         @if($c->isCancellable())
-                                            <form method="POST" action="{{ route('admin.email.campaigns.cancel', $c->id) }}" onsubmit="return confirm('Are you sure you want to cancel this campaign?');">
+                                            <form method="POST" action="{{ route('admin.email.campaigns.cancel', $c->id) }}" data-confirm="Cancel this campaign? Emails not yet sent will not go out." data-confirm-label="Cancel campaign">
                                                 @csrf
                                                 <button type="submit" class="p-1 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded transition" title="Cancel Scheduled Campaign">
                                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
@@ -1637,11 +1637,11 @@ function adminEmailManager() {
         },
 
         confirmBlastSubmit(e) {
-            if (this.campaignData.delivery_type === 'immediate') {
-                if (!confirm(`Are you sure you want to dispatch this email blast immediately to ${this.campaignAudienceCount} recipients?`)) {
-                    e.preventDefault();
-                }
-            }
+            if (this.campaignData.delivery_type !== 'immediate') return;
+            const form = e.target;
+            e.preventDefault();
+            confirmDialog({ title: 'Send this email blast now?', message: `It will go to ${this.campaignAudienceCount} recipients immediately. This cannot be undone.`, confirmLabel: 'Send now' })
+                .then((yes) => { if (yes) form.submit(); }); // form.submit() skips this handler
         },
 
         calculateCampaignAudience() {

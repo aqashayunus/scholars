@@ -320,7 +320,7 @@
                                     {{-- Delete Optional File --}}
                                     @if(!$doc['required'])
                                         <form method="POST" action="{{ route('teacher.profile.documents.delete', ['type' => $doc['type']]) }}"
-                                              onsubmit="return confirm('Remove this document from your profile? You can re-upload at any time.');">
+                                              data-confirm="Remove this document from your profile? You can upload it again at any time.">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="p-1.5 rounded-xl hover:bg-rose-50 text-gray-400 hover:text-rose-600 transition cursor-pointer" title="Remove document">
