@@ -91,6 +91,13 @@ class GoogleCalendarPush
         $created = false;
         $meet = [];
 
+        // Say so when the allowlist leaves the teacher out: otherwise the log
+        // just lacks the co-host line and the teacher silently gets no invite.
+        $skipped = $this->guestSkippedByAllowlist($teacher);
+        if ($skipped !== null) {
+            $meet[] = "Guest: {$skipped} skipped, not in GOOGLE_PUSH_GUEST_ALLOWLIST (no invite, no co-host)";
+        }
+
         if ($liveClass->google_event_id) {
             try {
                 $event = $this->google->patchEvent($liveClass->google_event_id, $this->eventBody($liveClass, $course, $teacher), $sendUpdates);
@@ -187,6 +194,14 @@ class GoogleCalendarPush
         $allowlist = (array) config('services.google_workspace.guest_allowlist', []);
 
         return $allowlist === [] || in_array($email, $allowlist, true) ? $email : null;
+    }
+
+    /** The teacher's email when they have one but the allowlist leaves it out, else null. */
+    private function guestSkippedByAllowlist(?Teacher $teacher): ?string
+    {
+        $email = strtolower((string) $teacher?->user?->email);
+
+        return $email !== '' && $this->guestEmail($teacher) === null ? $email : null;
     }
 
     /**

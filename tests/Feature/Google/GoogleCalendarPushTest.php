@@ -189,6 +189,32 @@ class GoogleCalendarPushTest extends TestCase
         Http::assertNotSent(fn (Request $r) => str_ends_with($r->url(), '/members'));
     }
 
+    public function test_the_result_says_when_the_allowlist_skips_the_teacher(): void
+    {
+        config(['services.google_workspace.guest_allowlist' => ['tester@gmail.com']]);
+
+        $result = app(GoogleCalendarPush::class)->push($this->classWithoutPush(), true);
+
+        $this->assertContains(
+            'Guest: cikgu@gmail.com skipped, not in GOOGLE_PUSH_GUEST_ALLOWLIST (no invite, no co-host)',
+            $result['meet']
+        );
+        $this->assertStringNotContainsString('co-host', implode("\n", array_filter(
+            $result['meet'], fn ($line) => ! str_starts_with($line, 'Guest:')
+        )));
+    }
+
+    public function test_an_allowlisted_teacher_gets_no_skip_line_and_is_made_co_host(): void
+    {
+        config(['services.google_workspace.guest_allowlist' => ['cikgu@gmail.com']]);
+
+        $result = app(GoogleCalendarPush::class)->push($this->classWithoutPush(), true);
+
+        $lines = implode("\n", $result['meet']);
+        $this->assertStringNotContainsString('skipped', $lines);
+        $this->assertStringContainsString('Meet: cikgu@gmail.com is co-host', $lines);
+    }
+
     public function test_without_meet_settings_calendar_makes_the_room_and_the_meet_api_is_not_used(): void
     {
         config(['services.google_workspace.meet_settings' => false]);
