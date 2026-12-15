@@ -20,12 +20,22 @@ let tipTarget = null;
 function showTip(el) {
     const text = el.getAttribute('data-tooltip');
     if (!text) return;
+    // data-tooltip-when=".selector": only while <html> matches it (e.g. the
+    // admin sidebar shows labels as tooltips only when it is collapsed).
+    const when = el.getAttribute('data-tooltip-when');
+    if (when && !document.documentElement.matches(when)) return hideTip();
     tipTarget = el;
     tip.textContent = text;
     if (!tip.isConnected) document.body.appendChild(tip);
 
     const r = el.getBoundingClientRect();
     const t = tip.getBoundingClientRect();
+    if (el.getAttribute('data-tooltip-side') === 'right') {
+        tip.style.top = `${r.top + r.height / 2 - t.height / 2}px`;
+        tip.style.left = `${r.right + 10}px`;
+        tip.classList.add('is-visible');
+        return;
+    }
     let top = r.top - t.height - 8;
     if (top < 4) top = r.bottom + 8; // no room above: show below
     const left = Math.max(4, Math.min(r.left + r.width / 2 - t.width / 2, window.innerWidth - t.width - 4));

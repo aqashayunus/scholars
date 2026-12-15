@@ -22,6 +22,17 @@
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    <script>
+        // Sidebar collapsed/expanded, remembered per browser. Runs before the
+        // first paint so a collapsed sidebar never flashes open on load.
+        try { if (localStorage.getItem('adminNavCollapsed') === '1') document.documentElement.classList.add('nav-collapsed'); } catch (e) {}
+        function toggleAdminNav() {
+            const collapsed = document.documentElement.classList.toggle('nav-collapsed');
+            try { localStorage.setItem('adminNavCollapsed', collapsed ? '1' : '0'); } catch (e) {}
+            // Charts size to their box: let them catch up with the new width.
+            setTimeout(() => window.dispatchEvent(new Event('resize')), 220);
+        }
+    </script>
     <style>
         /* ── Inter Typography Everywhere ──────────────── */
         *, html, body, button, input, select, textarea, table, th, td, h1, h2, h3, h4, h5, h6, p, span, a {
@@ -52,68 +63,129 @@
             box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
         }
 
-        /* ── Sidebar Styling ──────────────────────────── */
+        /* ── Sidebar: floating dark glass panel ───────────
+           Expanded 248px; html.nav-collapsed (toggleAdminNav, remembered in
+           localStorage) shrinks it to a 64px icon rail with tooltips.
+           Below 1024px it is an off-canvas drawer and never collapsed. */
+        :root { --nav-w: 248px; --nav-gap: 12px; }
+        html.nav-collapsed { --nav-w: 64px; }
+
         .admin-sidebar {
-            background-color: #1e293b !important;
-            color: #94a3b8 !important;
-            width: 250px;
             position: fixed;
-            top: 58px;
-            bottom: 0;
-            left: 0;
+            top: calc(58px + var(--nav-gap));
+            bottom: var(--nav-gap);
+            left: var(--nav-gap);
+            width: var(--nav-w);
             z-index: 40;
-            overflow-y: auto;
-            border-right: 1px solid #334155;
-            transition: transform 0.25s ease-in-out;
+            display: flex;
+            flex-direction: column;
+            color: #94a3b8;
+            background: linear-gradient(180deg, rgba(30, 41, 59, 0.86), rgba(15, 23, 42, 0.90));
+            -webkit-backdrop-filter: blur(18px) saturate(140%);
+            backdrop-filter: blur(18px) saturate(140%);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 20px;
+            box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 18px 40px -16px rgba(15, 23, 42, 0.55);
+            overflow: hidden;
+            transition: width 0.2s ease, transform 0.25s ease-in-out;
+        }
+
+        .nav-head {
+            display: flex; align-items: center; justify-content: space-between;
+            gap: 0.5rem; padding: 14px 12px 6px 20px; flex-shrink: 0;
+        }
+        .nav-head-title {
+            font-size: 13px; font-weight: 600; color: #f1f5f9; white-space: nowrap;
+        }
+        .nav-collapse-btn {
+            width: 30px; height: 30px; flex-shrink: 0;
+            display: inline-flex; align-items: center; justify-content: center;
+            border-radius: 9px; color: #94a3b8; transition: background-color .15s, color .15s;
+        }
+        .nav-collapse-btn:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
+        .nav-collapse-btn svg { width: 18px; height: 18px; }
+
+        .nav-scroll {
+            flex: 1; overflow-y: auto; overflow-x: hidden; padding: 0 10px 18px;
+            /* soft fade at the bottom edge: hints there is more to scroll */
+            -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent);
+            mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent);
+        }
+        .nav-foot { flex-shrink: 0; padding: 8px 10px 12px; border-top: 1px solid rgba(255, 255, 255, 0.06); }
+        .nav-section {
+            margin: 14px 10px 4px; font-size: 11px; font-weight: 500;
+            color: #64748b; white-space: nowrap;
+        }
+
+        .sidebar-admin-link {
+            position: relative;
+            display: flex; align-items: center; gap: 10px;
+            height: 36px; padding: 0 10px; margin: 1px 0;
+            font-size: 13px; font-weight: 500; color: #cbd5e1;
+            border-radius: 10px; white-space: nowrap;
+            text-decoration: none; cursor: pointer;
+            transition: background-color .15s, color .15s;
+        }
+        .sidebar-admin-link:hover { color: #fff; background: rgba(255, 255, 255, 0.06); }
+        .sidebar-admin-link:focus-visible { outline: 2px solid #60a5fa; outline-offset: -2px; }
+        .sidebar-admin-link.active {
+            color: #fff;
+            background: rgba(255, 255, 255, 0.11);
+            box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.07) inset;
+        }
+        .sidebar-admin-link.active .nav-icon { color: #93c5fd; }
+        .nav-icon { position: relative; display: inline-flex; flex-shrink: 0; color: #94a3b8; }
+        .sidebar-admin-link:hover .nav-icon { color: #e2e8f0; }
+        .nav-icon svg { width: 18px; height: 18px; }
+        .nav-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+        .nav-badge {
+            min-width: 18px; height: 18px; padding: 0 5px;
+            display: inline-flex; align-items: center; justify-content: center;
+            border-radius: 9999px; background: #ef4444; color: #fff;
+            font-size: 10px; font-weight: 700; line-height: 1;
+        }
+        .nav-dot {
+            display: none; position: absolute; top: -2px; right: -3px;
+            width: 8px; height: 8px; border-radius: 9999px;
+            background: #ef4444; box-shadow: 0 0 0 2px #1e293b;
+        }
+
+        /* Collapsed rail (desktop only) */
+        @media (min-width: 1024px) {
+            html.nav-collapsed .nav-head { justify-content: center; padding: 14px 0 6px; }
+            html.nav-collapsed .nav-head-title,
+            html.nav-collapsed .nav-label,
+            html.nav-collapsed .nav-badge { display: none; }
+            html.nav-collapsed .nav-dot { display: block; }
+            html.nav-collapsed .nav-section {
+                margin: 10px 14px; height: 1px; font-size: 0; background: rgba(255, 255, 255, 0.08);
+            }
+            html.nav-collapsed .sidebar-admin-link { justify-content: center; padding: 0; }
         }
 
         /* ── Main Content Area ────────────────────────── */
         .admin-main {
-            margin-left: 250px;
-            width: calc(100% - 250px);
+            margin-left: calc(var(--nav-w) + var(--nav-gap) * 2);
+            width: calc(100% - var(--nav-w) - var(--nav-gap) * 2);
             min-height: calc(100vh - 58px);
             background-color: #f8fafc;
-            padding: 1.5rem 2rem;
+            padding: 1.5rem 2rem 1.5rem 1rem;
             box-sizing: border-box;
+            transition: margin-left 0.2s ease, width 0.2s ease;
         }
 
         @media (max-width: 1023px) {
             .admin-sidebar {
-                transform: translateX(-100%);
+                --nav-w: 264px;
+                transform: translateX(calc(-100% - 2 * var(--nav-gap)));
             }
-            .admin-sidebar.mobile-open {
-                transform: translateX(0);
-                box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
-            }
+            .admin-sidebar.mobile-open { transform: translateX(0); }
+            .nav-collapse-btn { display: none; }
             .admin-main {
                 margin-left: 0 !important;
                 width: 100% !important;
                 padding: 1rem;
             }
-        }
-
-        /* ── Sidebar Link Styling ─────────────────────── */
-        .sidebar-admin-link {
-            display: flex;
-            align-items: center;
-            gap: 0.75rem;
-            padding: 0.65rem 1rem;
-            font-size: 0.8125rem;
-            font-weight: 500;
-            color: #94a3b8;
-            border-radius: 0.75rem;
-            transition: all 0.15s ease;
-            text-decoration: none;
-            cursor: pointer;
-        }
-        .sidebar-admin-link:hover {
-            color: #ffffff;
-            background-color: rgba(255, 255, 255, 0.08);
-        }
-        .sidebar-admin-link.active {
-            color: #ffffff !important;
-            background-color: #2563eb !important;
-            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
         }
 
         /* ── Aligned Metric Cards ─────────────────────── */
@@ -253,184 +325,84 @@
              class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-30 lg:hidden">
         </div>
 
-        {{-- ── 3. LEFT DARK SIDEBAR ── --}}
-        <aside :class="{ 'mobile-open': mobileMenuOpen }"
-               class="admin-sidebar admin-scrollbar">
+        {{-- ── 3. LEFT SIDEBAR: floating dark glass, collapses to an icon rail ── --}}
+        @php
+            $missingSubjectDiagCount = $missingSubjectDiagnosticCount ?? \App\Models\Subject::where('is_active', true)->whereNull('diagnostic_assignment_id')->count();
+            $pendingTasksToGrade = \App\Models\StudentAssignment::where('status', 'submitted')->count();
+            $curriculumAlertTotal = $missingSubjectDiagCount + $pendingTasksToGrade;
+            $pendingTeachersCount = \App\Models\TeacherApplication::where('status', 'pending')->count();
+            $pendingClassRequestsNavCount = \App\Models\ClassRequest::where('status', 'pending')->count();
+            $pendingAttendanceCorrectionsCount = \App\Models\AttendanceCorrectionRequest::where('status', 'pending')->count();
+            $pendingVerificationsCount = \App\Models\Payment::where('status', 'pending')->count()
+                + \App\Models\Invoice::where('status', 'pending_verification')
+                    ->whereDoesntHave('payments', fn ($q) => $q->where('status', 'pending'))
+                    ->count();
+            $failedEmailsCount = \App\Models\EmailLog::where('status', \App\Models\EmailLog::STATUS_FAILED)->where('created_at', '>=', now()->subDays(7))->count();
+        @endphp
+        <aside :class="{ 'mobile-open': mobileMenuOpen }" class="admin-sidebar" aria-label="Admin navigation">
 
-            {{-- Sidebar Top Heading --}}
-            <div class="px-4 pt-5 pb-3">
-                <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 block px-2">Company Admin</span>
+            <div class="nav-head">
+                <span class="nav-head-title">Company Admin</span>
+                <button type="button" class="nav-collapse-btn" onclick="toggleAdminNav()"
+                        aria-label="Collapse or expand sidebar" data-tooltip="Expand sidebar" data-tooltip-side="right" data-tooltip-when=".nav-collapsed">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3" stroke-width="1.8"/><path stroke-linecap="round" stroke-width="1.8" d="M9.5 4.5v15"/></svg>
+                </button>
             </div>
 
-            {{-- Nav items --}}
-            <nav class="px-3 space-y-1 pb-6" @click="if (window.innerWidth < 1024) mobileMenuOpen = false">
-                
-                {{-- Dashboard Link --}}
-                <a href="{{ route('admin.dashboard') }}#overview" onclick="if(typeof switchTab==='function') switchTab('tab-overview')" class="sidebar-admin-link {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}" id="nav-overview">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
-                    <span>Dashboard</span>
-                </a>
+            <nav class="nav-scroll admin-scrollbar" @click="if (window.innerWidth < 1024) mobileMenuOpen = false">
+                <p class="nav-section">General</p>
+                <x-admin-nav-link tab="overview" label="Dashboard" :active="request()->routeIs('admin.dashboard')"
+                    :icon="'M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z'" />
+                <x-admin-nav-link tab="timetable" label="Master Timetable"
+                    :icon="'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z'" />
+                <x-admin-nav-link tab="courses" label="Curriculum & Classes" :badge="$curriculumAlertTotal"
+                    :badge-title="$missingSubjectDiagCount.' subjects missing diagnostic test, '.$pendingTasksToGrade.' tasks awaiting grading'"
+                    :icon="'M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253'" />
+                <x-admin-nav-link tab="attendance" label="Attendance" :badge="$pendingAttendanceCorrectionsCount"
+                    :badge-title="$pendingAttendanceCorrectionsCount.' attendance appeals pending review'"
+                    :icon="'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4'" />
+                <x-admin-nav-link tab="class-requests" label="Class Requests" :badge="$pendingClassRequestsNavCount"
+                    :badge-title="$pendingClassRequestsNavCount.' teacher requests awaiting review'"
+                    :icon="'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2zm5-6l2 2 4-4'" />
 
-                {{-- Users & Staff --}}
-                <a href="{{ route('admin.dashboard') }}#users" onclick="if(typeof switchTab==='function') switchTab('tab-users')" class="sidebar-admin-link" id="nav-users">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
-                    <span>Users &amp; Staff</span>
-                </a>
+                <p class="nav-section">People</p>
+                <x-admin-nav-link tab="users" label="Users & Staff"
+                    :icon="'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z'" />
+                <x-admin-nav-link tab="teachers" label="Teachers & Applications" :badge="$pendingTeachersCount"
+                    :badge-title="$pendingTeachersCount.' teacher applications pending'"
+                    :icon="'M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4'" />
+                <x-admin-nav-link tab="student" label="Student"
+                    :icon="['M12 14l9-5-9-5-9 5 9 5z', 'M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z']" />
+                <x-admin-nav-link tab="students" label="Engagement"
+                    :icon="'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z'" />
+                <x-admin-nav-link tab="parent-accounts" label="Parent Accounts"
+                    :icon="'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zM12 11a2 2 0 100-4 2 2 0 000 4z'" />
 
-                {{-- Curriculum & Classes --}}
-                @php
-                    $missingSubjectDiagCount = $missingSubjectDiagnosticCount ?? \App\Models\Subject::where('is_active', true)->whereNull('diagnostic_assignment_id')->count();
-                    $pendingTasksToGrade = \App\Models\StudentAssignment::where('status', 'submitted')->count();
-                    $curriculumAlertTotal = $missingSubjectDiagCount + $pendingTasksToGrade;
-                @endphp
-                <a href="{{ route('admin.dashboard') }}#courses" onclick="if(typeof switchTab==='function') switchTab('tab-courses')" class="sidebar-admin-link flex items-center justify-between" id="nav-courses">
-                    <div class="flex items-center gap-3">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
-                        <span>Curriculum &amp; Classes</span>
-                    </div>
-                    @if($curriculumAlertTotal > 0)
-                        <span class="min-w-[18px] h-[18px] px-1 inline-flex items-center justify-center rounded-full bg-red-500 text-white text-[10px] font-extrabold leading-none" title="{{ $missingSubjectDiagCount }} subjects missing diagnostic test, {{ $pendingTasksToGrade }} tasks awaiting grading">{{ $curriculumAlertTotal }}</span>
-                    @endif
-                </a>
+                <p class="nav-section">Finance</p>
+                <x-admin-nav-link tab="financials" label="Financials & Sales" :badge="$pendingVerificationsCount"
+                    :badge-title="$pendingVerificationsCount.' payments awaiting verification'"
+                    :icon="'M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z'" />
+                <x-admin-nav-link tab="teacher-claims" label="Teacher Claims"
+                    :icon="'M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z'" />
 
-                {{-- Master Timetable & Calendar Management --}}
-                <a href="{{ route('admin.dashboard') }}#timetable" onclick="if(typeof switchTab==='function') switchTab('tab-timetable')" class="sidebar-admin-link" id="nav-timetable">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-                    <span>Master Timetable</span>
-                </a>
-
-                {{-- Teachers & Applications --}}
-                @php
-                    $pendingTeachersCount = \App\Models\TeacherApplication::where('status', 'pending')->count();
-                @endphp
-                <a href="{{ route('admin.dashboard') }}#teachers" onclick="if(typeof switchTab==='function') switchTab('tab-teachers')"
-                   class="sidebar-admin-link flex items-center justify-between"
-                   id="nav-teachers">
-                    <div class="flex items-center gap-3">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
-                        <span>Teachers &amp; Applications</span>
-                    </div>
-                    @if($pendingTeachersCount > 0)
-                        <span class="min-w-[18px] h-[18px] px-1 inline-flex items-center justify-center rounded-full bg-red-500 text-white text-[10px] font-extrabold leading-none">{{ $pendingTeachersCount }}</span>
-                    @endif
-                </a>
-
-                {{-- Student Directory & Linkages --}}
-                <a href="{{ route('admin.dashboard') }}#student" onclick="if(typeof switchTab==='function') switchTab('tab-student')" class="sidebar-admin-link" id="nav-student">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l9-5-9-5-9 5 9 5z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z"/></svg>
-                    <span>Student</span>
-                </a>
-
-                {{-- Student Engagement --}}
-                <a href="{{ route('admin.dashboard') }}#students" onclick="if(typeof switchTab==='function') switchTab('tab-students')" class="sidebar-admin-link" id="nav-students">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-                    <span>Engagement</span>
-                </a>
-
-                {{-- Parent Accounts Directory --}}
-                <a href="{{ route('admin.dashboard') }}#parent-accounts" onclick="if(typeof switchTab==='function') switchTab('tab-parent-accounts')" class="sidebar-admin-link" id="nav-parent-accounts">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zM12 11a2 2 0 100-4 2 2 0 000 4z"/></svg>
-                    <span>Parent Accounts</span>
-                </a>
-
-                {{-- Teacher Class Fee Claims --}}
-                <a href="{{ route('admin.dashboard') }}#teacher-claims" onclick="if(typeof switchTab==='function') switchTab('tab-teacher-claims')" class="sidebar-admin-link" id="nav-teacher-claims">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
-                    <span>Teacher Claims</span>
-                </a>
-
-                {{-- Teacher Class Requests (reschedule / cancellation approvals) --}}
-                @php
-                    $pendingClassRequestsNavCount = \App\Models\ClassRequest::where('status', 'pending')->count();
-                @endphp
-                <a href="{{ route('admin.dashboard') }}#class-requests" onclick="if(typeof switchTab==='function') switchTab('tab-class-requests')" class="sidebar-admin-link flex items-center justify-between" id="nav-class-requests">
-                    <div class="flex items-center gap-3">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2zm5-6l2 2 4-4"/></svg>
-                        <span>Class Requests</span>
-                    </div>
-                    @if($pendingClassRequestsNavCount > 0)
-                        <span class="min-w-[18px] h-[18px] px-1 inline-flex items-center justify-center rounded-full bg-red-500 text-white text-[10px] font-extrabold leading-none" title="{{ $pendingClassRequestsNavCount }} teacher requests awaiting review">{{ $pendingClassRequestsNavCount }}</span>
-                    @endif
-                </a>
-
-                {{-- Attendance Management --}}
-                @php
-                    $pendingAttendanceCorrectionsCount = \App\Models\AttendanceCorrectionRequest::where('status', 'pending')->count();
-                @endphp
-                <a href="{{ route('admin.dashboard') }}#attendance" onclick="if(typeof switchTab==='function') switchTab('tab-attendance')" class="sidebar-admin-link flex items-center justify-between" id="nav-attendance">
-                    <div class="flex items-center gap-3">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
-                        <span>Attendance</span>
-                    </div>
-                    @if($pendingAttendanceCorrectionsCount > 0)
-                        <span class="min-w-[18px] h-[18px] px-1 inline-flex items-center justify-center rounded-full bg-red-500 text-white text-[10px] font-extrabold leading-none" title="{{ $pendingAttendanceCorrectionsCount }} attendance appeals pending review">{{ $pendingAttendanceCorrectionsCount }}</span>
-                    @endif
-                </a>
-
-                {{-- Financials & Revenue --}}
-                @php
-                    $pendingVerificationsCount = \App\Models\Payment::where('status', 'pending')->count()
-                        + \App\Models\Invoice::where('status', 'pending_verification')
-                            ->whereDoesntHave('payments', fn($q) => $q->where('status', 'pending'))
-                            ->count();
-                @endphp
-                <a href="{{ route('admin.dashboard') }}#financials" onclick="if(typeof switchTab==='function') switchTab('tab-financials')"
-                   class="sidebar-admin-link flex items-center justify-between"
-                   id="nav-financials">
-                    <div class="flex items-center gap-3">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                        <span>Financials &amp; Sales</span>
-                    </div>
-                    @if($pendingVerificationsCount > 0)
-                        <span class="min-w-[18px] h-[18px] px-1 inline-flex items-center justify-center rounded-full bg-red-500 text-white text-[10px] font-extrabold leading-none">{{ $pendingVerificationsCount }}</span>
-                    @endif
-                </a>
-
-                {{-- Recent Audit Logs --}}
-                <a href="{{ route('admin.dashboard') }}#logs" onclick="if(typeof switchTab==='function') switchTab('tab-logs')" class="sidebar-admin-link" id="nav-logs">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                    <span>Recent Logs</span>
-                </a>
-
-                {{-- Full Reports --}}
-                <a href="{{ route('admin.dashboard') }}#reports" onclick="if(typeof switchTab==='function') switchTab('tab-reports')" class="sidebar-admin-link" id="nav-reports">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                    <span>Full Reports</span>
-                </a>
-
-                {{-- Company Records --}}
-                <a href="{{ route('admin.dashboard') }}#records" onclick="if(typeof switchTab==='function') switchTab('tab-records')" class="sidebar-admin-link" id="nav-records">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7v8a2 2 0 002 2h6M8 7V5a2 2 0 012-2h4.586a1 1 0 01.707.293l4.414 4.414a1 1 0 01.293.707V15a2 2 0 01-2 2h-2M8 7H6a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2v-2"/></svg>
-                    <span>Company Records</span>
-                </a>
-
-                {{-- Content & Media (Popups & Blog) --}}
-                <a href="{{ route('admin.dashboard') }}#content" onclick="if(typeof switchTab==='function') switchTab('tab-content')" class="sidebar-admin-link" id="nav-content">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2m-4-3H9M7 16h6M7 8h6v4H7V8z"/></svg>
-                    <span>Content &amp; Media</span>
-                </a>
-
-                {{-- Email Settings & Communication Hub --}}
-                @php
-                    $failedEmailsCount = \App\Models\EmailLog::where('status', \App\Models\EmailLog::STATUS_FAILED)->where('created_at', '>=', now()->subDays(7))->count();
-                @endphp
-                <a href="{{ route('admin.dashboard') }}#emailsettings" onclick="if(typeof switchTab==='function') switchTab('tab-emailsettings')" class="sidebar-admin-link flex items-center justify-between" id="nav-emailsettings">
-                    <div class="flex items-center gap-3">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
-                        <span>Email Settings</span>
-                    </div>
-                    @if($failedEmailsCount > 0)
-                        <span class="min-w-[18px] h-[18px] px-1 inline-flex items-center justify-center rounded-full bg-red-500 text-white text-[10px] font-extrabold leading-none" title="{{ $failedEmailsCount }} failed email delivery logs in last 7 days">{{ $failedEmailsCount }}</span>
-                    @endif
-                </a>
-
-                {{-- System Settings --}}
-                <a href="{{ route('admin.settings') }}" class="sidebar-admin-link {{ request()->routeIs('admin.settings') ? 'active' : '' }}" id="nav-settings">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-                    <span>Settings</span>
-                </a>
-
+                <p class="nav-section">Insights</p>
+                <x-admin-nav-link tab="reports" label="Full Reports"
+                    :icon="'M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z'" />
+                <x-admin-nav-link tab="logs" label="Recent Logs"
+                    :icon="'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z'" />
+                <x-admin-nav-link tab="records" label="Company Records"
+                    :icon="'M8 7v8a2 2 0 002 2h6M8 7V5a2 2 0 012-2h4.586a1 1 0 01.707.293l4.414 4.414a1 1 0 01.293.707V15a2 2 0 01-2 2h-2M8 7H6a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2v-2'" />
             </nav>
+
+            <div class="nav-foot" @click="if (window.innerWidth < 1024) mobileMenuOpen = false">
+                <x-admin-nav-link tab="content" label="Content & Media"
+                    :icon="'M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2m-4-3H9M7 16h6M7 8h6v4H7V8z'" />
+                <x-admin-nav-link tab="emailsettings" label="Email Settings" :badge="$failedEmailsCount"
+                    :badge-title="$failedEmailsCount.' failed email delivery logs in last 7 days'"
+                    :icon="'M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z'" />
+                <x-admin-nav-link id="settings" :href="route('admin.settings')" label="Settings" :active="request()->routeIs('admin.settings')"
+                    :icon="['M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z', 'M15 12a3 3 0 11-6 0 3 3 0 016 0z']" />
+            </div>
         </aside>
 
         {{-- ── 4. MAIN BODY CONTAINER ── --}}
