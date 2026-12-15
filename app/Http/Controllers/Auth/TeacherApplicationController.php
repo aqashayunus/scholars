@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\TeacherApplication;
 use App\Models\User;
+use App\Rules\RealEmailAddress;
 use App\Support\MyKad;
 use Illuminate\Http\Request;
 
@@ -27,7 +28,7 @@ class TeacherApplicationController extends Controller
     {
         $validated = $request->validate([
             'full_name' => ['required', 'string', 'min:2', 'max:255'],
-            'email' => ['required', 'email', 'max:255'],
+            'email' => ['required', 'email', 'max:255', new RealEmailAddress],
             'phone' => ['required', 'string', 'min:8', 'max:50', 'regex:/^[0-9\s\-\+\(\)]+$/'],
             'ic_number' => ['required', 'string', 'min:6', 'max:50', 'regex:/^[A-Za-z0-9\s\-]+$/'],
             'institution' => ['nullable', 'string', 'max:255'],

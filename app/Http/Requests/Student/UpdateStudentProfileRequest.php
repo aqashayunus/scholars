@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Student;
 
+use App\Rules\RealEmailAddress;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateStudentProfileRequest extends FormRequest
@@ -15,7 +16,8 @@ class UpdateStudentProfileRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'min:2', 'max:255'],
-            'email' => ['nullable', 'email', 'max:255', 'unique:users,email,'.$this->user()->id],
+            'email' => ['nullable', 'email', 'max:255', 'unique:users,email,'.$this->user()->id,
+                ...RealEmailAddress::whenChanged($this->user()->email, $this->input('email'))],
             'phone' => ['nullable', 'string', 'max:50'],
             'school_name' => ['nullable', 'string', 'max:255'],
             'avatar' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],

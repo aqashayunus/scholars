@@ -11,7 +11,9 @@ use App\Rules\RealEmailAddress;
 use App\Support\GmailInbox;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Tests\TestCase;
 
@@ -137,6 +139,65 @@ class RegistrationEmailVerificationTest extends TestCase
 
         $unverified = User::factory()->unverified()->create();
         $this->assertNull($unverified->email_verified_at);
+    }
+
+    public function test_a_teacher_application_needs_a_real_outside_email(): void
+    {
+        Storage::fake('public');
+        $payload = fn (string $email) => [
+            'full_name' => 'Cikgu Sarah', 'email' => $email, 'phone' => '+60 12-345 6789',
+            'ic_number' => '900101-14-5678', 'qualification' => 'B.Sc', 'experience_years' => 4,
+            'preferred_subjects' => 'Mathematics', 'teaching_level' => ['Upper Secondary (Form 4–5)'],
+            'resume' => UploadedFile::fake()->create('cv.pdf', 100, 'application/pdf'),
+        ];
+
+        foreach (['sarah@olympianscholars.com', 'sarah@mailinator.com', 'sarah@gmial.com'] as $email) {
+            $this->post(route('register.teacher.submit'), $payload($email))->assertSessionHasErrors('email');
+            $this->assertDatabaseMissing('teacher_applications', ['email' => $email]);
+        }
+
+        $this->post(route('register.teacher.submit'), $payload('sarah@example.test'))->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('teacher_applications', ['email' => 'sarah@example.test']);
+    }
+
+    public function test_students_and_parents_cannot_switch_to_a_fake_or_staff_email_later(): void
+    {
+        $parent = User::factory()->create(['role' => 'parent', 'email' => 'siti@example.test']);
+        $studentUser = User::factory()->create(['role' => 'student', 'email' => 'aina@example.test']);
+        Student::factory()->create(['user_id' => $studentUser->id, 'parent_user_id' => $parent->id]);
+
+        foreach (['siti@olympianscholars.com', 'siti@mailinator.com'] as $email) {
+            $this->actingAs($parent)->patch(route('parent.profile.update'), ['name' => 'Siti', 'email' => $email])
+                ->assertSessionHasErrors('email');
+        }
+        foreach (['aina@olympianscholars.com', 'aina@gmial.com'] as $email) {
+            $this->actingAs($studentUser)->patch(route('student.profile.update'), ['name' => 'Aina', 'email' => $email])
+                ->assertSessionHasErrors('email');
+        }
+        $this->assertSame('siti@example.test', $parent->fresh()->email);
+        $this->assertSame('aina@example.test', $studentUser->fresh()->email);
+
+        // A real new address is fine.
+        $this->actingAs($parent)->patch(route('parent.profile.update'), ['name' => 'Siti', 'email' => 'siti.new@example.test'])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('siti.new@example.test', $parent->fresh()->email);
+    }
+
+    public function test_an_old_address_does_not_block_saving_the_rest_of_the_profile(): void
+    {
+        // Made before the check existed: saving the name keeps working.
+        $parent = User::factory()->create(['role' => 'parent', 'email' => 'legacy@olympianscholars.com']);
+
+        $this->actingAs($parent)->patch(route('parent.profile.update'), ['name' => 'Siti Baru', 'email' => 'legacy@olympianscholars.com'])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('SITI BARU', $parent->fresh()->name);
+    }
+
+    public function test_when_changed_only_checks_a_different_address(): void
+    {
+        $this->assertSame([], RealEmailAddress::whenChanged('a@x.test', ' A@X.test '));
+        $this->assertSame([], RealEmailAddress::whenChanged('a@x.test', ''));
+        $this->assertCount(1, RealEmailAddress::whenChanged('a@x.test', 'b@x.test'));
     }
 
     public function test_teachers_and_admins_are_never_blocked(): void

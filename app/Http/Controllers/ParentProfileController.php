@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Rules\RealEmailAddress;
 use App\Services\Parent\ChildAccessService;
 use App\Services\RenewalService;
 use Illuminate\Contracts\View\View;
@@ -58,7 +59,8 @@ class ParentProfileController extends Controller
         $user = $this->user($request);
         $data = $request->validate([
             'name' => ['required', 'string', 'min:2', 'max:255'],
-            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
+            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id),
+                ...RealEmailAddress::whenChanged($user->email, $request->input('email'))],
             'phone' => ['nullable', 'string', 'min:8', 'max:50', 'regex:/^[0-9\s\-\+\(\)]+$/'],
             'address_line_1' => ['nullable', 'string', 'max:255'],
             'address_line_2' => ['nullable', 'string', 'max:255'],
@@ -70,7 +72,14 @@ class ParentProfileController extends Controller
             'phone.regex' => 'The phone number contains invalid characters. Use digits, +, or -.',
         ]);
 
-        $user->fill($data)->save();
+        $user->fill($data);
+        $emailChanged = $user->isDirty('email');
+        $user->save();
+
+        // A new email must be verified too: send the link to the new address.
+        if ($emailChanged) {
+            $user->requireEmailVerification();
+        }
 
         return redirect()->route('parent.profile', ['tab' => 'profile'])->with('profile_updated', 'Profile updated successfully!');
     }

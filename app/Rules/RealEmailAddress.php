@@ -88,6 +88,19 @@ class RealEmailAddress implements ValidationRule
         }
     }
 
+    /**
+     * For a profile form: check the address only when it actually changes, so
+     * someone with an older address can still save their name and phone.
+     *
+     * @return list<self>
+     */
+    public static function whenChanged(?string $current, mixed $new, bool $allowStaffDomain = false): array
+    {
+        $new = strtolower(trim((string) $new));
+
+        return $new === '' || $new === strtolower(trim((string) $current)) ? [] : [new self($allowStaffDomain)];
+    }
+
     /** Our own domain (or a subdomain of it), where only staff have inboxes. */
     public static function isStaffDomain(string $domain): bool
     {

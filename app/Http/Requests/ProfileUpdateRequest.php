@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\User;
+use App\Rules\RealEmailAddress;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -25,6 +26,9 @@ class ProfileUpdateRequest extends FormRequest
                 'email',
                 'max:255',
                 Rule::unique(User::class)->ignore($this->user()->id),
+                // Staff may use our own domain; nobody may switch to a fake address.
+                ...RealEmailAddress::whenChanged($this->user()->email, $this->input('email'),
+                    allowStaffDomain: $this->user()->isAdmin() || $this->user()->isTeacher()),
             ],
         ];
     }
