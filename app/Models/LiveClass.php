@@ -8,6 +8,7 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -113,14 +114,26 @@ class LiveClass extends Model
         return LiveClassStatus::from($this->computed_status);
     }
 
-    public function course()
+    /** @return BelongsTo<Course, $this> */
+    public function course(): BelongsTo
     {
         return $this->belongsTo(Course::class);
     }
 
-    public function teacher()
+    /** @return BelongsTo<Teacher, $this> */
+    public function teacher(): BelongsTo
     {
         return $this->belongsTo(Teacher::class);
+    }
+
+    /**
+     * Who teaches this class, for students and parents: the teacher assigned
+     * to it (e.g. a relief teacher), else the course's teacher. Same rule as
+     * the timetable. Eager load 'teacher.user' and 'course.teacher.user'.
+     */
+    public function teacherName(): ?string
+    {
+        return $this->teacher?->user->name ?? $this->course?->teacher?->user->name;
     }
 
     public function rescheduler()

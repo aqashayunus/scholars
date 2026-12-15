@@ -93,7 +93,7 @@ class AcademicProgressService
     public function getUpcomingClasses(Student $student, int $limit = 5): Collection
     {
         return ClassScheduleService::getStudentLiveClassesQuery($student)
-            ->with('course.subject', 'course.teacher.user')
+            ->with('course.subject', 'teacher.user', 'course.teacher.user')
             ->activeOrUpcoming()
             ->orderBy('scheduled_at')
             ->take($limit)
@@ -106,7 +106,7 @@ class AcademicProgressService
     public function getPastClasses(Student $student, int $limit = 10): Collection
     {
         return ClassScheduleService::getStudentLiveClassesQuery($student)
-            ->with('course.subject', 'attendances')
+            ->with(['course.subject', 'teacher.user', 'course.teacher.user', 'attendances' => fn ($q) => $q->where('student_id', $student->id)])
             ->completedOrPast()
             ->orderByDesc('scheduled_at')
             ->take($limit)

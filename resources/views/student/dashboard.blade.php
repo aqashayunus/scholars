@@ -165,7 +165,7 @@
                             {{ $upcomingClass->title }}
                         </h2>
                         <p class="text-xs sm:text-sm text-gray-500 font-medium mt-1 flex flex-wrap items-center gap-2">
-                            <span class="font-semibold text-gray-700">Teacher: {{ $upcomingClass->course->teacher->user->name ?? 'Instructor' }}</span>
+                            <span class="font-semibold text-gray-700">Teacher: {{ $upcomingClass->teacherName() ?? 'Instructor' }}</span>
                             <span>•</span>
                             <svg class="w-4 h-4 text-amber-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
                             <span>{{ $upcomingClass->scheduled_at ? ($upcomingClass->scheduled_at->isToday() ? 'Today, ' : '') . $upcomingClass->scheduled_at->format('d M Y') : 'Scheduled' }}</span>
@@ -387,7 +387,7 @@
                     <div class="space-y-2.5 text-sm text-gray-600">
                         <p><strong class="text-gray-900">Title:</strong> {{ $upcomingClass->title }}</p>
                         <p><strong class="text-gray-900">Course:</strong> {{ $upcomingClass->course->title ?? 'SPM Curriculum' }} ({{ $upcomingClass->course->subject->name ?? 'General' }})</p>
-                        <p><strong class="text-gray-900">Teacher:</strong> {{ $upcomingClass->course->teacher->user->name ?? 'Instructor' }}</p>
+                        <p><strong class="text-gray-900">Teacher:</strong> {{ $upcomingClass->teacherName() ?? 'Instructor' }}</p>
                         <p><strong class="text-gray-900">Date & Time:</strong> {{ $upcomingClass->scheduled_at ? $upcomingClass->scheduled_at->format('l, d F Y, g:i A') . ' (' . ($upcomingClass->duration_minutes ?? 60) . ' min)' : 'Scheduled' }}</p>
                         <p><strong class="text-gray-900">Platform:</strong> Olympian Interactive Live Room</p>
                     </div>

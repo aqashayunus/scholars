@@ -66,7 +66,7 @@ class DashboardMetricsService
         $upcomingClass = LiveClass::whereHas('course', function ($q) use ($student) {
             $q->whereHas('enrollments', fn ($q2) => $q2->where('student_id', $student->id)->whereNotIn('status', Enrollment::ENDED));
         })
-            ->with('course.teacher.user', 'course.subject')
+            ->with('teacher.user', 'course.teacher.user', 'course.subject')
             ->where('status', '!=', 'cancelled')
             ->where('scheduled_at', '>=', now()->subHours(12))
             ->orderBy('scheduled_at', 'asc')
@@ -112,7 +112,7 @@ class DashboardMetricsService
         $weeklyLiveClasses = LiveClass::whereHas('course', function ($q) use ($student) {
             $q->whereHas('enrollments', fn ($q2) => $q2->where('student_id', $student->id)->whereNotIn('status', Enrollment::ENDED));
         })
-            ->with('course.subject', 'course.teacher.user')
+            ->with('course.subject', 'teacher.user', 'course.teacher.user')
             ->whereBetween('scheduled_at', [$startOfWeek->copy()->startOfDay(), $startOfWeek->copy()->addDays(6)->endOfDay()])
             ->orderBy('scheduled_at')
             ->get();
@@ -167,7 +167,7 @@ class DashboardMetricsService
         $enrolledClasses = LiveClass::whereHas('course', function ($q) use ($student) {
             $q->whereHas('enrollments', fn ($q2) => $q2->where('student_id', $student->id)->whereNotIn('status', Enrollment::ENDED));
         })
-            ->with('course.teacher.user')
+            ->with('teacher.user', 'course.teacher.user')
             ->where('scheduled_at', '>=', $now->copy()->subMinutes(180))
             ->where('scheduled_at', '<=', $now->copy()->addMinutes(60))
             ->get();

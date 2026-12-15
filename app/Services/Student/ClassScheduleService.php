@@ -40,7 +40,7 @@ class ClassScheduleService
         $liveClasses = LiveClass::whereHas('course', function ($q) use ($student) {
             $q->whereHas('enrollments', fn ($q2) => $q2->where('student_id', $student->id)->whereNotIn('status', Enrollment::ENDED));
         })
-            ->with('course.subject', 'course.teacher.user')
+            ->with('course.subject', 'teacher.user', 'course.teacher.user')
             ->orderBy('scheduled_at')
             ->get();
 
@@ -88,44 +88,17 @@ class ClassScheduleService
     }
 
     /**
-     * Shared attendance-rate calculation used by the dashboard, classes, and
-     * progress pages — kept as one method so all three stay consistent.
+     * This month's attendance for the student's dashboard, classes and
+     * progress pages. It is the same calculation the parent portal and the
+     * teacher use (AttendanceService), so a child's rate is one number
+     * everywhere: cancelled classes don't count, and a class the teacher
+     * hasn't marked yet is "pending", not missed.
+     *
+     * @return array<string, int>
      */
     public function attendanceStats(Student $student): array
     {
-        $startOfMonth = now()->startOfMonth();
-        $endOfMonth = now()->endOfMonth();
-
-        // All live classes this month for student's enrolled courses
-        $monthLiveClasses = LiveClass::whereHas('course', function ($q) use ($student) {
-            $q->whereHas('enrollments', fn ($q2) => $q2->where('student_id', $student->id)->whereNotIn('status', Enrollment::ENDED));
-        })
-            ->whereBetween('scheduled_at', [$startOfMonth, $endOfMonth])
-            ->get();
-
-        $totalClasses = $monthLiveClasses->count();
-
-        // Past classes this month
-        $pastClassIds = $monthLiveClasses->where('scheduled_at', '<', now())->pluck('id');
-
-        $attendanceRecords = StudentAttendance::where('student_id', $student->id)
-            ->whereIn('live_class_id', $pastClassIds)
-            ->get();
-
-        $attended = $attendanceRecords->whereIn('status', ['attended', 'late'])->count();
-        $absent = $attendanceRecords->where('status', 'absent')->count();
-        $late = $attendanceRecords->where('status', 'late')->count();
-
-        $totalPast = $pastClassIds->count();
-        $rate = $totalPast > 0 ? (int) round(($attended / $totalPast) * 100) : 0;
-
-        return [
-            'total' => $totalClasses,
-            'attended' => $attended,
-            'absent' => $absent,
-            'late' => $late,
-            'pct' => $rate,
-        ];
+        return app(AttendanceService::class)->getStudentAttendanceStats($student);
     }
 
     /**

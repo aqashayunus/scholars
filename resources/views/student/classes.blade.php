@@ -116,7 +116,7 @@
                                         {{ $heroClass->title }}
                                     </h3>
                                     <p class="text-xs sm:text-sm text-white/80 font-medium truncate">
-                                        Teacher: <span class="text-white font-bold">{{ $heroClass->course->teacher->user->name ?? 'Instructor' }}</span>
+                                        Teacher: <span class="text-white font-bold">{{ $heroClass->teacherName() ?? 'Instructor' }}</span>
                                         @if(!empty($heroClass->course->title) || !empty($heroClass->course->subject))
                                             <span class="text-white/40 mx-1.5">•</span>
                                             <span class="text-white/90 font-semibold">{{ $heroClass->course->subject->display_name ?? $heroClass->course->title }}</span>
@@ -183,8 +183,15 @@
                             <p>Total This Month: <strong class="text-gray-900">{{ $attendanceStats['total'] ?? 0 }}</strong>
                             </p>
                             <p>Classes Held: <strong class="text-gray-900">{{ $attendanceStats['past'] ?? 0 }}</strong></p>
-                            <p>Attended: <strong class="text-emerald-600">{{ $attendanceStats['attended'] ?? 0 }}</strong></p>
-                            <p>Absent / Unmarked: <strong class="text-red-500">{{ $attendanceStats['absent'] ?? 0 }}</strong></p>
+                            <p>Attended: <strong class="text-emerald-600">{{ $attendanceStats['present_total'] ?? 0 }}</strong>
+                                @if(($attendanceStats['late'] ?? 0) > 0)
+                                    <span class="text-amber-600">({{ $attendanceStats['late'] }} late)</span>
+                                @endif
+                            </p>
+                            <p>Absent: <strong class="text-red-500">{{ $attendanceStats['absent'] ?? 0 }}</strong></p>
+                            @if(($attendanceStats['pending'] ?? 0) > 0)
+                                <p>Waiting for teacher to mark: <strong class="text-gray-500">{{ $attendanceStats['pending'] }}</strong></p>
+                            @endif
                         </div>
                         <a href="{{ route('student.progress') }}" class="tap-pad inline-block mt-4 text-xs font-extrabold text-blue-600 hover:text-blue-800">
                             View Attendance →
@@ -208,11 +215,21 @@
                                           d="M18 2.0845 a 15.9155 15.9155 0 1 1 0 31.831 a 15.9155 15.9155 0 1 1 0 -31.831" />
                                 @endif
 
+                                {{-- Late Segment (Amber) --}}
+                                @if(($attendanceStats['late_pct'] ?? 0) > 0)
+                                    <path class="text-amber-400 transition-all duration-500"
+                                          stroke-dasharray="{{ $attendanceStats['late_pct'] }}, 100"
+                                          stroke-dashoffset="-{{ $attendanceStats['attended_pct'] ?? 0 }}"
+                                          stroke-width="3.5"
+                                          stroke="currentColor" fill="none"
+                                          d="M18 2.0845 a 15.9155 15.9155 0 1 1 0 31.831 a 15.9155 15.9155 0 1 1 0 -31.831" />
+                                @endif
+
                                 {{-- Absent / Missed Segment (Rose Red) --}}
                                 @if(($attendanceStats['absent_pct'] ?? 0) > 0)
                                     <path class="text-rose-400 transition-all duration-500"
                                           stroke-dasharray="{{ $attendanceStats['absent_pct'] }}, 100"
-                                          stroke-dashoffset="-{{ $attendanceStats['attended_pct'] ?? 0 }}"
+                                          stroke-dashoffset="-{{ ($attendanceStats['attended_pct'] ?? 0) + ($attendanceStats['late_pct'] ?? 0) }}"
                                           stroke-width="3.5"
                                           stroke="currentColor" fill="none"
                                           d="M18 2.0845 a 15.9155 15.9155 0 1 1 0 31.831 a 15.9155 15.9155 0 1 1 0 -31.831" />
@@ -265,7 +282,7 @@
                         @foreach($upcomingToRender as $uc)
                             @php
                                 $subjectName = $uc->course->subject->display_name ?? $uc->course->subject->name ?? 'General';
-                                $teacherName = $uc->course->teacher->user->name ?? 'Instructor';
+                                $teacherName = $uc->teacherName() ?? 'Instructor';
                                 $scheduledDate = $uc->scheduled_at->format('D, d M Y');
                                 $scheduledTime = $uc->scheduled_at->format('g:i A') . ' – ' . $uc->scheduled_at->copy()->addMinutes($uc->duration_minutes)->format('g:i A');
                             @endphp
@@ -346,7 +363,7 @@
                         @foreach($pastToRender as $pc)
                             @php
                                 $statusVal = $attendanceMap[$pc->id] ?? null;
-                                $teacherName = $pc->course->teacher->user->name ?? 'Instructor';
+                                $teacherName = $pc->teacherName() ?? 'Instructor';
                                 $subjectName = $pc->course->subject->display_name ?? $pc->course->subject->name ?? 'Course';
                                 $scheduledDate = $pc->scheduled_at->format('D, d M Y');
                                 $scheduledTime = $pc->scheduled_at->format('g:i A') . ' – ' . $pc->scheduled_at->copy()->addMinutes($pc->duration_minutes)->format('g:i A');

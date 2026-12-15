@@ -96,7 +96,7 @@
             @forelse ($upcomingClasses as $lc)
                 @php
                     $isToday = $lc->scheduled_at->isToday();
-                    $teacher = optional(optional($lc->course)->teacher)->user->name ?? null;
+                    $teacher = $lc->teacherName();
                 @endphp
                 <div class="bg-white rounded-3xl p-5 border {{ $isToday ? 'border-2 border-blue-300' : 'border-gray-100' }} shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div class="flex items-center gap-4">
