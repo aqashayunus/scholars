@@ -88,12 +88,15 @@ class RegistrationEmailVerificationTest extends TestCase
 
     public function test_our_staff_domain_is_refused_for_students_and_parents(): void
     {
-        $message = 'This email address does not exist. Please enter your real email address.';
+        // A clear "staff only" message, not "does not exist".
+        $message = 'Email addresses ending in @olympianscholars.com are reserved for Olympian Scholars staff. Please use your own personal email address.';
 
-        foreach (['nur@olympianscholars.com', 'NUR@OlympianScholars.com', 'nur@mail.olympianscholars.com'] as $email) {
+        foreach (['nur@olympianscholars.com', 'NUR@OlympianScholars.com'] as $email) {
             $this->postJson(route('register.check'), ['email' => $email])
                 ->assertJson(['ok' => false, 'errors' => ['email' => $message]]);
         }
+        $this->postJson(route('register.check'), ['email' => 'nur@mail.olympianscholars.com'])
+            ->assertJson(['ok' => false, 'errors' => ['email' => str_replace('@olympianscholars.com', '@mail.olympianscholars.com', $message)]]);
 
         $this->post(route('register.student.submit'), $this->studentPayload('nur@olympianscholars.com'))
             ->assertSessionHasErrors(['email' => $message]);

@@ -24,6 +24,8 @@ class RealEmailAddress implements ValidationRule
 {
     public const NOT_REAL = 'This email address does not exist. Please enter your real email address.';
 
+    public const STAFF_ONLY = 'Email addresses ending in @%s are reserved for Olympian Scholars staff. Please use your own personal email address.';
+
     public function __construct(private bool $allowStaffDomain = false) {}
 
     /** Typo => the domain they almost certainly meant. */
@@ -66,7 +68,7 @@ class RealEmailAddress implements ValidationRule
         }
 
         if (! $this->allowStaffDomain && self::isStaffDomain($domain)) {
-            $fail(self::NOT_REAL);
+            $fail(sprintf(self::STAFF_ONLY, $domain));
 
             return;
         }
