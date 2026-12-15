@@ -63,7 +63,7 @@
             box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
         }
 
-        /* ── Sidebar: floating dark glass panel ───────────
+        /* ── Sidebar: floating dark panel, same colour as the top bar ──
            Expanded 248px; html.nav-collapsed (toggleAdminNav, remembered in
            localStorage) shrinks it to a 64px icon rail with tooltips.
            Below 1024px it is an off-canvas drawer and never collapsed. */
@@ -80,10 +80,9 @@
             display: flex;
             flex-direction: column;
             color: #94a3b8;
-            background: linear-gradient(180deg, rgba(30, 41, 59, 0.86), rgba(15, 23, 42, 0.90));
-            -webkit-backdrop-filter: blur(18px) saturate(140%);
-            backdrop-filter: blur(18px) saturate(140%);
-            border: 1px solid rgba(255, 255, 255, 0.08);
+            /* Same colour and border as the top bar (.admin-header). */
+            background: #1e293b;
+            border: 1px solid #334155;
             border-radius: 20px;
             box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 18px 40px -16px rgba(15, 23, 42, 0.55);
             overflow: hidden;
