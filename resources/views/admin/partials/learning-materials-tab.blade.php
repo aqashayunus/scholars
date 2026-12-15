@@ -85,14 +85,13 @@
                             <div class="text-[11px] {{ strtolower($row['status']) === 'published' ? 'text-emerald-600' : 'text-amber-600' }}">{{ $row['status'] }}</div>
                         </td>
                         <td class="py-3.5 px-4 text-right">
-                            @if($row['has_file'])
-                                <a href="{{ $row['download_url'] }}" class="inline-flex items-center gap-1 px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-lg transition font-semibold text-[10px]" title="Download {{ $row['file_name'] }}">
-                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-                                    Download
-                                </a>
-                            @else
-                                <span class="text-[10px] text-gray-400">—</span>
-                            @endif
+                            <x-row-actions>
+                                @if ($row['has_file'])
+                                    <x-row-action icon="download" :label="'Download '.$row['file_name']" :href="$row['download_url']" />
+                                @else
+                                    <x-row-action icon="download" label="No file attached" :disabled="true" />
+                                @endif
+                            </x-row-actions>
                         </td>
                     </tr>
                 @empty

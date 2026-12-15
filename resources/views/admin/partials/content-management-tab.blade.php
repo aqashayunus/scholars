@@ -265,36 +265,24 @@
                                     {{ $post->published_at ? $post->published_at->format('d M Y') : $post->created_at->format('d M Y') }}
                                 </td>
                                 <td class="py-3 px-4 text-right">
-                                    <div class="flex items-center justify-end gap-2">
-                                        @if($post->published_at)
-                                            <a href="{{ route('blog.show', $post->slug) }}" target="_blank" class="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition" title="View on website">
-                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
-                                            </a>
+                                    <x-row-actions>
+                                        @if ($post->published_at)
+                                            <x-row-action icon="view" label="View on website" :href="route('blog.show', $post->slug)" target="_blank" rel="noopener" />
+                                        @else
+                                            <x-row-action icon="view" label="Draft: not on the website yet" :disabled="true" />
                                         @endif
-
-                                        <button type="button" 
-                                                @click="openEdit({
-                                                    id: {{ $post->id }},
-                                                    title: '{{ addslashes($post->title) }}',
-                                                    category: '{{ addslashes($post->category ?? '') }}',
-                                                    excerpt: '{{ addslashes($post->excerpt ?? '') }}',
-                                                    body: {{ json_encode($post->body) }},
-                                                    is_published: {{ $post->published_at ? 'true' : 'false' }},
-                                                    thumbnail_url: '{{ $post->thumbnail ? asset($post->thumbnail) : '' }}'
-                                                })" 
-                                                class="p-1.5 text-gray-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition cursor-pointer" 
-                                                title="Edit Article">
-                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
-                                        </button>
-
-                                        <form action="{{ route('admin.content.blog.destroy', $post->id) }}" method="POST" onsubmit="return confirm('Are you sure you want to delete this article?');" class="inline">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition cursor-pointer" title="Delete Article">
-                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-                                            </button>
-                                        </form>
-                                    </div>
+                                        <x-row-action icon="delete" label="Delete article" :form="route('admin.content.blog.destroy', $post->id)" confirm="Are you sure you want to delete this article?" />
+                                        <x-row-action icon="edit" label="Edit article"
+                                            x-on:click="openEdit({{ \Illuminate\Support\Js::from([
+                                                'id' => $post->id,
+                                                'title' => $post->title,
+                                                'category' => $post->category ?? '',
+                                                'excerpt' => $post->excerpt ?? '',
+                                                'body' => $post->body,
+                                                'is_published' => (bool) $post->published_at,
+                                                'thumbnail_url' => $post->thumbnail ? asset($post->thumbnail) : '',
+                                            ]) }})" />
+                                    </x-row-actions>
                                 </td>
                             </tr>
                         @empty
@@ -363,21 +351,11 @@
                                     </form>
                                 </td>
                                 <td class="py-3 px-4 text-right">
-                                    <div class="flex items-center justify-end gap-2">
-                                        <button type="button"
-                                                @click="openTestimonial(@js(['id' => $t->id, 'name' => $t->name, 'role' => $t->role, 'subject' => $t->subject ?? '', 'quote' => $t->quote, 'rating' => (int) $t->rating, 'is_active' => (bool) $t->is_active]))"
-                                                class="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition cursor-pointer"
-                                                title="Edit Testimonial">
-                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
-                                        </button>
-                                        <form action="{{ route('admin.content.testimonials.destroy', $t) }}" method="POST" onsubmit="return confirm('Delete this testimonial?');" class="inline">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition cursor-pointer" title="Delete Testimonial">
-                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-                                            </button>
-                                        </form>
-                                    </div>
+                                    <x-row-actions>
+                                        <x-row-action icon="delete" label="Delete testimonial" :form="route('admin.content.testimonials.destroy', $t)" confirm="Delete this testimonial?" />
+                                        <x-row-action icon="edit" label="Edit testimonial"
+                                            x-on:click="openTestimonial({{ \Illuminate\Support\Js::from(['id' => $t->id, 'name' => $t->name, 'role' => $t->role, 'subject' => $t->subject ?? '', 'quote' => $t->quote, 'rating' => (int) $t->rating, 'is_active' => (bool) $t->is_active]) }})" />
+                                    </x-row-actions>
                                 </td>
                             </tr>
                         @empty

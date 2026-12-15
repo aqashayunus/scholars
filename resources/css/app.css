@@ -305,6 +305,38 @@ select.form-input:not([multiple]):not(.appearance-none) {
     .tab-scroll > * { flex-shrink: 0; white-space: nowrap; }
 }
 
+/* ── Table row actions (components/row-action*, js/row-actions.js) ── */
+/* Three always-visible icon buttons (view · delete · edit) and a "⋯" menu
+   for the rest, in one look across every table. */
+.row-action {
+    @apply inline-flex items-center justify-center w-8 h-8 rounded-lg text-gray-700 transition-colors
+        hover:bg-gray-100 hover:text-gray-900
+        focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60;
+}
+.row-action svg { @apply w-5 h-5; }
+.row-action--danger { @apply hover:bg-rose-50 hover:text-rose-600; }
+.row-action[disabled],
+.row-action[aria-disabled="true"] { @apply opacity-30 cursor-not-allowed hover:bg-transparent hover:text-gray-700; }
+
+.row-menu {
+    @apply fixed z-[100] w-[200px] py-1.5 bg-white rounded-xl border border-gray-100
+        shadow-[0_10px_30px_-10px_rgba(15,23,42,0.25)];
+}
+.row-menu-item {
+    @apply flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-[13px] font-medium text-gray-700
+        hover:bg-gray-50 hover:text-gray-900 focus:outline-none focus-visible:bg-gray-50;
+}
+.row-menu-item svg { @apply w-4 h-4 shrink-0 text-gray-400; }
+.row-menu-item--danger { @apply text-rose-600 hover:bg-rose-50 hover:text-rose-700 focus-visible:bg-rose-50; }
+.row-menu-item--danger svg { @apply text-rose-400; }
+.row-menu-divider { @apply my-1.5 border-t border-gray-100; }
+
+.ui-tooltip {
+    @apply fixed z-[110] pointer-events-none px-2 py-1 rounded-md bg-gray-900 text-white
+        text-[11px] font-semibold whitespace-nowrap opacity-0 transition-opacity duration-100;
+}
+.ui-tooltip.is-visible { @apply opacity-100; }
+
 /* ── Bigger tap area for small standalone links ── */
 /* Adds 8px above and below the hit area without moving the layout (inline
    links: vertical padding widens the hit area and is ignored by line layout). */

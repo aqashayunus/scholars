@@ -156,56 +156,22 @@
 
                             {{-- 8. Actions (Standard textless icon buttons, neutral monochrome) --}}
                             <td class="py-3.5 px-4 text-right">
-                                <div class="flex items-center justify-end gap-1.5">
-                                    {{-- Details Button --}}
-                                    <button type="button"
-                                            onclick="openClaimDetailModalFromRow(this)"
-                                            title="View Details"
-                                            aria-label="View Details"
-                                            class="w-8 h-8 rounded-lg border border-gray-200 text-gray-500 hover:text-gray-900 hover:border-gray-300 hover:bg-gray-50 flex items-center justify-center transition cursor-pointer">
-                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
-                                        </svg>
-                                    </button>
-
-                                    @if($claim->status === 'pending')
-                                        {{-- Approve Button --}}
-                                        <form action="{{ route('admin.teacher-claims.approve', $claim->id) }}" method="POST" onsubmit="return confirm('Approve claim {{ addslashes($claim->claim_number) }} (RM {{ number_format($claim->amount, 2) }}) for {{ addslashes($teacherName) }}?');" class="inline">
-                                            @csrf
-                                            <button type="submit"
-                                                    title="Approve Claim"
-                                                    aria-label="Approve Claim"
-                                                    class="w-8 h-8 rounded-lg border border-gray-200 text-gray-500 hover:text-gray-900 hover:border-gray-300 hover:bg-gray-50 flex items-center justify-center transition cursor-pointer">
-                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
-                                                </svg>
-                                            </button>
-                                        </form>
-
-                                        {{-- Reject Button --}}
-                                        <button type="button"
-                                                onclick="openRejectClaimModal({{ $claim->id }}, '{{ addslashes($claim->claim_number) }}', '{{ addslashes($teacherName) }}')"
-                                                title="Reject Claim"
-                                                aria-label="Reject Claim"
-                                                class="w-8 h-8 rounded-lg border border-gray-200 text-gray-500 hover:text-gray-900 hover:border-gray-300 hover:bg-gray-50 flex items-center justify-center transition cursor-pointer">
-                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                                            </svg>
-                                        </button>
-                                    @elseif($claim->status === 'approved')
-                                        {{-- Mark Paid Button --}}
-                                        <button type="button"
-                                                onclick="openMarkPaidClaimModal({{ $claim->id }}, '{{ addslashes($claim->claim_number) }}', '{{ number_format($claim->amount, 2) }}', '{{ addslashes($teacherName) }}', '{{ addslashes($bankName . ' • ' . $bankAcc) }}', '{{ addslashes($bankHolder) }}')"
-                                                title="Record Payout / Mark Paid"
-                                                aria-label="Record Payout / Mark Paid"
-                                                class="w-8 h-8 rounded-lg border border-gray-200 text-gray-500 hover:text-gray-900 hover:border-gray-300 hover:bg-gray-50 flex items-center justify-center transition cursor-pointer">
-                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/>
-                                            </svg>
-                                        </button>
+                                <x-row-actions>
+                                    <x-row-action icon="view" label="View claim details" onclick="openClaimDetailModalFromRow(this)" />
+                                    @if ($claim->status === 'pending')
+                                        <x-row-menu>
+                                            <x-row-menu-item icon="approve" :form="route('admin.teacher-claims.approve', $claim->id)"
+                                                :confirm="'Approve claim '.$claim->claim_number.' (RM '.number_format($claim->amount, 2).') for '.$teacherName.'?'">Approve claim</x-row-menu-item>
+                                            <x-row-menu-item icon="reject" :danger="true"
+                                                onclick="openRejectClaimModal({{ $claim->id }}, {{ \Illuminate\Support\Js::from($claim->claim_number) }}, {{ \Illuminate\Support\Js::from($teacherName) }})">Reject claim</x-row-menu-item>
+                                        </x-row-menu>
+                                    @elseif ($claim->status === 'approved')
+                                        <x-row-menu>
+                                            <x-row-menu-item icon="cash"
+                                                onclick="openMarkPaidClaimModal({{ $claim->id }}, {{ \Illuminate\Support\Js::from($claim->claim_number) }}, {{ \Illuminate\Support\Js::from(number_format($claim->amount, 2)) }}, {{ \Illuminate\Support\Js::from($teacherName) }}, {{ \Illuminate\Support\Js::from($bankName . ' • ' . $bankAcc) }}, {{ \Illuminate\Support\Js::from($bankHolder) }})">Record payout / mark paid</x-row-menu-item>
+                                        </x-row-menu>
                                     @endif
-                                </div>
+                                </x-row-actions>
                             </td>
                         </tr>
                     @empty

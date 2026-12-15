@@ -380,28 +380,21 @@
                                             </span>
                                         </td>
                                         <td class="py-3 px-3 text-right">
-                                            <div class="flex items-center justify-end gap-1.5">
-                                                <button type="button"
-                                                        data-applicant-name="{{ e($app->full_name) }}"
-                                                        data-resume="{{ $app->resume_path ? route('admin.teacher-applications.document', ['id' => $app->id, 'type' => 'resume']) : '' }}"
-                                                        data-certificate="{{ $app->certificate_path ? route('admin.teacher-applications.document', ['id' => $app->id, 'type' => 'certificate']) : '' }}"
-                                                        data-transcript="{{ $app->transcript_path ? route('admin.teacher-applications.document', ['id' => $app->id, 'type' => 'transcript']) : '' }}"
-                                                        data-additional="{{ $app->additional_document_path ? route('admin.teacher-applications.document', ['id' => $app->id, 'type' => 'additional_document']) : '' }}"
-                                                        onclick="openTeacherDocsModal(this)"
-                                                        class="px-2.5 py-1 border border-gray-300 hover:bg-gray-100 text-gray-700 rounded text-[11px] font-normal transition cursor-pointer">
-                                                    View Documents
-                                                </button>
-                                                @if($app->status === \App\Enums\TeacherApplicationStatus::Pending)
-                                                    <form action="{{ route('admin.teacher-applications.approve', $app->id) }}" method="POST">
-                                                        @csrf
-                                                        <button type="submit" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-[11px] font-medium transition cursor-pointer">Approve</button>
-                                                    </form>
-                                                    <form action="{{ route('admin.teacher-applications.reject', $app->id) }}" method="POST">
-                                                        @csrf
-                                                        <button type="submit" onclick="return confirm('Reject application for {{ $app->full_name }}?')" class="px-2.5 py-1 bg-gray-100 hover:bg-rose-50 text-rose-600 rounded text-[11px] font-medium transition cursor-pointer">Reject</button>
-                                                    </form>
+                                            <x-row-actions>
+                                                <x-row-action icon="view" label="View documents"
+                                                    data-applicant-name="{{ e($app->full_name) }}"
+                                                    data-resume="{{ $app->resume_path ? route('admin.teacher-applications.document', ['id' => $app->id, 'type' => 'resume']) : '' }}"
+                                                    data-certificate="{{ $app->certificate_path ? route('admin.teacher-applications.document', ['id' => $app->id, 'type' => 'certificate']) : '' }}"
+                                                    data-transcript="{{ $app->transcript_path ? route('admin.teacher-applications.document', ['id' => $app->id, 'type' => 'transcript']) : '' }}"
+                                                    data-additional="{{ $app->additional_document_path ? route('admin.teacher-applications.document', ['id' => $app->id, 'type' => 'additional_document']) : '' }}"
+                                                    onclick="openTeacherDocsModal(this)" />
+                                                @if ($app->status === \App\Enums\TeacherApplicationStatus::Pending)
+                                                    <x-row-menu>
+                                                        <x-row-menu-item icon="approve" :form="route('admin.teacher-applications.approve', $app->id)">Approve application</x-row-menu-item>
+                                                        <x-row-menu-item icon="reject" :danger="true" :form="route('admin.teacher-applications.reject', $app->id)" :confirm="'Reject application for '.$app->full_name.'?'">Reject application</x-row-menu-item>
+                                                    </x-row-menu>
                                                 @endif
-                                            </div>
+                                            </x-row-actions>
                                         </td>
                                     </tr>
                                 @empty
@@ -532,54 +525,21 @@
                                         @endif
                                     </td>
                                     <td class="py-3.5 px-4 text-right">
-                                        <div class="flex items-center justify-end gap-1.5">
-                                            {{-- See Details Action Button --}}
-                                            <button type="button"
+                                        <x-row-actions>
+                                            <x-row-action icon="view" label="See details"
                                                 data-teacher-details="{{ json_encode($teacherDetailsPayload) }}"
-                                                onclick="openTeacherDetailsModal(this)"
-                                                title="See Details"
-                                                aria-label="See Details"
-                                                class="w-8 h-8 rounded-lg border border-gray-200 text-gray-600 hover:text-gray-900 hover:border-gray-400 hover:bg-gray-100 flex items-center justify-center transition cursor-pointer">
-                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
-                                                </svg>
-                                            </button>
-
-                                            {{-- Textless Manage Teacher Button --}}
-                                            <button type="button"
-                                                onclick="openManageTeacherModal({{ json_encode(['id' => $t->id, 'name' => $t->user->name ?? 'Teacher #' . $t->id, 'email' => $t->user->email ?? '', 'specialization' => $t->specialization ?? '', 'subject_ids' => $t->subjects->pluck('id')->toArray(), 'courses_count' => $t->courses->count()]) }}, {{ json_encode($allSubjects->where('is_active', true)->where('education_type', '!=', 'kindergarten')->map(fn($s) => ['id' => $s->id, 'name' => $s->name, 'display_name' => $s->display_name, 'stage' => $s->stage ?? ucfirst($s->education_type), 'education_type' => $s->education_type, 'category' => $s->category ?? 'Core', 'form_year' => $s->form_year ?? '', 'stream_package' => $s->stream_package ?? '', 'code' => $s->code ?? ''])->values()) }})"
-                                                title="Manage Subjects &amp; Assigned Classes"
-                                                class="w-8 h-8 rounded-lg border border-gray-200 text-gray-600 hover:text-gray-900 hover:border-gray-400 hover:bg-gray-100 flex items-center justify-center transition cursor-pointer">
-                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
-                                                </svg>
-                                            </button>
-
-                                            {{-- Textless Activate / Deactivate Teacher Button (For Company Record) --}}
-                                            <form action="{{ route('admin.teachers.toggle-status', $t->id) }}" method="POST" class="inline">
-                                                @csrf
-                                                @if(!$teacherActive)
-                                                    <button type="submit"
-                                                            title="Activate Teacher"
-                                                            class="w-8 h-8 rounded-lg border border-gray-300 bg-gray-50 text-gray-700 hover:text-gray-900 hover:border-gray-500 hover:bg-gray-100 flex items-center justify-center transition cursor-pointer">
-                                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
-                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                                                        </svg>
-                                                    </button>
+                                                onclick="openTeacherDetailsModal(this)" />
+                                            <x-row-action icon="edit" label="Manage subjects & classes"
+                                                onclick="openManageTeacherModal({{ json_encode(['id' => $t->id, 'name' => $t->user->name ?? 'Teacher #' . $t->id, 'email' => $t->user->email ?? '', 'specialization' => $t->specialization ?? '', 'subject_ids' => $t->subjects->pluck('id')->toArray(), 'courses_count' => $t->courses->count()]) }}, {{ json_encode($allSubjects->where('is_active', true)->where('education_type', '!=', 'kindergarten')->map(fn($s) => ['id' => $s->id, 'name' => $s->name, 'display_name' => $s->display_name, 'stage' => $s->stage ?? ucfirst($s->education_type), 'education_type' => $s->education_type, 'category' => $s->category ?? 'Core', 'form_year' => $s->form_year ?? '', 'stream_package' => $s->stream_package ?? '', 'code' => $s->code ?? ''])->values()) }})" />
+                                            <x-row-menu>
+                                                @if (! $teacherActive)
+                                                    <x-row-menu-item icon="power" :form="route('admin.teachers.toggle-status', $t->id)">Activate teacher</x-row-menu-item>
                                                 @else
-                                                    <button type="submit"
-                                                            title="Deactivate Teacher (Record will be archived)"
-                                                            onclick="return confirm('Deactivate {{ addslashes($t->user->name ?? 'Teacher') }}? Their teaching record, wallet history, and courses will remain saved for company archives.')"
-                                                            class="w-8 h-8 rounded-lg border border-gray-200 text-gray-500 hover:text-gray-900 hover:border-gray-400 hover:bg-gray-100 flex items-center justify-center transition cursor-pointer">
-                                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                                                        </svg>
-                                                    </button>
+                                                    <x-row-menu-item icon="power" :danger="true" :form="route('admin.teachers.toggle-status', $t->id)"
+                                                        :confirm="'Deactivate '.($t->user->name ?? 'Teacher').'? Their teaching record, wallet history, and courses will remain saved for company archives.'">Deactivate (archive)</x-row-menu-item>
                                                 @endif
-                                            </form>
-                                        </div>
+                                            </x-row-menu>
+                                        </x-row-actions>
                                     </td>
                                 </tr>
                             @empty
@@ -803,51 +763,26 @@
                                         {{ $st->created_at ? $st->created_at->format('d M Y') : '—' }}
                                     </td>
                                     <td class="py-3 px-4 text-right">
-                                        <div class="flex items-center justify-end gap-1.5">
-                                            {{-- Upload Personal Task / Notes Document --}}
-                                            <button type="button"
-                                                    onclick="openPersonalUploadModal({{ $st->id }}, '{{ addslashes($studentName) }}', '{{ $st->level ?? '' }}', '#student')"
-                                                    title="Upload Task / Notes Document"
-                                                    aria-label="Upload Task / Notes Document"
-                                                    class="w-8 h-8 rounded-lg border border-gray-200 text-emerald-600 hover:text-emerald-700 hover:border-emerald-300 hover:bg-emerald-50 flex items-center justify-center transition cursor-pointer">
-                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 13h6m-3-3v6m5 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                                            </button>
-
-                                            {{-- Textless See Linkage Action Button --}}
-                                            <button type="button"
-                                                    data-linkage="{{ json_encode($linkagePayload) }}"
-                                                    onclick="openStudentLinkageModal(this)"
-                                                    title="See details"
-                                                    aria-label="See details"
-                                                    class="w-8 h-8 rounded-lg border border-gray-200 text-gray-600 hover:text-gray-900 hover:border-gray-400 hover:bg-gray-100 flex items-center justify-center transition cursor-pointer">
-                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                                </svg>
-                                            </button>
-
-                                            {{-- Textless Activate / Deactivate Action Button --}}
-                                            <form action="{{ route('admin.students.toggle-status', $st->id) }}" method="POST" class="inline">
-                                                @csrf
-                                                @if($isInactive)
-                                                    <button type="submit"
-                                                            title="Activate Student"
-                                                            class="w-8 h-8 rounded-lg border border-gray-300 bg-gray-50 text-gray-700 hover:text-gray-900 hover:border-gray-500 hover:bg-gray-100 flex items-center justify-center transition cursor-pointer">
-                                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
-                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                                                        </svg>
-                                                    </button>
+                                        <x-row-actions>
+                                            <x-row-action icon="view" label="See details"
+                                                data-linkage="{{ json_encode($linkagePayload) }}"
+                                                onclick="openStudentLinkageModal(this)" />
+                                            @if ($st->user)
+                                                <x-row-action icon="edit" label="Edit name, email & phone"
+                                                    onclick="openEditUserModal({{ json_encode(['id' => $st->user->id, 'name' => $st->user->name, 'email' => $st->user->email, 'role' => 'student', 'phone' => $st->user->phone ?? '']) }})" />
+                                            @endif
+                                            <x-row-menu>
+                                                <x-row-menu-item icon="upload"
+                                                    onclick="openPersonalUploadModal({{ $st->id }}, {{ \Illuminate\Support\Js::from($studentName) }}, {{ \Illuminate\Support\Js::from($st->level ?? '') }}, '#student')">Upload task / notes</x-row-menu-item>
+                                                <div class="row-menu-divider"></div>
+                                                @if ($isInactive)
+                                                    <x-row-menu-item icon="power" :form="route('admin.students.toggle-status', $st->id)">Activate student</x-row-menu-item>
                                                 @else
-                                                    <button type="submit"
-                                                            title="Deactivate Student"
-                                                            class="w-8 h-8 rounded-lg border border-gray-200 text-gray-500 hover:text-gray-900 hover:border-gray-400 hover:bg-gray-100 flex items-center justify-center transition cursor-pointer">
-                                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                                                        </svg>
-                                                    </button>
+                                                    <x-row-menu-item icon="power" :danger="true" :form="route('admin.students.toggle-status', $st->id)"
+                                                        :confirm="'Deactivate '.$studentName.'? They will lose access until reactivated.'">Deactivate student</x-row-menu-item>
                                                 @endif
-                                            </form>
-                                        </div>
+                                            </x-row-menu>
+                                        </x-row-actions>
 
                                         {{-- Hidden searchable content for instant filtering --}}
                                         <span class="sr-only">
@@ -1066,17 +1001,16 @@
 
                                 {{-- Actions (Textless + Personal Task/Notes Upload Button) --}}
                                 <td class="py-3 px-4 text-right">
-                                    <div class="flex items-center justify-end gap-1.5">
-                                        @if($st->is_completed && $st->student_assignment_id)
-                                        <button type="button" onclick="openDiagnosticBreakdownModal({{ $st->student_assignment_id }})" class="p-1.5 rounded-lg text-slate-500 hover:text-blue-600 hover:bg-blue-50 transition cursor-pointer" title="View Diagnostic Answers">
-                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
-                                        </button>
+                                    <x-row-actions>
+                                        @if ($st->is_completed && $st->student_assignment_id)
+                                            <x-row-action icon="view" label="View diagnostic answers" onclick="openDiagnosticBreakdownModal({{ $st->student_assignment_id }})" />
+                                        @else
+                                            <x-row-action icon="view" label="Diagnostic not taken yet" :disabled="true" />
                                         @endif
-
-                                        <button type="button" onclick="openPersonalUploadModal({{ $st->id }}, '{{ addslashes($st->name) }}', '{{ $st->level ?? '' }}', '#students')" class="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50 transition cursor-pointer" title="Add Task / Notes (Upload Personal Document)">
-                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 13h6m-3-3v6m5 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                                        </button>
-                                    </div>
+                                        <x-row-menu>
+                                            <x-row-menu-item icon="upload" onclick="openPersonalUploadModal({{ $st->id }}, {{ \Illuminate\Support\Js::from($st->name) }}, {{ \Illuminate\Support\Js::from($st->level ?? '') }}, '#students')">Upload task / notes</x-row-menu-item>
+                                        </x-row-menu>
+                                    </x-row-actions>
                                 </td>
                             </tr>
                             @empty
@@ -1243,21 +1177,11 @@
                                             {{ $c->status ?? 'Active' }}
                                         </td>
                                         <td class="py-3 px-4 text-right">
-                                            <div class="flex items-center justify-end gap-1.5">
-                                                <button type="button" onclick="openCourseRosterModal({{ $c->id }})" class="p-1.5 text-slate-500 hover:text-blue-600 rounded-lg transition cursor-pointer" title="Students in this class">
-                                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-                                                </button>
-                                                <button onclick="openEditCourseModal({{ json_encode($c) }})" class="p-1.5 text-slate-500 hover:text-gray-900 rounded-lg transition cursor-pointer" title="Edit Course">
-                                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
-                                                </button>
-                                                <form action="{{ route('admin.courses.destroy', $c->id) }}" method="POST" onsubmit="return confirm('Delete course {{ $c->title }}?');" class="inline">
-                                                    @csrf
-                                                    @method('DELETE')
-                                                    <button type="submit" class="p-1.5 text-slate-400 hover:text-red-600 rounded-lg transition cursor-pointer" title="Delete Course">
-                                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-                                                    </button>
-                                                </form>
-                                            </div>
+                                            <x-row-actions>
+                                                <x-row-action icon="view" label="Students in this class" onclick="openCourseRosterModal({{ $c->id }})" />
+                                                <x-row-action icon="delete" label="Delete course" :form="route('admin.courses.destroy', $c->id)" :confirm="'Delete course '.$c->title.'?'" />
+                                                <x-row-action icon="edit" label="Edit course & pricing" onclick="openEditCourseModal({{ json_encode($c) }})" />
+                                            </x-row-actions>
                                         </td>
                                     </tr>
                                 @empty
@@ -1424,40 +1348,29 @@
 
                                         {{-- Actions --}}
                                         <td class="py-3.5 px-4 text-right">
-                                            <div class="flex items-center justify-end gap-1.5">
-                                                <button onclick="openDiagnosticModal({{ json_encode([
-                                                    'id'                          => $s->id,
-                                                    'name'                        => $s->display_name,
-                                                    'diagnostic_assignment_id'    => $s->diagnostic_assignment_id,
-                                                    'diagnostic_duration_minutes' => $s->diagnostic_duration_minutes,
-                                                    'test_title'                  => $s->diagnosticTest?->title,
-                                                    'total_questions'             => $s->diagnosticTest?->total_questions,
-                                                    'section_b_questions'         => $s->diagnosticTest?->section_b_questions,
-                                                    'total_marks'                 => $s->diagnosticTest?->total_marks,
-                                                    'file_name'                   => $s->diagnosticTest?->file_name,
-                                                    'is_interactive_pdf'          => $s->diagnosticTest?->is_interactive_pdf ?? true,
-                                                    'questions_data'              => $s->diagnosticTest?->questions_data,
-                                                    'answer_key_map'              => $s->diagnosticTest?->getAnswerKeyMap(),
-                                                    'section_b_answer_key_map'    => $s->diagnosticTest?->getSectionBAnswerKeyMap()
-                                                ]) }})"
-                                                    class="relative p-1.5 {{ $s->hasDiagnosticTest() ? 'text-blue-600 hover:text-blue-800 hover:bg-blue-50' : 'text-slate-400 hover:text-red-600 hover:bg-red-50' }} rounded-lg transition cursor-pointer"
-                                                    title="{{ $s->hasDiagnosticTest() ? 'Manage Diagnostic Test' : 'Diagnostic test not set (Action Required)' }}">
-                                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                                                    @if(!$s->hasDiagnosticTest())
-                                                        <span class="absolute top-1 right-1 w-2 h-2 rounded-full bg-red-500" title="Diagnostic test not set"></span>
-                                                    @endif
-                                                </button>
-                                                <button onclick="openEditSubjectModal({{ json_encode($s) }})" class="p-1 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition cursor-pointer" title="Edit KPM Subject">
-                                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
-                                                </button>
-                                                <form action="{{ route('admin.subjects.destroy', $s->id) }}" method="POST" onsubmit="return confirm('Delete subject {{ $s->name }} ({{ $s->code }})?');" class="inline">
-                                                    @csrf
-                                                    @method('DELETE')
-                                                    <button type="submit" class="p-1 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition cursor-pointer" title="Delete Subject">
-                                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-                                                    </button>
-                                                </form>
-                                            </div>
+                                            <x-row-actions>
+                                                <x-row-action icon="view" label="View syllabus chapters"
+                                                    onclick="filterTopicsBySubject({{ $s->id }}); switchSubTab('courses-topics');" />
+                                                <x-row-action icon="delete" label="Delete subject" :form="route('admin.subjects.destroy', $s->id)" :confirm="'Delete subject '.$s->name.' ('.$s->code.')?'" />
+                                                <x-row-action icon="edit" label="Edit subject" onclick="openEditSubjectModal({{ json_encode($s) }})" />
+                                                <x-row-menu>
+                                                    <x-row-menu-item icon="grade" onclick="openDiagnosticModal({{ json_encode([
+                                                        'id'                          => $s->id,
+                                                        'name'                        => $s->display_name,
+                                                        'diagnostic_assignment_id'    => $s->diagnostic_assignment_id,
+                                                        'diagnostic_duration_minutes' => $s->diagnostic_duration_minutes,
+                                                        'test_title'                  => $s->diagnosticTest?->title,
+                                                        'total_questions'             => $s->diagnosticTest?->total_questions,
+                                                        'section_b_questions'         => $s->diagnosticTest?->section_b_questions,
+                                                        'total_marks'                 => $s->diagnosticTest?->total_marks,
+                                                        'file_name'                   => $s->diagnosticTest?->file_name,
+                                                        'is_interactive_pdf'          => $s->diagnosticTest?->is_interactive_pdf ?? true,
+                                                        'questions_data'              => $s->diagnosticTest?->questions_data,
+                                                        'answer_key_map'              => $s->diagnosticTest?->getAnswerKeyMap(),
+                                                        'section_b_answer_key_map'    => $s->diagnosticTest?->getSectionBAnswerKeyMap()
+                                                    ]) }})">{{ $s->hasDiagnosticTest() ? 'Manage diagnostic test' : 'Set up diagnostic test' }}</x-row-menu-item>
+                                                </x-row-menu>
+                                            </x-row-actions>
                                         </td>
                                     </tr>
                                 @empty
@@ -1589,21 +1502,14 @@
                                             </button>
                                         </td>
                                         <td class="py-3.5 px-4 text-right">
-                                            <div class="flex items-center justify-end gap-1.5">
-                                                <button onclick="openCreateSubtopicModal({{ $topic->id }}, '{{ addslashes($topic->title) }}', {{ ($topic->subtopics->max('order') ?? 0) + 1 }})" class="p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg transition cursor-pointer" title="Add Subtopic Checkpoint">
-                                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/></svg>
-                                                </button>
-                                                <button onclick="openEditTopicModal({{ json_encode($topic) }})" class="p-1.5 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition cursor-pointer" title="Edit Topic">
-                                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
-                                                </button>
-                                                <form action="{{ route('admin.topics.destroy', $topic->id) }}" method="POST" onsubmit="return confirm('Delete topic &quot;{{ $topic->title }}&quot; and its checkpoints?');" class="inline">
-                                                    @csrf
-                                                    @method('DELETE')
-                                                    <button type="submit" class="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition cursor-pointer" title="Delete Topic">
-                                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-                                                    </button>
-                                                </form>
-                                            </div>
+                                            <x-row-actions>
+                                                <x-row-action icon="view" label="Show checkpoints" onclick="toggleSubtopicsRow({{ $topic->id }})" />
+                                                <x-row-action icon="delete" label="Delete topic" :form="route('admin.topics.destroy', $topic->id)" :confirm="'Delete topic “'.$topic->title.'” and its checkpoints?'" />
+                                                <x-row-action icon="edit" label="Edit topic" onclick="openEditTopicModal({{ json_encode($topic) }})" />
+                                                <x-row-menu>
+                                                    <x-row-menu-item icon="plus" onclick="openCreateSubtopicModal({{ $topic->id }}, {{ \Illuminate\Support\Js::from($topic->title) }}, {{ ($topic->subtopics->max('order') ?? 0) + 1 }})">Add checkpoint</x-row-menu-item>
+                                                </x-row-menu>
+                                            </x-row-actions>
                                         </td>
                                     </tr>
 
@@ -1639,18 +1545,10 @@
                                                                         </span>
                                                                     </td>
                                                                     <td class="py-1.5 px-2 text-right">
-                                                                        <div class="flex items-center justify-end gap-1">
-                                                                            <button onclick="openEditSubtopicModal({{ json_encode($subtopic) }})" class="p-1 text-slate-400 hover:text-blue-600 rounded transition cursor-pointer" title="Edit Checkpoint">
-                                                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
-                                                                            </button>
-                                                                            <form action="{{ route('admin.subtopics.destroy', $subtopic->id) }}" method="POST" onsubmit="return confirm('Delete checkpoint &quot;{{ $subtopic->title }}&quot;?');" class="inline">
-                                                                                @csrf
-                                                                                @method('DELETE')
-                                                                                <button type="submit" class="p-1 text-slate-400 hover:text-red-600 rounded transition cursor-pointer" title="Delete Checkpoint">
-                                                                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-                                                                                </button>
-                                                                            </form>
-                                                                        </div>
+                                                                        <x-row-actions>
+                                                                            <x-row-action icon="delete" label="Delete checkpoint" :form="route('admin.subtopics.destroy', $subtopic->id)" :confirm="'Delete checkpoint “'.$subtopic->title.'”?'" />
+                                                                            <x-row-action icon="edit" label="Edit checkpoint" onclick="openEditSubtopicModal({{ json_encode($subtopic) }})" />
+                                                                        </x-row-actions>
                                                                     </td>
                                                                 </tr>
                                                             @endforeach
@@ -1745,18 +1643,21 @@
                                             </span>
                                         </td>
                                         <td class="py-3.5 px-4 text-right">
-                                            <div class="flex items-center justify-end gap-1.5">
-                                                <button onclick="openEditLiveClassModal({{ json_encode($lc) }})" class="p-1 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition cursor-pointer" title="Edit Session">
-                                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
-                                                </button>
-                                                <form action="{{ route('admin.live-classes.destroy', $lc->id) }}" method="POST" onsubmit="return confirm('Delete scheduled live class {{ $lc->title }}?');">
-                                                    @csrf
-                                                    @method('DELETE')
-                                                    <button type="submit" class="p-1 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition cursor-pointer" title="Delete Session">
-                                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-                                                    </button>
-                                                </form>
-                                            </div>
+                                            <x-row-actions>
+                                                @if ($lc->meeting_url)
+                                                    <x-row-action icon="view" label="Open class in Meet" :href="$lc->meeting_url" target="_blank" rel="noopener" />
+                                                @else
+                                                    <x-row-action icon="view" label="No Meet link yet" :disabled="true" />
+                                                @endif
+                                                <x-row-action icon="delete" label="Delete session" :form="route('admin.live-classes.destroy', $lc->id)" :confirm="'Delete scheduled live class '.$lc->title.'?'" />
+                                                <x-row-action icon="edit" label="Edit session" onclick="openEditLiveClassModal({{ json_encode($lc) }})" />
+                                                <x-row-menu>
+                                                    @if ($lc->meeting_url)
+                                                        <x-row-menu-item icon="copy" onclick="navigator.clipboard.writeText({{ \Illuminate\Support\Js::from($lc->meeting_url) }})">Copy Meet link</x-row-menu-item>
+                                                    @endif
+                                                    <x-row-menu-item icon="users" :href="route('admin.attendance')">Attendance</x-row-menu-item>
+                                                </x-row-menu>
+                                            </x-row-actions>
                                         </td>
                                     </tr>
                                 @empty
@@ -1829,18 +1730,20 @@
                                             </div>
                                         </td>
                                         <td class="py-3.5 px-4 text-right">
-                                            <div class="flex items-center justify-end gap-1.5">
-                                                <button onclick="openEditRecordedClassModal({{ json_encode($rc) }})" class="p-1 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition" title="Edit Record">
-                                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
-                                                </button>
-                                                <form action="{{ route('admin.recorded-classes.destroy', $rc->id) }}" method="POST" onsubmit="return confirm('Delete recorded class playback {{ $rc->title }}?');">
-                                                    @csrf
-                                                    @method('DELETE')
-                                                    <button type="submit" class="p-1 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition" title="Delete Record">
-                                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-                                                    </button>
-                                                </form>
-                                            </div>
+                                            <x-row-actions>
+                                                @if ($rc->video_url)
+                                                    <x-row-action icon="view" label="Watch recording" :href="$rc->video_url" target="_blank" rel="noopener" />
+                                                @else
+                                                    <x-row-action icon="view" label="No video link yet" :disabled="true" />
+                                                @endif
+                                                <x-row-action icon="delete" label="Delete recording" :form="route('admin.recorded-classes.destroy', $rc->id)" :confirm="'Delete recorded class playback '.$rc->title.'?'" />
+                                                <x-row-action icon="edit" label="Edit recording" onclick="openEditRecordedClassModal({{ json_encode($rc) }})" />
+                                                @if ($rc->video_url)
+                                                    <x-row-menu>
+                                                        <x-row-menu-item icon="copy" onclick="navigator.clipboard.writeText({{ \Illuminate\Support\Js::from($rc->video_url) }})">Copy video link</x-row-menu-item>
+                                                    </x-row-menu>
+                                                @endif
+                                            </x-row-actions>
                                         </td>
                                     </tr>
                                 @empty
@@ -1987,26 +1890,11 @@
                                             @endif
                                         </td>
                                         <td class="py-3 px-4 text-right">
-                                            <div class="flex items-center justify-end gap-1.5">
-                                                {{-- View Submissions & Grade Button --}}
-                                                <button onclick="openTaskSubmissionsModal({{ $task->id }})" title="View Submissions &amp; Grade" class="p-1.5 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white transition shadow-2xs cursor-pointer">
-                                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
-                                                </button>
-
-                                                {{-- Edit Button --}}
-                                                <button onclick="openEditTaskModal({{ json_encode($task) }}, {{ json_encode($task->getQuestionsList()) }})" title="Edit Task &amp; Answer Keys" class="p-1.5 rounded-lg bg-gray-100 text-gray-600 hover:bg-gray-200 transition shadow-2xs cursor-pointer">
-                                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
-                                                </button>
-
-                                                {{-- Delete Button --}}
-                                                <form method="POST" action="{{ route('admin.tasks.destroy', $task->id) }}" onsubmit="return confirm('Are you sure you want to delete this task? All student records linked to it will also be removed.')" class="inline">
-                                                    @csrf
-                                                    @method('DELETE')
-                                                    <button type="submit" title="Delete Task" class="p-1.5 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-600 hover:text-white transition shadow-2xs cursor-pointer">
-                                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-                                                    </button>
-                                                </form>
-                                            </div>
+                                            <x-row-actions>
+                                                <x-row-action icon="view" label="Submissions & grading" onclick="openTaskSubmissionsModal({{ $task->id }})" />
+                                                <x-row-action icon="delete" label="Delete task" :form="route('admin.tasks.destroy', $task->id)" confirm="Are you sure you want to delete this task? All student records linked to it will also be removed." />
+                                                <x-row-action icon="edit" label="Edit task & answer keys" onclick="openEditTaskModal({{ json_encode($task) }}, {{ json_encode($task->getQuestionsList()) }})" />
+                                            </x-row-actions>
                                         </td>
                                     </tr>
                                 @empty
@@ -2075,22 +1963,11 @@
                                             </span>
                                         </td>
                                         <td class="py-3.5 px-4 text-right">
-                                            <div class="flex items-center justify-end gap-1.5">
-                                                <button onclick="openManageQuestionsModal({{ json_encode($qz) }}, {{ json_encode($qz->questions) }})" class="px-2.5 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-lg transition font-semibold text-[10px] flex items-center gap-1" title="Manage Quiz Questions">
-                                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                                                    Questions
-                                                </button>
-                                                <button onclick="openEditQuizModal({{ json_encode($qz) }})" class="p-1 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition" title="Edit Quiz">
-                                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
-                                                </button>
-                                                <form action="{{ route('admin.quizzes.destroy', $qz->id) }}" method="POST" onsubmit="return confirm('Delete quiz {{ $qz->title }}? This will delete all student records and questions for this quiz.');">
-                                                    @csrf
-                                                    @method('DELETE')
-                                                    <button type="submit" class="p-1 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition" title="Delete Quiz">
-                                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-                                                    </button>
-                                                </form>
-                                            </div>
+                                            <x-row-actions>
+                                                <x-row-action icon="view" label="Questions" onclick="openManageQuestionsModal({{ json_encode($qz) }}, {{ json_encode($qz->questions) }})" />
+                                                <x-row-action icon="delete" label="Delete quiz" :form="route('admin.quizzes.destroy', $qz->id)" :confirm="'Delete quiz '.$qz->title.'? This will delete all student records and questions for this quiz.'" />
+                                                <x-row-action icon="edit" label="Edit quiz" onclick="openEditQuizModal({{ json_encode($qz) }})" />
+                                            </x-row-actions>
                                         </td>
                                     </tr>
                                 @empty
@@ -2945,31 +2822,14 @@
                                         RM {{ number_format($inv->outstanding_amount, 2) }}
                                     </td>
                                     <td class="py-3 px-4 text-right whitespace-nowrap">
-                                        <div class="inline-flex items-center justify-end gap-1" x-data="{ invItem: {{ json_encode($invData) }} }">
-                                            {{-- 1. View Details --}}
-                                            <button type="button" @click="openDetail(invItem)" title="View Invoice Details" class="w-7 h-7 inline-flex items-center justify-center rounded-lg border border-gray-200 text-gray-500 hover:text-blue-700 hover:bg-blue-50 hover:border-blue-200 transition cursor-pointer">
-                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
-                                            </button>
-
-                                            {{-- 2. Quick Manage Due Date --}}
-                                            <button type="button" onclick="openManageDueDateModal({{ json_encode(['id' => $inv->id, 'invoice_number' => $inv->invoice_number, 'student_name' => $inv->student->user->name ?? 'Student #' . $inv->student_id, 'due_date' => $inv->due_date->format('Y-m-d'), 'raw_due_date' => $inv->due_date->format('Y-m-d'), 'formatted_due_date' => $inv->due_date->format('d M Y'), 'status' => $inv->status, 'total_amount' => number_format($inv->total_amount, 2), 'outstanding_amount' => number_format($inv->outstanding_amount, 2)]) }})" title="Manage Payment Due Date" class="w-7 h-7 inline-flex items-center justify-center rounded-lg border border-gray-200 text-blue-600 hover:text-blue-800 hover:bg-blue-50 hover:border-blue-200 transition cursor-pointer">
-                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-                                            </button>
-
-                                            {{-- 3. Edit Invoice --}}
-                                            <button type="button" onclick="openEditInvoiceModal({{ json_encode(['id' => $inv->id, 'title' => $inv->title, 'billing_period' => $inv->billing_period, 'due_date' => $inv->due_date->format('Y-m-d'), 'notes' => $inv->notes ?? '']) }})" title="Edit Invoice" class="w-7 h-7 inline-flex items-center justify-center rounded-lg border border-gray-200 text-gray-500 hover:text-gray-900 hover:bg-gray-100 transition cursor-pointer">
-                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
-                                            </button>
-
-                                            {{-- 4. Delete Invoice --}}
-                                            <form method="POST" action="{{ route('admin.invoices.destroy', $inv->id) }}" onsubmit="return confirm('Delete invoice {{ $inv->invoice_number }}? This cannot be undone.')" class="inline">
-                                                @csrf
-                                                @method('DELETE')
-                                                <button type="submit" title="Delete Invoice" class="w-7 h-7 inline-flex items-center justify-center rounded-lg border border-gray-200 text-gray-400 hover:text-rose-600 hover:bg-rose-50 hover:border-rose-200 transition cursor-pointer">
-                                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-                                                </button>
-                                            </form>
-                                        </div>
+                                        <x-row-actions x-data="{ invItem: {{ json_encode($invData) }} }">
+                                            <x-row-action icon="view" label="View invoice" x-on:click="openDetail(invItem)" />
+                                            <x-row-action icon="delete" label="Delete invoice" :form="route('admin.invoices.destroy', $inv->id)" :confirm="'Delete invoice '.$inv->invoice_number.'? This cannot be undone.'" />
+                                            <x-row-action icon="edit" label="Edit invoice" onclick="openEditInvoiceModal({{ json_encode(['id' => $inv->id, 'title' => $inv->title, 'billing_period' => $inv->billing_period, 'due_date' => $inv->due_date->format('Y-m-d'), 'notes' => $inv->notes ?? '']) }})" />
+                                            <x-row-menu>
+                                                <x-row-menu-item icon="list" onclick="openManageDueDateModal({{ json_encode(['id' => $inv->id, 'invoice_number' => $inv->invoice_number, 'student_name' => $inv->student->user->name ?? 'Student #' . $inv->student_id, 'due_date' => $inv->due_date->format('Y-m-d'), 'raw_due_date' => $inv->due_date->format('Y-m-d'), 'formatted_due_date' => $inv->due_date->format('d M Y'), 'status' => $inv->status, 'total_amount' => number_format($inv->total_amount, 2), 'outstanding_amount' => number_format($inv->outstanding_amount, 2)]) }})">Change due date</x-row-menu-item>
+                                            </x-row-menu>
+                                        </x-row-actions>
                                     </td>
                                 </tr>
                             @empty
@@ -3579,26 +3439,14 @@
                                                 'verify_url'     => route('admin.billing.payments.verify', $pay->id),
                                             ];
                                         @endphp
-                                        <div class="flex items-center justify-end gap-1">
-                                            {{-- View / Details icon button --}}
-                                            <button type="button"
-                                                    @click="openPayModal({{ json_encode($payModalPayload) }})"
-                                                    title="View payment details"
-                                                    aria-label="View payment details"
-                                                    class="w-8 h-8 rounded-lg border border-gray-200 text-gray-500 hover:text-gray-900 hover:border-gray-400 hover:bg-gray-100 flex items-center justify-center transition cursor-pointer">
-                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                                            </button>
-                                            @if($pay->status === \App\Enums\PaymentStatus::Pending)
-                                                {{-- Approve icon button --}}
-                                                <button type="button"
-                                                        @click="openApproveModal({{ json_encode($payModalPayload) }})"
-                                                        title="Approve payment"
-                                                        aria-label="Approve payment"
-                                                        class="w-8 h-8 rounded-lg border border-emerald-200 text-emerald-600 hover:text-white hover:bg-emerald-600 hover:border-emerald-600 flex items-center justify-center transition cursor-pointer">
-                                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
-                                                </button>
+                                        <x-row-actions>
+                                            <x-row-action icon="view" label="View payment details" x-on:click="openPayModal({{ json_encode($payModalPayload) }})" />
+                                            @if ($pay->status === \App\Enums\PaymentStatus::Pending)
+                                                <x-row-menu>
+                                                    <x-row-menu-item icon="approve" x-on:click="openApproveModal({{ json_encode($payModalPayload) }})">Approve payment</x-row-menu-item>
+                                                </x-row-menu>
                                             @endif
-                                        </div>
+                                        </x-row-actions>
                                     </td>
                                 </tr>
                             @empty
@@ -4639,19 +4487,17 @@
                                     <td class="py-3 px-4 text-gray-400 font-normal">{{ $u->phone ?? '-' }}</td>
                                     <td class="py-3 px-4 text-gray-400 font-normal">{{ $u->created_at ? $u->created_at->format('d M Y') : 'Active' }}</td>
                                     <td class="py-3 px-4 text-right">
-                                        <div class="flex items-center justify-end gap-1.5">
-                                            <button onclick="openEditUserModal({{ json_encode($u) }})" class="p-1 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition" title="Edit User Details & Role">
-                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
-                                            </button>
-                                            <button onclick="openResetPasswordModal({{ $u->id }}, '{{ addslashes($u->name) }}')" class="p-1 text-slate-500 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition" title="Quick Reset Password">
-                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
-                                            </button>
-                                            @if(auth()->id() !== $u->id)
-                                                <button onclick="openDeleteUserModal({{ $u->id }}, '{{ addslashes($u->name) }}')" class="p-1 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition" title="Delete User">
-                                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-                                                </button>
+                                        <x-row-actions>
+                                            @if (auth()->id() !== $u->id)
+                                                <x-row-action icon="delete" label="Delete user" onclick="openDeleteUserModal({{ $u->id }}, {{ \Illuminate\Support\Js::from($u->name) }})" />
+                                            @else
+                                                <x-row-action icon="delete" label="You can't delete your own account" :disabled="true" />
                                             @endif
-                                        </div>
+                                            <x-row-action icon="edit" label="Edit details & role" onclick="openEditUserModal({{ json_encode($u) }})" />
+                                            <x-row-menu>
+                                                <x-row-menu-item icon="key" onclick="openResetPasswordModal({{ $u->id }}, {{ \Illuminate\Support\Js::from($u->name) }})">Reset password</x-row-menu-item>
+                                            </x-row-menu>
+                                        </x-row-actions>
                                     </td>
                                 </tr>
                             @endforeach
@@ -4868,29 +4714,15 @@
                                     </td>
                                     <td class="py-3 px-4 text-gray-400 font-normal">{{ $inactiveUser->created_at ? $inactiveUser->created_at->format('d M Y') : '-' }}</td>
                                     <td class="py-3 px-4">
-                                        <div class="flex items-center justify-end gap-1">
-                                            {{-- Quick Email --}}
-                                            <button onclick="openBlastEmailModalForUser('{{ addslashes($inactiveUser->email) }}', '{{ addslashes($inactiveUser->name) }}')"
-                                                class="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition" title="Compose email to {{ $inactiveUser->name }}">
-                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
-                                            </button>
-                                            {{-- Reactivate / Deactivate Toggle --}}
-                                            @if($inactiveUser->id !== auth()->id())
-                                            <form action="{{ route('admin.users.toggle-is-active', $inactiveUser->id) }}" method="POST" class="inline"
-                                                onsubmit="return confirm('{{ $inactiveUser->is_active ? 'Deactivate' : 'Reactivate' }} account for {{ addslashes($inactiveUser->name) }}?')">
-                                                @csrf
-                                                <button type="submit"
-                                                    class="p-1.5 text-gray-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition"
-                                                    title="{{ $inactiveUser->is_active ? 'Deactivate' : 'Reactivate' }} Account">
-                                                    @if($inactiveUser->is_active)
-                                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/></svg>
-                                                    @else
-                                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                                                    @endif
-                                                </button>
-                                            </form>
-                                            @endif
-                                        </div>
+                                        <x-row-actions>
+                                            <x-row-menu>
+                                                <x-row-menu-item icon="message" onclick="openBlastEmailModalForUser({{ \Illuminate\Support\Js::from($inactiveUser->email) }}, {{ \Illuminate\Support\Js::from($inactiveUser->name) }})">Send email</x-row-menu-item>
+                                                @if ($inactiveUser->id !== auth()->id())
+                                                    <x-row-menu-item icon="power" :danger="$inactiveUser->is_active" :form="route('admin.users.toggle-is-active', $inactiveUser->id)"
+                                                        :confirm="($inactiveUser->is_active ? 'Deactivate' : 'Reactivate').' account for '.$inactiveUser->name.'?'">{{ $inactiveUser->is_active ? 'Deactivate account' : 'Reactivate account' }}</x-row-menu-item>
+                                                @endif
+                                            </x-row-menu>
+                                        </x-row-actions>
                                     </td>
                                 </tr>
                             @empty
@@ -4954,13 +4786,9 @@
                                         </span>
                                     </td>
                                     <td class="py-3.5 px-4 text-right">
-                                        <form action="{{ route('admin.gigs.destroy', $gig->id) }}" method="POST" onsubmit="return confirm('Delete gig {{ $gig->title }}?');">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="p-1 text-slate-400 hover:text-red-600 rounded-lg transition" title="Delete Gig">
-                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-                                            </button>
-                                        </form>
+                                        <x-row-actions>
+                                            <x-row-action icon="delete" label="Delete gig" :form="route('admin.gigs.destroy', $gig->id)" :confirm="'Delete gig '.$gig->title.'?'" />
+                                        </x-row-actions>
                                     </td>
                                 </tr>
                             @empty
