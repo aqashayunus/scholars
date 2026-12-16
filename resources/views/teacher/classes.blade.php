@@ -382,6 +382,10 @@
                 <form method="POST" :action="addTaskActionUrl" enctype="multipart/form-data" class="space-y-4 text-xs font-semibold">
                     @csrf
                     <input type="hidden" name="assign_target" :value="assignTarget">
+                    {{-- Sent from here, not from the checkboxes: the name search removes unmatched checkboxes from the page --}}
+                    <template x-for="id in (assignTarget === 'selected' ? selectedStudentIds : [])" :key="id">
+                        <input type="hidden" name="student_ids[]" :value="id">
+                    </template>
 
                     <div>
                         <label class="font-extrabold text-gray-900 block mb-1">Task Title *</label>
@@ -460,7 +464,7 @@
                                     <label class="flex items-center justify-between p-2 rounded-xl bg-white border hover:bg-blue-50/40 cursor-pointer transition-colors"
                                            :class="selectedStudentIds.includes(st.id) ? 'border-blue-300 shadow-2xs' : 'border-gray-200'">
                                         <div class="flex items-center gap-2.5">
-                                            <input type="checkbox" name="student_ids[]" :value="st.id" x-model="selectedStudentIds" class="rounded text-blue-600 focus:ring-blue-500">
+                                            <input type="checkbox" :value="st.id" x-model.number="selectedStudentIds" class="rounded text-blue-600 focus:ring-blue-500">
                                             <div class="w-6 h-6 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center font-black text-[10px]" x-text="st.initials"></div>
                                             <span class="font-bold text-gray-900 text-xs" x-text="st.name"></span>
                                         </div>

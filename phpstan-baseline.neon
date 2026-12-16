@@ -8643,7 +8643,7 @@ parameters:
 		-
 			message: '#^Access to an undefined property App\\Models\\Course\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Course\>\:\:\$enrollments\.$#'
 			identifier: property.notFound
-			count: 3
+			count: 1
 			path: app/Services/Teacher/AssignmentService.php
 
 		-
@@ -8655,7 +8655,7 @@ parameters:
 		-
 			message: '#^Access to an undefined property App\\Models\\Course\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Course\>\:\:\$title\.$#'
 			identifier: property.notFound
-			count: 2
+			count: 1
 			path: app/Services/Teacher/AssignmentService.php
 
 		-
@@ -8686,12 +8686,6 @@ parameters:
 			message: '#^Access to an undefined property App\\Models\\Teacher\:\:\$courses\.$#'
 			identifier: property.notFound
 			count: 8
-			path: app/Services/Teacher/AssignmentService.php
-
-		-
-			message: '#^Call to an undefined method App\\Models\\Course\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Course\>\:\:assignments\(\)\.$#'
-			identifier: method.notFound
-			count: 1
 			path: app/Services/Teacher/AssignmentService.php
 
 		-
@@ -8758,18 +8752,6 @@ parameters:
 			message: '#^Relation ''student'' is not found in App\\Models\\StudentAssignment model\.$#'
 			identifier: larastan.relationExistence
 			count: 2
-			path: app/Services/Teacher/AssignmentService.php
-
-		-
-			message: '#^Unable to resolve the template type TKey in call to function collect$#'
-			identifier: argument.templateType
-			count: 1
-			path: app/Services/Teacher/AssignmentService.php
-
-		-
-			message: '#^Unable to resolve the template type TValue in call to function collect$#'
-			identifier: argument.templateType
-			count: 1
 			path: app/Services/Teacher/AssignmentService.php
 
 		-

@@ -5,8 +5,38 @@
         {!! json_encode($mappedTasks, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!}
     </script>
 
+    @php
+        $classStudents = $courses->mapWithKeys(fn ($c) => [$c->id => $c->enrollments->map(fn ($enr) => [
+            'id' => $enr->student_id,
+            'name' => $enr->student?->user?->name ?? 'Student #'.$enr->student_id,
+        ])->values()]);
+    @endphp
+    <script id="class-students-data" type="application/json">
+        {!! json_encode($classStudents, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!}
+    </script>
+
     <script>
     document.addEventListener('alpine:init', () => {
+        Alpine.data('taskTargetPicker', () => ({
+            target: 'all',
+            courseId: '',
+            selected: [],
+            classStudents: JSON.parse(document.getElementById('class-students-data')?.textContent || '{}'),
+
+            init() {
+                const course = this.$el.closest('form').querySelector('[name="course_id"]');
+                this.courseId = course.value;
+                course.addEventListener('change', () => {
+                    this.courseId = course.value;
+                    this.selected = [];
+                });
+            },
+
+            get students() {
+                return this.classStudents[this.courseId] || [];
+            }
+        }));
+
         Alpine.data('tasksManager', () => ({
             categoryTab: 'all',
             createTab: 'assignment',
@@ -543,6 +573,7 @@
                                 @endforeach
                             </select>
                         </div>
+                        @include('teacher.partials.task-target-picker')
                         <div>
                             <label class="font-extrabold text-gray-900 block mb-1">Assignment Title *</label>
                             <input type="text" name="title" required placeholder="e.g. Chapter 3 Practice Problem Set" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs outline-none focus:ring-2 focus:ring-blue-500">
@@ -718,6 +749,7 @@
                                 @endforeach
                             </select>
                         </div>
+                        @include('teacher.partials.task-target-picker')
                         <div>
                             <label class="font-extrabold text-gray-900 block mb-1">Assessment Title *</label>
                             <input type="text" name="title" required placeholder="e.g. Ujian Topikal: Bab 4 Termokimia" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs outline-none focus:ring-2 focus:ring-blue-500">
@@ -776,6 +808,7 @@
                                 @endforeach
                             </select>
                         </div>
+                        @include('teacher.partials.task-target-picker')
                         <div>
                             <label class="font-extrabold text-gray-900 block mb-1">Exam Title *</label>
                             <input type="text" name="title" required placeholder="e.g. Peperiksaan Percubaan SPM 2026: Kertas 1 & 2" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs outline-none focus:ring-2 focus:ring-blue-500">

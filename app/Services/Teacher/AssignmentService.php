@@ -14,7 +14,9 @@ use App\Models\Teacher;
 use App\Models\UserNotification;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 
 class AssignmentService
 {
@@ -28,6 +30,45 @@ class AssignmentService
         }
 
         return Teacher::where('user_id', auth()->id())->with($with)->firstOrFail();
+    }
+
+    /**
+     * The enrollments a new task goes to: the whole class, or only the students the
+     * teacher ticked. "Selected" with nobody from this class is an error, never everyone.
+     *
+     * @param  array<string, mixed>  $validated
+     * @return Collection<int, Enrollment>
+     */
+    private function targetEnrollments(Course $course, array $validated): Collection
+    {
+        if (($validated['assign_target'] ?? 'all') !== 'selected') {
+            return $course->enrollments;
+        }
+
+        $selectedIds = array_map('intval', $validated['student_ids'] ?? []);
+        $enrollments = $course->enrollments->whereIn('student_id', $selectedIds);
+
+        if ($enrollments->isEmpty()) {
+            throw ValidationException::withMessages([
+                'student_ids' => 'Select at least one student from this class.',
+            ]);
+        }
+
+        return $enrollments;
+    }
+
+    private function notifyStudent(Enrollment $enrollment, string $title, string $message): void
+    {
+        $userId = $enrollment->student?->user_id;
+
+        if ($userId) {
+            UserNotification::create([
+                'user_id' => $userId,
+                'type' => 'task',
+                'title' => $title,
+                'message' => $message,
+            ]);
+        }
     }
 
     public function tasksData(): array
@@ -236,6 +277,8 @@ class AssignmentService
             'file' => 'nullable|file|max:51200|mimes:pdf,doc,docx,ppt,pptx,xls,xlsx,zip,png,jpg,jpeg,mp4',
         ]);
 
+        $targetEnrollments = $this->targetEnrollments($course, $validated);
+
         $filePath = null;
         $fileName = null;
         $fileSize = null;
@@ -257,13 +300,6 @@ class AssignmentService
             'assign_target' => $validated['assign_target'] ?? 'all',
         ]);
 
-        // Narrow to the teacher's selected students instead of every course enrollment.
-        $targetEnrollments = $course->enrollments;
-        if ($request->input('assign_target') === 'selected' && ! empty($request->input('student_ids'))) {
-            $selectedIds = collect($request->input('student_ids'))->map(fn ($sid) => (int) $sid)->all();
-            $targetEnrollments = $course->enrollments->whereIn('student_id', $selectedIds);
-        }
-
         foreach ($targetEnrollments as $enrollment) {
             StudentAssignment::firstOrCreate([
                 'student_id' => $enrollment->student_id,
@@ -272,14 +308,7 @@ class AssignmentService
                 'status' => 'pending',
             ]);
 
-            if ($enrollment->student?->user_id) {
-                UserNotification::create([
-                    'user_id' => $enrollment->student->user_id,
-                    'type' => 'task',
-                    'title' => 'New Assignment Assigned',
-                    'message' => "Your teacher assigned '{$validated['title']}' for ".($course->subject->name ?? 'your class').'. Due on '.Carbon::parse($validated['due_date'])->format('d M Y').'.',
-                ]);
-            }
+            $this->notifyStudent($enrollment, 'New Assignment Assigned', "Your teacher assigned '{$validated['title']}' for ".($course->subject->name ?? 'your class').'. Due on '.Carbon::parse($validated['due_date'])->format('d M Y').'.');
         }
 
         $assignedCount = $targetEnrollments->count();
@@ -309,10 +338,14 @@ class AssignmentService
             'duration_minutes' => 'nullable|integer|min:1|max:600',
             'exam_date' => 'nullable|date',
             'due_date' => 'required|date|after_or_equal:today',
+            'assign_target' => 'nullable|in:all,selected',
+            'student_ids' => 'nullable|array',
+            'student_ids.*' => 'integer',
             'file' => 'nullable|file|max:51200|mimes:pdf,doc,docx,ppt,pptx,xls,xlsx,zip,png,jpg,jpeg,mp4',
         ]);
 
-        $course = Course::findOrFail($validated['course_id']);
+        $course = Course::whereKey($validated['course_id'])->firstOrFail();
+        $targetEnrollments = $this->targetEnrollments($course, $validated);
         $itemType = $validated['type'] ?? 'Assignment';
 
         $filePath = null;
@@ -339,9 +372,10 @@ class AssignmentService
             'file_path' => $filePath,
             'file_name' => $fileName,
             'file_size' => $fileSize,
+            'assign_target' => $validated['assign_target'] ?? 'all',
         ]);
 
-        foreach ($course->enrollments as $enrollment) {
+        foreach ($targetEnrollments as $enrollment) {
             StudentAssignment::firstOrCreate([
                 'student_id' => $enrollment->student_id,
                 'assignment_id' => $assignment->id,
@@ -349,26 +383,19 @@ class AssignmentService
                 'status' => 'pending',
             ]);
 
-            if ($enrollment->student?->user_id) {
-                $notificationTitle = match ($itemType) {
-                    'Exam' => 'Official Exam Scheduled',
-                    'Assessment' => 'New Assessment Assigned',
-                    default => 'New Assignment Assigned',
-                };
-                UserNotification::create([
-                    'user_id' => $enrollment->student->user_id,
-                    'type' => 'task',
-                    'title' => $notificationTitle,
-                    'message' => "Your teacher assigned {$itemType} '{$validated['title']}' for ".($course->subject->name ?? 'your class').'. Due on '.Carbon::parse($validated['due_date'])->format('d M Y').'.',
-                ]);
-            }
+            $notificationTitle = match ($itemType) {
+                'Exam' => 'Official Exam Scheduled',
+                'Assessment' => 'New Assessment Assigned',
+                default => 'New Assignment Assigned',
+            };
+            $this->notifyStudent($enrollment, $notificationTitle, "Your teacher assigned {$itemType} '{$validated['title']}' for ".($course->subject->name ?? 'your class').'. Due on '.Carbon::parse($validated['due_date'])->format('d M Y').'.');
         }
 
         UserNotification::create([
             'user_id' => auth()->id(),
             'type' => 'task',
             'title' => "{$itemType} Published & Assigned",
-            'message' => "You successfully assigned {$itemType} '{$validated['title']}' to {$course->title} ({$course->enrollments->count()} students).",
+            'message' => "You successfully assigned {$itemType} '{$validated['title']}' to {$course->title} ({$targetEnrollments->count()} students).",
         ]);
 
         return ['assignment' => $assignment, 'itemType' => $itemType];
@@ -427,15 +454,14 @@ class AssignmentService
 
         $course = $assignment->course;
         if ($course) {
-            foreach ($course->enrollments as $enrollment) {
-                if ($enrollment->student?->user_id) {
-                    UserNotification::create([
-                        'user_id' => $enrollment->student->user_id,
-                        'type' => 'task',
-                        'title' => "{$itemType} Updated",
-                        'message' => "{$itemType} '{$assignment->title}' for ".($course->subject->name ?? 'your class').' was updated. Due on '.Carbon::parse($validated['due_date'])->format('d M Y').'.',
-                    ]);
-                }
+            // Classmates who were not given a selected-students task must not hear about it.
+            $enrollments = $course->enrollments;
+            if ($assignment->assign_target === 'selected') {
+                $enrollments = $enrollments->whereIn('student_id', $assignment->results()->pluck('student_id')->all());
+            }
+
+            foreach ($enrollments as $enrollment) {
+                $this->notifyStudent($enrollment, "{$itemType} Updated", "{$itemType} '{$assignment->title}' for ".($course->subject->name ?? 'your class').' was updated. Due on '.Carbon::parse($validated['due_date'])->format('d M Y').'.');
             }
         }
 
