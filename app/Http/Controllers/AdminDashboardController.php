@@ -456,9 +456,15 @@ class AdminDashboardController extends Controller
             'payment_method' => 'nullable|string|max:100',
             'payment_reference' => 'nullable|string|max:255',
             'paid_at' => 'nullable|date',
+            'payment_proof' => 'required|file|max:10240|mimes:jpg,jpeg,png,pdf',
+        ], [
+            'payment_proof.required' => 'Please attach the payment proof before recording this payout.',
+            'payment_proof.uploaded' => 'The payment proof could not be uploaded. Please use a file of up to 10 MB.',
+            'payment_proof.max' => 'The payment proof must be 10 MB or smaller.',
+            'payment_proof.mimes' => 'The payment proof must be a JPG, PNG or PDF file.',
         ]);
 
-        $claim = $claims->markPaid((int) $id, $validated);
+        $claim = $claims->markPaid((int) $id, $validated, $request->file('payment_proof'));
 
         return redirect()->to(route('admin.dashboard').'#teacher-claims')
             ->with('success', "Class fee claim '{$claim->claim_number}' marked as paid.");

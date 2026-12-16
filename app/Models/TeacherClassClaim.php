@@ -13,6 +13,9 @@ class TeacherClassClaim extends Model
     /** Fixed fee per completed class (8 Dec 2026, Sisi). */
     public const RATE_PER_CLASS = 30.00;
 
+    /** Payout receipts show bank details, so they stay off the public disk. */
+    public const PAYMENT_PROOF_DISK = 'local';
+
     protected $fillable = [
         'claim_number',
         'teacher_id',
@@ -39,6 +42,7 @@ class TeacherClassClaim extends Model
         'paid_at',
         'payment_method',
         'payment_reference',
+        'payment_proof_path',
     ];
 
     protected $casts = [
@@ -52,7 +56,7 @@ class TeacherClassClaim extends Model
     ];
 
     /** Private file paths and the signer's IP stay out of JSON sent to pages. */
-    protected $hidden = ['signature_path', 'signed_ip'];
+    protected $hidden = ['signature_path', 'signed_ip', 'payment_proof_path'];
 
     /**
      * What the teacher agrees to when signing a claim (14 Dec 2026, Sisi).

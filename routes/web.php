@@ -23,6 +23,7 @@ use App\Http\Controllers\Billing\BillplzController;
 use App\Http\Controllers\Billing\InvoiceController;
 use App\Http\Controllers\Billing\PaymentController;
 use App\Http\Controllers\ChatController;
+use App\Http\Controllers\ClaimPaymentProofController;
 use App\Http\Controllers\DiagnosticTestController;
 use App\Http\Controllers\InteractiveAssignmentController;
 use App\Http\Controllers\PageController;
@@ -210,6 +211,7 @@ Route::prefix('teacher')->name('teacher.')->middleware(['auth', 'role:teacher', 
     Route::post('/claims', [TeacherDashboardController::class, 'storeClaim'])->name('claims.store');
     Route::post('/claims/bank-details', [TeacherDashboardController::class, 'updateClaimBankDetails'])->name('claims.bank-details');
     Route::post('/claims/signature', [TeacherDashboardController::class, 'updateClaimSignature'])->name('claims.signature');
+    Route::get('/claims/{id}/payment-proof', [ClaimPaymentProofController::class, 'teacher'])->whereNumber('id')->name('claims.payment-proof');
     Route::get('/classes', [TeacherDashboardController::class, 'classes'])->name('classes');
     Route::get('/timetable', [TimetableController::class, 'teacherIndex'])->name('timetable');
     Route::post('/classes', [TeacherDashboardController::class, 'storeClass'])->name('classes.store');
@@ -386,6 +388,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::post('/teacher-claims/{id}/approve', [AdminDashboardController::class, 'approveTeacherClaim'])->name('teacher-claims.approve');
     Route::post('/teacher-claims/{id}/reject', [AdminDashboardController::class, 'rejectTeacherClaim'])->name('teacher-claims.reject');
     Route::post('/teacher-claims/{id}/mark-paid', [AdminDashboardController::class, 'markPaidTeacherClaim'])->name('teacher-claims.mark-paid');
+    Route::get('/teacher-claims/{id}/payment-proof', [ClaimPaymentProofController::class, 'admin'])->whereNumber('id')->name('teacher-claims.payment-proof');
 
     // Teacher Class Requests (reschedule & cancellation approvals)
     Route::post('/class-requests/{id}/approve', [AdminDashboardController::class, 'approveClassRequest'])->name('class-requests.approve');

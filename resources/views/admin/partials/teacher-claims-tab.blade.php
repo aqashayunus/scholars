@@ -84,6 +84,7 @@
                                 'signed_at' => $claim->signed_at ? \Carbon\Carbon::parse($claim->signed_at)->format('d M Y, h:i A') : null,
                                 'payment_method' => $claim->payment_method ?: 'Bank Transfer',
                                 'payment_reference' => $claim->payment_reference ?: '—',
+                                'payment_proof_url' => $claim->payment_proof_path ? route('admin.teacher-claims.payment-proof', $claim->id) : null,
                             ];
                         @endphp
                         <tr class="hover:bg-gray-50/60 transition target-row teacher-claim-row"
@@ -311,6 +312,7 @@
             <div id="claimDetailAuditBox" class="p-3 rounded-lg border border-gray-200 bg-gray-50/50 space-y-1 hidden">
                 <div class="text-[11px] text-gray-500 font-medium uppercase tracking-wider" id="claimDetailAuditTitle">Record Info</div>
                 <div class="text-gray-700 text-xs" id="claimDetailAuditText">—</div>
+                <a id="claimDetailPaymentProofLink" href="#" target="_blank" rel="noopener" class="hidden text-gray-700 hover:text-black underline font-medium text-xs">View Payment Proof</a>
             </div>
         </div>
 
@@ -420,7 +422,7 @@
             <button type="button" onclick="closeMarkPaidClaimModal()" class="text-gray-400 hover:text-gray-600 text-xl font-normal cursor-pointer">&times;</button>
         </div>
 
-        <form id="markPaidClaimForm" method="POST" action="" class="space-y-4">
+        <form id="markPaidClaimForm" method="POST" action="" enctype="multipart/form-data" class="space-y-4">
             @csrf
             {{-- Summary Box --}}
             <div class="p-3 bg-gray-50 rounded-xl border border-gray-200/80 space-y-1 text-xs">
@@ -464,6 +466,15 @@
                 <label class="block text-xs font-medium text-gray-700 mb-1">Payment Date</label>
                 <input type="date" name="paid_at" id="mark_paid_paid_at" value="{{ date('Y-m-d') }}"
                        class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-xs text-gray-900 outline-none focus:ring-1 focus:ring-gray-300 focus:bg-white font-normal">
+            </div>
+
+            <div>
+                <label for="mark_paid_payment_proof" class="block text-xs font-medium text-gray-700 mb-1">Payment Proof <span class="text-gray-400">*</span></label>
+                <input type="file" name="payment_proof" id="mark_paid_payment_proof" accept=".jpg,.jpeg,.png,.pdf" required
+                       onchange="checkPaymentProofFile(this)"
+                       class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-xs text-gray-700 font-normal cursor-pointer file:mr-3 file:px-3 file:py-1 file:rounded-lg file:border-0 file:bg-slate-900 file:text-white file:text-xs file:font-medium file:cursor-pointer">
+                <p id="markPaidProofError" class="hidden text-[11px] text-red-600 mt-1" role="alert"></p>
+                <p class="text-[11px] text-gray-400 mt-1">Transfer receipt, payment slip or signed cash receipt. JPG, PNG or PDF, up to 10 MB. The teacher can view this file.</p>
             </div>
 
             <div class="flex items-center justify-end gap-2 pt-3 border-t border-gray-100">
@@ -735,6 +746,10 @@ function openClaimDetailModal(data) {
         auditBox.classList.add('hidden');
     }
 
+    const paymentProofLink = document.getElementById('claimDetailPaymentProofLink');
+    paymentProofLink.href = data.payment_proof_url || '#';
+    paymentProofLink.classList.toggle('hidden', !data.payment_proof_url);
+
     modal.classList.remove('hidden');
 }
 
@@ -780,8 +795,26 @@ function openMarkPaidClaimModal(claimId, claimNumber, amount, teacherName, bankI
 
     const refInput = document.getElementById('mark_paid_payment_reference');
     if (refInput) refInput.value = '';
+    const proofInput = document.getElementById('mark_paid_payment_proof');
+    if (proofInput) proofInput.value = '';
+    document.getElementById('markPaidProofError')?.classList.add('hidden');
 
     modal.classList.remove('hidden');
+}
+
+// Catch a wrong file before submitting; the server checks again.
+function checkPaymentProofFile(input) {
+    const error = document.getElementById('markPaidProofError');
+    const file = input.files[0];
+    let message = '';
+    if (file && !/\.(jpe?g|png|pdf)$/i.test(file.name)) {
+        message = 'Please choose a JPG, PNG or PDF file.';
+    } else if (file && file.size > 10 * 1024 * 1024) {
+        message = 'This file is larger than 10 MB. Please choose a smaller one.';
+    }
+    if (message) input.value = '';
+    error.innerText = message;
+    error.classList.toggle('hidden', !message);
 }
 
 function closeMarkPaidClaimModal() {

@@ -21,6 +21,7 @@
                 'bank_account_holder' => $c->bank_account_holder ?: ($teacher->bank_account_holder ?: ($teacher->user->name ?? 'Teacher')),
                 'payment_method' => $c->payment_method,
                 'payment_reference' => $c->payment_reference,
+                'payment_proof_url' => $c->payment_proof_path ? route('teacher.claims.payment-proof', $c->id) : null,
                 'paid_at' => $c->paid_at ? (is_string($c->paid_at) ? $c->paid_at : $c->paid_at->format('d M Y')) : null,
                 'admin_notes' => $c->admin_notes,
                 'teacher_notes' => $c->teacher_notes,
@@ -634,6 +635,7 @@
                             <div>Payment Method: <span class="font-bold" x-text="activeClaim?.payment_method || 'Bank Transfer'"></span></div>
                             <div>Transaction Ref: <span class="font-mono font-bold" x-text="activeClaim?.payment_reference || '-'"></span></div>
                             <div class="text-[10px] text-gray-500" x-text="`Paid on: ${activeClaim?.paid_at || '-'}`"></div>
+                            <a x-show="activeClaim?.payment_proof_url" :href="activeClaim?.payment_proof_url" target="_blank" rel="noopener" class="inline-block pt-1 font-bold underline">View Payment Proof</a>
                         </div>
                         <div x-show="activeClaim?.status === 'rejected'" class="text-[11px] font-medium">
                             <span>Reason for Rejection: </span>

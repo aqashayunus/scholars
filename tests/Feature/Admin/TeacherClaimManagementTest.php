@@ -6,6 +6,8 @@ use App\Models\Teacher;
 use App\Models\TeacherClassClaim;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class TeacherClaimManagementTest extends TestCase
@@ -72,7 +74,10 @@ class TeacherClaimManagementTest extends TestCase
         $admin = User::factory()->create(['role' => 'admin']);
         $claim = $this->makeClaim(['status' => 'approved', 'approved_by' => null, 'approved_at' => now()]);
 
-        $response = $this->actingAs($admin)->post(route('admin.teacher-claims.mark-paid', $claim->id), []);
+        Storage::fake('local');
+        $response = $this->actingAs($admin)->post(route('admin.teacher-claims.mark-paid', $claim->id), [
+            'payment_proof' => UploadedFile::fake()->create('receipt.pdf', 10, 'application/pdf'),
+        ]);
 
         $response->assertRedirect();
         $claim->refresh();
@@ -88,14 +93,77 @@ class TeacherClaimManagementTest extends TestCase
         $admin = User::factory()->create(['role' => 'admin']);
         $claim = $this->makeClaim(['status' => 'approved']);
 
+        Storage::fake('local');
         $this->actingAs($admin)->post(route('admin.teacher-claims.mark-paid', $claim->id), [
             'payment_method' => 'DuitNow QR',
             'payment_reference' => 'MBB-12345',
+            'payment_proof' => UploadedFile::fake()->create('receipt.pdf', 10, 'application/pdf'),
         ]);
 
         $claim->refresh();
         $this->assertEquals('DuitNow QR', $claim->payment_method);
         $this->assertEquals('MBB-12345', $claim->payment_reference);
+    }
+
+    public function test_admin_can_attach_a_private_payment_proof_when_recording_a_payout(): void
+    {
+        Storage::fake('local');
+        Storage::fake('public');
+        $admin = User::factory()->create(['role' => 'admin']);
+        $claim = $this->makeClaim(['status' => 'approved']);
+
+        $this->actingAs($admin)->post(route('admin.teacher-claims.mark-paid', $claim->id), [
+            'payment_proof' => UploadedFile::fake()->create('receipt.pdf', 200, 'application/pdf'),
+        ])->assertSessionHasNoErrors();
+
+        $claim->refresh();
+        $this->assertSame('paid', $claim->status);
+        $this->assertNotNull($claim->payment_proof_path);
+        Storage::disk('local')->assertExists($claim->payment_proof_path);
+        $this->assertSame([], Storage::disk('public')->allFiles());
+        $this->assertArrayNotHasKey('payment_proof_path', $claim->toArray());
+
+        $this->get(route('admin.teacher-claims.payment-proof', $claim->id))->assertOk();
+        $this->get(route('admin.dashboard'))->assertOk()->assertSee('name="payment_proof"', false);
+    }
+
+    public function test_a_missing_or_invalid_payment_proof_is_rejected_and_the_claim_stays_approved(): void
+    {
+        Storage::fake('local');
+        $admin = User::factory()->create(['role' => 'admin']);
+        $claim = $this->makeClaim(['status' => 'approved']);
+
+        foreach ([
+            null,
+            UploadedFile::fake()->create('receipt.exe', 10, 'application/x-msdownload'),
+            UploadedFile::fake()->create('receipt.pdf', 10241, 'application/pdf'),
+        ] as $file) {
+            $this->actingAs($admin)
+                ->post(route('admin.teacher-claims.mark-paid', $claim->id), ['payment_proof' => $file])
+                ->assertSessionHasErrors('payment_proof');
+        }
+
+        $this->assertSame('approved', $claim->refresh()->status);
+        $this->assertSame([], Storage::disk('local')->allFiles());
+    }
+
+    public function test_only_the_claims_own_teacher_can_open_the_payment_proof(): void
+    {
+        Storage::fake('local');
+        Storage::disk('local')->put('claim_payment_proofs/receipt.pdf', 'pdf');
+        $claim = $this->makeClaim(['status' => 'paid', 'payment_proof_path' => 'claim_payment_proofs/receipt.pdf']);
+        $other = $this->makeClaim();
+        foreach ([$claim, $other] as $c) {
+            $c->teacher->forceFill(['application_status' => 'active'])->save();
+        }
+        $url = route('teacher.claims.payment-proof', $claim->id);
+
+        $this->get($url)->assertRedirect();
+        $this->actingAs($claim->teacher->user)->get($url)->assertOk();
+        $this->get(route('teacher.claims'))->assertOk()->assertSee('View Payment Proof');
+        $this->get(route('admin.teacher-claims.payment-proof', $claim->id))->assertForbidden();
+        $this->actingAs($other->teacher->user)->get($url)->assertNotFound();
+        $this->get(route('teacher.claims.payment-proof', $other->id))->assertNotFound();
     }
 
     public function test_non_admin_cannot_approve_a_claim(): void
