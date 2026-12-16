@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\Assignment;
 use App\Models\Student;
-use App\Models\StudentAssignment;
 use App\Models\StudentAssignmentSubmission;
 use App\Models\SubmissionPage;
 use App\Models\UserNotification;
@@ -12,32 +11,30 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class InteractiveAssignmentController extends Controller
 {
     /**
      * Display the student interactive assignment answering workspace.
      */
-    public function show(Request $request, $assignmentId)
+    public function show(Request $request, int $assignmentId)
     {
         $user = auth()->user();
         $student = Student::where('user_id', $user->id)->firstOrFail();
 
         $assignment = Assignment::with(['course.subject'])->findOrFail($assignmentId);
 
+        $studentAssignment = $student->assignmentRow($assignment);
+        if (! $studentAssignment) {
+            return redirect()->route('student.tasks')->with('error', 'This assignment is not assigned to you.');
+        }
+
         // Verify PDF attachment exists
         $resolvedPdfPath = self::resolvePdfPath($assignment->file_path);
         if (! $resolvedPdfPath || ! file_exists($resolvedPdfPath)) {
             return redirect()->route('student.tasks')->with('error', 'The assignment PDF document is currently unavailable.');
         }
-
-        // Find or create the parent student_assignment record
-        $studentAssignment = StudentAssignment::firstOrCreate([
-            'student_id' => $student->id,
-            'assignment_id' => $assignment->id,
-        ], [
-            'status' => 'pending',
-        ]);
 
         // Find or create the interactive submission record
         $submission = StudentAssignmentSubmission::firstOrCreate([
@@ -71,28 +68,31 @@ class InteractiveAssignmentController extends Controller
     }
 
     /**
-     * Safely stream the immutable source assignment PDF to authorized users.
+     * The question paper for a student, only when it is assigned to them.
      */
-    public function streamSourcePdf(Request $request, $assignmentId)
+    public function streamSourcePdf(int $assignmentId): BinaryFileResponse
     {
+        $student = Student::where('user_id', auth()->id())->firstOrFail();
         $assignment = Assignment::findOrFail($assignmentId);
-        $user = auth()->user();
+        abort_unless($student->assignmentRow($assignment) !== null, 404, 'This assignment is not assigned to you.');
 
-        // Verify authorization: Admin, Teacher, or Student
-        if ($user->isStudent()) {
-            $student = Student::where('user_id', $user->id)->first();
-            if (! $student) {
-                abort(403, 'Unauthorized student profile.');
-            }
-        } elseif ($user->isTeacher()) {
-            $teacher = $user->teacherProfile;
-            if (! $teacher) {
-                abort(403, 'Unauthorized teacher profile.');
-            }
-        } elseif (! $user->isAdmin()) {
-            abort(403, 'Unauthorized access.');
-        }
+        return self::sourcePdfResponse($assignment);
+    }
 
+    /**
+     * The question paper behind a submission, for the teacher and admin review
+     * pages. Whoever may review the submission may see its paper.
+     */
+    public function reviewSourcePdf(int $submissionId): BinaryFileResponse
+    {
+        $submission = StudentAssignmentSubmission::findOrFail($submissionId);
+        Gate::authorize('view', $submission);
+
+        return self::sourcePdfResponse(Assignment::findOrFail($submission->assignment_id));
+    }
+
+    private static function sourcePdfResponse(Assignment $assignment): BinaryFileResponse
+    {
         $resolvedPath = self::resolvePdfPath($assignment->file_path);
         if (! $resolvedPath || ! file_exists($resolvedPath)) {
             abort(404, 'PDF document file not found on server.');
@@ -369,7 +369,7 @@ class InteractiveAssignmentController extends Controller
             'student' => $submission->student,
             'studentAssignment' => $submission->studentAssignment,
             'pagesData' => $pagesMap,
-            'pdfStreamUrl' => route('student.assignments.pdf-stream', $submission->assignment_id),
+            'pdfStreamUrl' => route('teacher.submissions.source-pdf', $submissionId),
             'finalPdfUrl' => $submission->final_pdf_path ? route('teacher.submissions.final-pdf', $submission->id) : null,
             'role' => 'teacher',
         ]);
@@ -397,7 +397,7 @@ class InteractiveAssignmentController extends Controller
             'student' => $submission->student,
             'studentAssignment' => $submission->studentAssignment,
             'pagesData' => $pagesMap,
-            'pdfStreamUrl' => route('student.assignments.pdf-stream', $submission->assignment_id),
+            'pdfStreamUrl' => route('admin.submissions.source-pdf', $submissionId),
             'finalPdfUrl' => $submission->final_pdf_path ? route('admin.submissions.final-pdf', $submission->id) : null,
             'role' => 'admin',
         ]);

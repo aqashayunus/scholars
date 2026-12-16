@@ -440,4 +440,57 @@ class InteractiveAssignmentTest extends TestCase
         $this->assertEquals('admin_graded_notes.pdf', $sa->graded_file_name);
         Storage::disk('public')->assertExists($sa->graded_file_path);
     }
+
+    public function test_student_cannot_open_an_assignment_that_is_not_theirs(): void
+    {
+        $otherLevel = Assignment::create([
+            'title' => 'Diagnostic Year 4', 'type' => 'Diagnostic Test', 'is_global' => true, 'target_level' => 'Year 4',
+            'file_path' => $this->assignment->file_path, 'file_name' => 'test_assignment.pdf',
+        ]);
+
+        // Student B is not enrolled in the course; Year 4 is not their level.
+        foreach ([$this->assignment, $otherLevel] as $assignment) {
+            $this->actingAs($this->studentUserB)->get(route('student.assignments.interactive', $assignment->id))
+                ->assertRedirect(route('student.tasks'));
+            $this->actingAs($this->studentUserB)->get(route('student.assignments.pdf-stream', $assignment->id))->assertNotFound();
+            $this->assertDatabaseMissing('student_assignments', ['student_id' => $this->studentB->id, 'assignment_id' => $assignment->id]);
+        }
+        $this->assertDatabaseMissing('student_assignment_submissions', ['student_id' => $this->studentB->id]);
+
+        // The enrolled student gets the PDF, even before opening the Tasks page.
+        $this->actingAs($this->studentUserA)->get(route('student.assignments.pdf-stream', $this->assignment->id))->assertOk();
+    }
+
+    public function test_a_task_for_selected_students_stays_with_those_students(): void
+    {
+        Enrollment::create(['student_id' => $this->studentB->id, 'course_id' => $this->course->id, 'status' => 'active']);
+        $this->assignment->update(['assign_target' => 'selected']);
+        StudentAssignment::create(['student_id' => $this->studentA->id, 'assignment_id' => $this->assignment->id, 'status' => 'pending']);
+
+        $this->actingAs($this->studentUserB)->get(route('student.tasks'))->assertOk();
+        $this->actingAs($this->studentUserB)->get(route('student.assignments.pdf-stream', $this->assignment->id))->assertNotFound();
+        $this->assertDatabaseMissing('student_assignments', ['student_id' => $this->studentB->id, 'assignment_id' => $this->assignment->id]);
+
+        $this->actingAs($this->studentUserA)->get(route('student.assignments.pdf-stream', $this->assignment->id))->assertOk();
+    }
+
+    public function test_the_review_page_paper_opens_for_the_own_teacher_and_admin_only(): void
+    {
+        $this->actingAs($this->studentUserA)->get(route('student.assignments.interactive', $this->assignment->id))->assertOk();
+        $submission = StudentAssignmentSubmission::where('student_id', $this->studentA->id)->firstOrFail();
+        $otherTeacherUser = User::factory()->create(['role' => 'teacher']);
+        Teacher::factory()->create(['user_id' => $otherTeacherUser->id, 'application_status' => 'active']);
+        $teacherPdf = route('teacher.submissions.source-pdf', $submission->id);
+        $adminPdf = route('admin.submissions.source-pdf', $submission->id);
+
+        $this->actingAs($this->teacherUser)->get(route('teacher.submissions.review', $submission->id))->assertOk()->assertSee($teacherPdf, false);
+        $this->get($teacherPdf)->assertOk();
+        $this->actingAs($this->adminUser)->get(route('admin.submissions.review', $submission->id))->assertOk()->assertSee($adminPdf, false);
+        $this->get($adminPdf)->assertOk();
+
+        $this->actingAs($otherTeacherUser)->get($teacherPdf)->assertForbidden();
+        $this->actingAs($this->studentUserA)->get($teacherPdf)->assertForbidden();
+        // The student link never worked for staff, so the review page must not use it.
+        $this->actingAs($this->teacherUser)->get(route('student.assignments.pdf-stream', $this->assignment->id))->assertForbidden();
+    }
 }

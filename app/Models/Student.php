@@ -362,7 +362,11 @@ class Student extends Model
         // 2. Enrolled Course assignments
         $courseIds = Enrollment::where('student_id', $this->id)->pluck('course_id')->toArray();
         if (! empty($courseIds)) {
-            $courseAssignments = Assignment::whereIn('course_id', $courseIds)->get();
+            // Tasks for selected students already have their rows, made when the
+            // teacher set them; the rest of the class must not get one.
+            $courseAssignments = Assignment::whereIn('course_id', $courseIds)
+                ->where(fn ($q) => $q->whereNull('assign_target')->orWhere('assign_target', '!=', 'selected'))
+                ->get();
             foreach ($courseAssignments as $ca) {
                 StudentAssignment::firstOrCreate([
                     'student_id' => $this->id,
@@ -391,5 +395,26 @@ class Student extends Model
                 ]);
             }
         }
+    }
+
+    /**
+     * This student's row for an assignment or test, or null when it is not
+     * assigned to them. Assignments are brought up to date first (as the Tasks
+     * page does), so work set since the student last looked is found. Never
+     * creates a row just because someone asked for an id.
+     */
+    public function assignmentRow(Assignment $assignment): ?StudentAssignment
+    {
+        $find = fn () => StudentAssignment::where('student_id', $this->id)
+            ->where('assignment_id', $assignment->id)
+            ->first();
+
+        $row = $find();
+        if (! $row) {
+            $this->syncGlobalAndCourseAssignments();
+            $row = $find();
+        }
+
+        return $row;
     }
 }

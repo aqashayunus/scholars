@@ -33,7 +33,7 @@ class DiagnosticTestController extends Controller
             return redirect()->route('student.tasks')->with('error', 'The requested assessment is not a diagnostic test.');
         }
 
-        $studentAssignment = self::assignedRow($student, $assignment);
+        $studentAssignment = $student->assignmentRow($assignment);
         if (! $studentAssignment) {
             return redirect()->route('student.tasks')->with('error', 'This diagnostic test is not assigned to you.');
         }
@@ -132,7 +132,7 @@ class DiagnosticTestController extends Controller
             return response()->json(['success' => false, 'message' => 'Invalid diagnostic test.'], 400);
         }
 
-        $studentAssignment = self::assignedRow($student, $assignment);
+        $studentAssignment = $student->assignmentRow($assignment);
         if (! $studentAssignment) {
             return response()->json(['success' => false, 'message' => 'This diagnostic test is not assigned to you.'], 404);
         }
@@ -173,7 +173,7 @@ class DiagnosticTestController extends Controller
         $student = Student::where('user_id', $user->id)->firstOrFail();
 
         $assignment = Assignment::findOrFail((int) $id);
-        if (! $assignment->isDiagnostic() || ! self::assignedRow($student, $assignment)) {
+        if (! $assignment->isDiagnostic() || ! $student->assignmentRow($assignment)) {
             abort(404, 'Assessment is not a diagnostic test assigned to you.');
         }
 
@@ -373,7 +373,7 @@ class DiagnosticTestController extends Controller
             return response()->json(['success' => false, 'message' => 'Invalid diagnostic test.'], 400);
         }
 
-        $studentAssignment = self::assignedRow($student, $assignment);
+        $studentAssignment = $student->assignmentRow($assignment);
         if (! $studentAssignment) {
             return response()->json(['success' => false, 'message' => 'This diagnostic test is not assigned to you.'], 404);
         }
@@ -574,27 +574,6 @@ class DiagnosticTestController extends Controller
         $minutes = $subject ? $subject->diagnostic_duration : ((int) $assignment->time_limit_minutes ?: 20);
 
         return max(1, (int) $minutes) * 60;
-    }
-
-    /**
-     * The student's row for this test, or null when the test is not assigned to
-     * them. Assignments are brought up to date first (as the Tasks page does), so
-     * a test assigned since the student last looked is found. Opening a test by
-     * its id no longer creates a row for any student who asks.
-     */
-    private static function assignedRow(Student $student, Assignment $assignment): ?StudentAssignment
-    {
-        $find = fn () => StudentAssignment::where('student_id', $student->id)
-            ->where('assignment_id', $assignment->id)
-            ->first();
-
-        $row = $find();
-        if (! $row) {
-            $student->syncGlobalAndCourseAssignments();
-            $row = $find();
-        }
-
-        return $row;
     }
 
     /** @return array<string, mixed> */

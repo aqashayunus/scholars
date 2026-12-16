@@ -224,6 +224,7 @@ Route::prefix('teacher')->name('teacher.')->middleware(['auth', 'role:teacher', 
     Route::post('/attendance/corrections/{correctionRequest}/review', [TeacherDashboardController::class, 'reviewCorrection'])->name('attendance.corrections.review');
     Route::get('/submissions/{submission}/review', [InteractiveAssignmentController::class, 'teacherReview'])->name('submissions.review');
     Route::get('/submissions/{submission}/final-pdf', [InteractiveAssignmentController::class, 'downloadFinalPdf'])->name('submissions.final-pdf');
+    Route::get('/submissions/{submission}/source-pdf', [InteractiveAssignmentController::class, 'reviewSourcePdf'])->name('submissions.source-pdf');
     Route::post('/classes/{id}/tasks', [TeacherDashboardController::class, 'storeTask'])->name('classes.tasks.store');
     Route::get('/classes/{id}', [TeacherDashboardController::class, 'manageClass'])->name('classes.show');
     Route::get('/students', [TeacherDashboardController::class, 'students'])->name('students');
@@ -375,6 +376,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::get('/tasks/{id}/submissions', [AdminDashboardController::class, 'getTaskSubmissions'])->name('tasks.submissions');
     Route::get('/submissions/{submission}/review', [InteractiveAssignmentController::class, 'adminReview'])->name('submissions.review');
     Route::get('/submissions/{submission}/final-pdf', [InteractiveAssignmentController::class, 'downloadFinalPdf'])->name('submissions.final-pdf');
+    Route::get('/submissions/{submission}/source-pdf', [InteractiveAssignmentController::class, 'reviewSourcePdf'])->name('submissions.source-pdf');
     Route::get('/diagnostic/{id}/details', [DiagnosticTestController::class, 'getAdminDetails'])->name('diagnostic.details');
     Route::post('/diagnostic/{id}/grade', [DiagnosticTestController::class, 'saveAdminGrade'])->name('diagnostic.grade');
     Route::post('/diagnostic/test-rule', [DiagnosticTestController::class, 'testGradingRule'])->name('diagnostic.test-rule');
