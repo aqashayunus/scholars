@@ -5011,12 +5011,6 @@ parameters:
 			path: app/Models/Student.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\StudentAssignment\:\:\$interactiveSubmission\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Models/StudentAssignment.php
-
-		-
 			message: '#^Class App\\Models\\StudentAssignment uses generic trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory but does not specify its types\: TFactory$#'
 			identifier: missingType.generics
 			count: 1
@@ -5024,12 +5018,6 @@ parameters:
 
 		-
 			message: '#^Method App\\Models\\StudentAssignment\:\:assignment\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: app/Models/StudentAssignment.php
-
-		-
-			message: '#^Method App\\Models\\StudentAssignment\:\:interactiveSubmission\(\) has no return type specified\.$#'
 			identifier: missingType.return
 			count: 1
 			path: app/Models/StudentAssignment.php
@@ -8671,12 +8659,6 @@ parameters:
 			path: app/Services/Teacher/AssignmentService.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\StudentAssignment\:\:\$interactiveSubmission\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/Teacher/AssignmentService.php
-
-		-
 			message: '#^Access to an undefined property App\\Models\\StudentAssignment\:\:\$student\.$#'
 			identifier: property.notFound
 			count: 1
@@ -8738,12 +8720,6 @@ parameters:
 
 		-
 			message: '#^Relation ''courses'' is not found in App\\Models\\Teacher model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Services/Teacher/AssignmentService.php
-
-		-
-			message: '#^Relation ''interactiveSubmission'' is not found in App\\Models\\StudentAssignment model\.$#'
 			identifier: larastan.relationExistence
 			count: 1
 			path: app/Services/Teacher/AssignmentService.php

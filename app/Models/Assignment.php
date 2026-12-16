@@ -58,6 +58,20 @@ class Assignment extends Model
         return $this->type === 'Diagnostic Test';
     }
 
+    /**
+     * Whether students may write their answers on the attached paper. Diagnostic
+     * tests have their own page, and only a PDF can be written on.
+     */
+    public function canAnswerOnPdf(): bool
+    {
+        return $this->is_interactive_pdf && ! $this->isDiagnostic() && self::isPdfName($this->file_path);
+    }
+
+    public static function isPdfName(?string $name): bool
+    {
+        return strtolower(pathinfo((string) $name, PATHINFO_EXTENSION)) === 'pdf';
+    }
+
     public function getAnswerKeyMap(): array
     {
         if (is_array($this->answer_key)) {

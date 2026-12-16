@@ -493,4 +493,74 @@ class InteractiveAssignmentTest extends TestCase
         // The student link never worked for staff, so the review page must not use it.
         $this->actingAs($this->teacherUser)->get(route('student.assignments.pdf-stream', $this->assignment->id))->assertForbidden();
     }
+
+    public function test_the_teacher_switch_is_saved_for_pdfs_and_can_be_changed(): void
+    {
+        $create = fn (string $title, string $file, array $extra) => $this->actingAs($this->teacherUser)->post(route('teacher.tasks.store'), [
+            'course_id' => $this->course->id, 'type' => 'Assignment', 'title' => $title,
+            'due_date' => now()->addDays(3)->toDateString(), 'file' => UploadedFile::fake()->createWithContent($file, '%PDF-1.4 test'),
+        ] + $extra)->assertSessionHasNoErrors();
+
+        $create('Switch on', 'paper.pdf', ['is_interactive_pdf' => '1']);
+        $create('Switch off', 'paper.pdf', []);
+        $create('Not a PDF', 'photo.png', ['is_interactive_pdf' => '1']);
+
+        $on = Assignment::where('title', 'Switch on')->firstOrFail();
+        $this->assertTrue($on->is_interactive_pdf);
+        $this->assertFalse(Assignment::where('title', 'Switch off')->firstOrFail()->is_interactive_pdf);
+        $this->assertFalse(Assignment::where('title', 'Not a PDF')->firstOrFail()->is_interactive_pdf);
+
+        $edit = fn (array $extra) => $this->put(route('teacher.tasks.update', $on->id), [
+            'course_id' => $this->course->id, 'title' => 'Switch on', 'due_date' => now()->addDays(3)->toDateString(),
+        ] + $extra)->assertSessionHasNoErrors();
+        $edit([]);
+        $this->assertTrue($on->refresh()->is_interactive_pdf);
+        $edit(['is_interactive_pdf' => '0']);
+        $this->assertFalse($on->refresh()->is_interactive_pdf);
+    }
+
+    public function test_the_tasks_page_links_to_the_writing_page_only_while_it_can_be_used(): void
+    {
+        $seesLink = function (): bool {
+            $html = $this->actingAs($this->studentUserA)->get(route('student.tasks'))->assertOk()->getContent();
+
+            return str_contains($html, trim((string) json_encode(route('student.assignments.interactive', $this->assignment->id)), '"'));
+        };
+
+        $this->assertTrue($seesLink());
+        $this->assignment->update(['is_interactive_pdf' => false]);
+        $this->assertFalse($seesLink());
+        $this->assignment->update(['is_interactive_pdf' => true]);
+        StudentAssignment::where('student_id', $this->studentA->id)->update(['status' => 'submitted']);
+        $this->assertFalse($seesLink());
+    }
+
+    public function test_the_teacher_gets_the_review_link_for_submitted_work_not_drafts(): void
+    {
+        $this->actingAs($this->studentUserA)->get(route('student.assignments.interactive', $this->assignment->id))->assertOk();
+        $submission = StudentAssignmentSubmission::where('student_id', $this->studentA->id)->firstOrFail();
+        $row = StudentAssignment::findOrFail($submission->student_assignment_id);
+        $link = fn () => $this->actingAs($this->teacherUser)->get(route('teacher.tasks'))->assertOk()
+            ->viewData('mappedTasks')[0]['roster'][0]['interactiveReviewUrl'] ?? null;
+
+        // The student uploaded a file instead and left the on-screen answers as a draft.
+        $row->update(['status' => 'submitted']);
+        $this->assertNull($link());
+
+        $submission->update(['status' => 'submitted', 'submitted_at' => now()]);
+        $this->assertSame(route('teacher.submissions.review', $submission->id), $link());
+    }
+
+    public function test_an_old_draft_cannot_reset_a_grade(): void
+    {
+        $this->actingAs($this->studentUserA)->get(route('student.assignments.interactive', $this->assignment->id))->assertOk();
+        $submission = StudentAssignmentSubmission::where('student_id', $this->studentA->id)->firstOrFail();
+        $row = StudentAssignment::findOrFail($submission->student_assignment_id);
+
+        foreach (['graded', 'late'] as $status) {
+            $row->update(['status' => $status, 'score' => 80]);
+            $this->postJson(route('student.submissions.submit', $submission->id))->assertStatus(422);
+            $this->assertSame($status, $row->refresh()->status->value);
+        }
+    }
 }

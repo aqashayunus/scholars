@@ -29,7 +29,7 @@ class AssignmentService
 
         $assignments = StudentAssignment::where('student_id', $student->id)
             ->whereHas('assignment')
-            ->with('assignment.course.subject')
+            ->with(['assignment.course.subject', 'interactiveSubmission'])
             ->get()
             ->sortByDesc(function ($sa) {
                 return $sa->assignment?->updated_at

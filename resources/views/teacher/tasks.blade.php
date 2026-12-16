@@ -1136,6 +1136,15 @@
                             </div>
                         </div>
 
+                        <label class="p-3 bg-blue-50/70 border border-blue-200/80 rounded-xl flex items-center gap-3 cursor-pointer">
+                            <input type="hidden" name="is_interactive_pdf" value="0">
+                            <input type="checkbox" name="is_interactive_pdf" value="1" x-model="editingTask.interactivePdf" class="rounded text-blue-600 focus:ring-blue-500">
+                            <span>
+                                <span class="font-extrabold text-blue-950 block text-xs">Enable Interactive PDF Answering</span>
+                                <span class="text-[10px] text-blue-700 font-medium block">Students write their answers on the attached file (PDF only)</span>
+                            </span>
+                        </label>
+
                         <div>
                             <label class="font-extrabold text-gray-900 block mb-1">Class & Subject *</label>
                             <select name="course_id" required x-model="editingTask.course_id" class="w-full bg-gray-50 border border-gray-200 rounded-xl pl-3.5 pr-9 py-2.5 text-xs font-bold outline-none cursor-pointer">

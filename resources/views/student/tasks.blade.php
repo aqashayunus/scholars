@@ -341,6 +341,17 @@
                     </div>
                 </template>
 
+                {{-- Write on the worksheet itself, when the teacher turned it on and nothing is handed in yet --}}
+                <template x-if="selectedTask?.answerOnPdfUrl">
+                    <div class="p-4 bg-gray-50 border border-gray-200 rounded-2xl flex flex-wrap items-center justify-between gap-4">
+                        <div>
+                            <h5 class="font-heading font-black text-xs text-gray-900">Answer on the PDF</h5>
+                            <p class="text-xs text-gray-600 font-medium">Write or type on the worksheet, then submit it there. You can also upload a file below.</p>
+                        </div>
+                        <a :href="selectedTask?.answerOnPdfUrl" class="py-2 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs transition-colors shrink-0 shadow-2xs">Answer on PDF</a>
+                    </div>
+                </template>
+
                 {{-- Already Submitted State --}}
                 <template x-if="selectedTask?.status === 'submitted' || selectedTask?.status === 'graded' || selectedTask?.status === 'completed'">
                     <div class="space-y-4">
@@ -479,6 +490,7 @@
                         gradedFileName: {!! json_encode($sa->graded_file_name ?? '') !!},
                         attachmentUrl: {!! json_encode($sa->assignment?->file_url ?? '') !!},
                         attachmentName: {!! json_encode($sa->assignment?->file_name ?? '') !!},
+                        answerOnPdfUrl: {!! json_encode($sa->assignment->canAnswerOnPdf() && $sa->status === \App\Enums\StudentAssignmentStatus::Pending && ! $sa->interactiveSubmission?->isLocked() ? route('student.assignments.interactive', $sa->assignment_id) : '') !!},
                         submissionNotes: {!! json_encode($sa->submission_notes ?? '') !!},
                         teacherFeedback: {!! json_encode($sa->teacher_feedback ?? '') !!},
                         fileName: {!! json_encode($sa->file_name ?? '') !!},

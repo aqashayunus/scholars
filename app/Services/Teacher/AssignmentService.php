@@ -26,6 +26,7 @@ class AssignmentService
         if ($withEnrollments) {
             $with[] = 'courses.enrollments.student.user';
             $with[] = 'courses.assignments.results.student.user';
+            $with[] = 'courses.assignments.results.interactiveSubmission';
             $with[] = 'courses.quizzes.results.student.user';
         }
 
@@ -124,6 +125,8 @@ class AssignmentService
                             'teacherFeedback' => $sa->teacher_feedback,
                             'fileName' => $sa->file_name,
                             'fileUrl' => $sa->file_url,
+                            // Only work the student submitted there, never an unfinished draft.
+                            'interactiveReviewUrl' => $sa->interactiveSubmission?->isLocked() ? route('teacher.submissions.review', $sa->interactiveSubmission->id) : null,
                             'hasSubmission' => true,
                         ];
                     } else {
@@ -178,6 +181,7 @@ class AssignmentService
                     'submissionRate' => $pct.'%',
                     'attachmentUrl' => $assignment->file_url,
                     'attachmentName' => $assignment->file_name,
+                    'interactivePdf' => (bool) $assignment->is_interactive_pdf,
                     'course_id' => $course->id,
                     'assign_target' => $assignment->assign_target ?? 'all',
                     'rawDueDate' => $assignment->due_date ? $assignment->due_date->format('Y-m-d') : date('Y-m-d'),
@@ -372,6 +376,7 @@ class AssignmentService
             'file_path' => $filePath,
             'file_name' => $fileName,
             'file_size' => $fileSize,
+            'is_interactive_pdf' => $request->boolean('is_interactive_pdf') && Assignment::isPdfName((string) $filePath),
             'assign_target' => $validated['assign_target'] ?? 'all',
         ]);
 
@@ -450,6 +455,7 @@ class AssignmentService
             'file_path' => $filePath,
             'file_name' => $fileName,
             'file_size' => $fileSize,
+            'is_interactive_pdf' => $request->boolean('is_interactive_pdf', (bool) $assignment->is_interactive_pdf) && Assignment::isPdfName((string) $filePath),
         ]);
 
         $course = $assignment->course;

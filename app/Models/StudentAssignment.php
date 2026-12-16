@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\StudentAssignmentStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * @property bool|null $is_catch_up Not a column: set by Student\AssignmentService::tasksData()
@@ -83,7 +84,8 @@ class StudentAssignment extends Model
         return $this->belongsTo(Assignment::class);
     }
 
-    public function interactiveSubmission()
+    /** @return HasOne<StudentAssignmentSubmission, $this> */
+    public function interactiveSubmission(): HasOne
     {
         return $this->hasOne(StudentAssignmentSubmission::class, 'student_assignment_id');
     }

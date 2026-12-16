@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\StudentAssignmentStatus;
 use App\Models\Assignment;
 use App\Models\Student;
+use App\Models\StudentAssignment;
 use App\Models\StudentAssignmentSubmission;
 use App\Models\SubmissionPage;
 use App\Models\UserNotification;
@@ -248,6 +250,16 @@ class InteractiveAssignmentController extends Controller
             ], 422);
         }
 
+        // The student may have uploaded a file instead and been graded on it:
+        // submitting this draft would reset that grade back to "submitted".
+        $rowId = $submission->student_assignment_id;
+        if (StudentAssignment::whereKey($rowId)->whereIn('status', [StudentAssignmentStatus::Graded, StudentAssignmentStatus::Late])->exists()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'This task has already been graded, so it can no longer be submitted.',
+            ], 422);
+        }
+
         $request->validate([
             'final_pdf' => 'nullable|file|mimes:pdf|max:51200',
         ]);
@@ -255,7 +267,7 @@ class InteractiveAssignmentController extends Controller
         $finalPdfPath = null;
         if ($request->hasFile('final_pdf')) {
             $pdfFile = $request->file('final_pdf');
-            $dir = 'submissions/'.$submission->student_assignment_id;
+            $dir = 'submissions/'.$rowId;
             $fileName = 'final_submission_'.time().'.pdf';
             $finalPdfPath = $pdfFile->storeAs($dir, $fileName, 'public');
         }
