@@ -63,8 +63,7 @@ class AssignmentService
             return $sa->status === StudentAssignmentStatus::Pending
                 && ! $sa->is_catch_up
                 && $sa->assignment
-                && $sa->assignment->due_date
-                && $sa->assignment->due_date->isPast();
+                && $sa->assignment->isPastDue();
         })->count();
 
         // Tasks assigned before enrollment are classified as Catch-up
@@ -84,7 +83,7 @@ class AssignmentService
 
         $upcomingDeadlines = $assignments->filter(function ($sa) {
             return $sa->status === StudentAssignmentStatus::Pending && ! $sa->is_catch_up && $sa->assignment && $sa->assignment->due_date;
-        })->sortBy(fn ($sa) => $sa->assignment->due_date)->take(5);
+        })->sortBy(fn ($sa) => $sa->assignment->dueAt())->take(5);
 
         $enrolledSubjects = $assignments->map(fn ($sa) => $sa->assignment?->course?->subject?->name ?? ($sa->assignment?->type === 'Diagnostic Test' ? 'Diagnostic Test' : 'General'))->filter()->unique()->values();
 

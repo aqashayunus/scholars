@@ -475,6 +475,7 @@
                                 {{-- Due Date / Schedule --}}
                                 <td class="py-3.5 px-4 font-medium text-gray-700 text-xs">
                                     <span x-text="tk.dueDate"></span>
+                                    <div class="text-[10px] text-gray-400 font-normal mt-0.5" x-text="tk.dueTime"></div>
                                     <template x-if="tk.duration_minutes">
                                         <div class="text-[10px] text-gray-400 font-normal mt-0.5" x-text="`${tk.duration_minutes} mins`"></div>
                                     </template>
@@ -830,7 +831,10 @@
                             </div>
                             <div>
                                 <label class="font-extrabold text-gray-900 block mb-1">Exam Submission Deadline *</label>
-                                <input type="date" name="due_date" required min="{{ date('Y-m-d') }}" value="{{ date('Y-m-d', strtotime('+10 days')) }}" class="w-full bg-gray-50 border border-gray-200 rounded-xl p-2 text-xs outline-none">
+                                <div class="flex gap-2">
+                                    <input type="date" name="due_date" required min="{{ date('Y-m-d') }}" value="{{ date('Y-m-d', strtotime('+10 days')) }}" class="w-full min-w-0 bg-gray-50 border border-gray-200 rounded-xl p-2 text-xs outline-none">
+                                    <input type="time" name="due_time" value="23:59" aria-label="Deadline time" class="w-full min-w-0 bg-gray-50 border border-gray-200 rounded-xl p-2 text-xs outline-none">
+                                </div>
                             </div>
                         </div>
                         <div>
@@ -865,7 +869,7 @@
                             <h3 class="font-heading font-black text-lg text-gray-900" x-text="selectedTask?.name || selectedTask?.title || 'Task Details'"></h3>
                             <span class="font-bold text-gray-700 text-xs" x-text="`• ${selectedTask?.type || 'Assignment'}`"></span>
                         </div>
-                        <p class="text-xs text-gray-500 font-medium mt-0.5" x-text="(selectedTask?.class || 'Class') + ' • ' + (selectedTask?.subject || 'Subject') + ' • Due: ' + (selectedTask?.dueDate || '–')"></p>
+                        <p class="text-xs text-gray-500 font-medium mt-0.5" x-text="(selectedTask?.class || 'Class') + ' • ' + (selectedTask?.subject || 'Subject') + ' • Due: ' + (selectedTask?.dueDate || '–') + (selectedTask?.dueTime ? ', ' + selectedTask.dueTime : '')"></p>
                         <template x-if="selectedTask?.attachmentUrl">
                             <div class="mt-2">
                                 <a :href="selectedTask?.attachmentUrl" :download="selectedTask?.attachmentName || ''" target="_blank" class="inline-flex items-center gap-1.5 py-1 px-3 bg-gray-100 hover:bg-gray-200 text-gray-800 rounded-xl text-xs font-bold transition-colors">
@@ -1161,7 +1165,7 @@
                             </div>
                             <div>
                                 <label class="font-extrabold text-gray-900 block mb-1">Due Time</label>
-                                <input type="time" name="due_time" value="23:59" class="w-full bg-gray-50 border border-gray-200 rounded-xl p-2.5 text-xs outline-none">
+                                <input type="time" name="due_time" x-model="editingTask.rawDueTime" class="w-full bg-gray-50 border border-gray-200 rounded-xl p-2.5 text-xs outline-none">
                             </div>
                         </div>
                     </div>

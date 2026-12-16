@@ -67,14 +67,14 @@
             <h2 class="font-heading font-black text-lg text-gray-900 mb-4">To Do</h2>
             @forelse ($toDo as $sa)
                 @php
-                    $due = $sa->assignment?->due_date;
+                    $due = $sa->assignment?->dueAt();
                     $isCatchUp = (bool) ($sa->is_catch_up ?? false);
                     $isOverdue = ! $isCatchUp && $due && $due->isPast();
                 @endphp
                 <div class="flex items-start justify-between gap-4 py-3 border-b border-gray-50 last:border-0">
                     <div class="min-w-0">
                         <p class="text-sm font-bold text-gray-900 truncate">{{ $sa->assignment?->title ?? 'Task' }}</p>
-                        <p class="text-xs text-gray-500 mt-0.5">{{ $subjectOf($sa) }} • {{ $due ? 'Due '.$due->format('d M Y') : 'No due date' }}</p>
+                        <p class="text-xs text-gray-500 mt-0.5">{{ $subjectOf($sa) }} • {{ $due ? 'Due '.$due->format('d M Y, g:i A') : 'No due date' }}</p>
                     </div>
                     @if ($isOverdue)
                         <span class="shrink-0 px-2 py-0.5 rounded-lg text-[10px] font-black uppercase bg-rose-50 text-rose-600 border border-rose-200">Overdue</span>

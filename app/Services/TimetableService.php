@@ -556,7 +556,10 @@ class TimetableService
             ->get();
 
         foreach ($assignments as $a) {
-            $dueDate = Carbon::parse($a->due_date);
+            $dueDate = $a->dueAt();
+            if (! $dueDate) {
+                continue;
+            }
             $events[] = [
                 'id' => 'task_'.$a->id.'_'.$student->id,
                 'type' => 'assignment',
@@ -564,7 +567,7 @@ class TimetableService
                 'subject_name' => $a->course->subject->display_name ?? $a->course->subject->name ?? 'Course Task',
                 'course_title' => $a->course->title ?? '',
                 'start' => $dueDate->toIso8601String(),
-                'end' => $dueDate->copy()->addHour()->toIso8601String(),
+                'end' => $dueDate->copy()->addHour()->min($dueDate->copy()->endOfDay())->toIso8601String(),
                 'date_str' => $dueDate->format('Y-m-d'),
                 'time_str' => $dueDate->format('h:i A'),
                 'child_name' => $childLabel,

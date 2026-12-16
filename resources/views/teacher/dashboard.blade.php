@@ -310,7 +310,7 @@
 
                 <div class="divide-y divide-gray-100 text-xs">
                     @forelse($recentAssignments as $asgn)
-                    @php $isClosed = $asgn->due_date && $asgn->due_date->isPast(); @endphp
+                    @php $isClosed = $asgn->isPastDue(); @endphp
                     <div class="px-6 py-3.5 flex items-center justify-between gap-3">
                         <div class="flex items-center gap-3 min-w-0">
                             <div class="w-9 h-9 rounded-xl bg-gray-100 text-gray-700 flex items-center justify-center shrink-0">
@@ -318,7 +318,7 @@
                             </div>
                             <div class="min-w-0">
                                 <h4 class="font-bold text-gray-900 truncate">{{ $asgn->title }}</h4>
-                                <p class="text-[11px] text-gray-400 font-normal mt-0.5">Due {{ $asgn->due_date?->format('d M Y') ?? 'No due date' }}</p>
+                                <p class="text-[11px] text-gray-400 font-normal mt-0.5">Due {{ $asgn->dueAt()?->format('d M Y, g:i A') ?? 'No due date' }}</p>
                             </div>
                         </div>
                         <span class="font-semibold shrink-0 {{ $isClosed ? 'text-gray-400' : 'text-gray-700' }}">{{ $isClosed ? 'Closed' : 'Active' }}</span>

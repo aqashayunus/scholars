@@ -286,7 +286,7 @@ class ParentDashboardController extends Controller
         $toDo = $assignments->filter(fn (StudentAssignment $sa) => $sa->status === StudentAssignmentStatus::Pending)
             ->sortBy(fn (StudentAssignment $sa) => [
                 $sa->is_catch_up ? 1 : 0,
-                $sa->assignment?->due_date->timestamp ?? PHP_INT_MAX,
+                $sa->assignment?->dueAt()->timestamp ?? PHP_INT_MAX,
             ])->values();
         $waiting = $assignments->filter(fn (StudentAssignment $sa) => in_array($sa->status, [
             StudentAssignmentStatus::Submitted, StudentAssignmentStatus::Late, StudentAssignmentStatus::PendingReview,

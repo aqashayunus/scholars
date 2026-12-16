@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -24,6 +25,7 @@ class Assignment extends Model
         'description',
         'instructions',
         'due_date',
+        'due_time',
         'total_marks',
         'duration_minutes',
         'exam_date',
@@ -56,6 +58,26 @@ class Assignment extends Model
     public function isDiagnostic(): bool
     {
         return $this->type === 'Diagnostic Test';
+    }
+
+    /**
+     * The moment the task is due. Without a due time that is the end of the due
+     * date, so a task is never overdue while its due date is still running.
+     */
+    public function dueAt(): ?Carbon
+    {
+        return $this->due_date?->copy()->setTimeFromTimeString($this->dueTimeInput())->endOfMinute();
+    }
+
+    public function isPastDue(): bool
+    {
+        return (bool) $this->dueAt()?->isPast();
+    }
+
+    /** The due time as a time input wants it, e.g. "17:30". */
+    public function dueTimeInput(): string
+    {
+        return substr($this->due_time ?: '23:59', 0, 5);
     }
 
     /**

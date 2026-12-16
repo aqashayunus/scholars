@@ -12,8 +12,8 @@ use App\Models\Student;
 use App\Models\StudentAssignment;
 use App\Models\Teacher;
 use App\Models\UserNotification;
-use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
@@ -84,7 +84,7 @@ class AssignmentService
 
             foreach ($course->assignments as $assignment) {
                 $itemType = in_array($assignment->type, ['Assignment', 'Assessment', 'Exam']) ? $assignment->type : 'Assignment';
-                $isPast = $assignment->due_date && $assignment->due_date->isPast();
+                $isPast = $assignment->isPastDue();
                 $totalMarks = $assignment->total_marks ?? 100;
 
                 $roster = [];
@@ -171,7 +171,7 @@ class AssignmentService
                     'status' => $isPast ? 'Completed' : ($hasOpen ? 'Active' : 'Completed'),
                     'statusClass' => $isPast ? 'text-gray-500' : ($hasOpen ? 'text-emerald-600' : 'text-gray-500'),
                     'dueDate' => $assignment->due_date ? $assignment->due_date->format('d M Y') : '–',
-                    'dueTime' => '11:59 PM',
+                    'dueTime' => $assignment->dueAt()?->format('g:i A') ?? '',
                     'submissions' => "{$submittedCount} / {$totalStudents}",
                     'pct' => $pct,
                     'totalStudents' => $totalStudents,
@@ -185,6 +185,7 @@ class AssignmentService
                     'course_id' => $course->id,
                     'assign_target' => $assignment->assign_target ?? 'all',
                     'rawDueDate' => $assignment->due_date ? $assignment->due_date->format('Y-m-d') : date('Y-m-d'),
+                    'rawDueTime' => $assignment->dueTimeInput(),
                     'delete_url' => route('teacher.tasks.destroy', $assignment->id),
                     'roster' => $roster,
                 ];
@@ -266,6 +267,14 @@ class AssignmentService
         return compact('teacher', 'courses', 'mappedTasks');
     }
 
+    /** @param array<string, mixed> $validated */
+    private function refusePastDeadline(array $validated): void
+    {
+        if ((new Assignment(Arr::only($validated, ['due_date', 'due_time'])))->isPastDue()) {
+            throw ValidationException::withMessages(['due_time' => 'That due time has already passed. Please pick a later one.']);
+        }
+    }
+
     public function storeTask(int $courseId, Request $request): Assignment
     {
         $teacher = $this->getTeacher(false);
@@ -275,12 +284,14 @@ class AssignmentService
             'title' => 'required|string|max:255',
             'description' => 'nullable|string',
             'due_date' => 'required|date|after_or_equal:today',
+            'due_time' => 'nullable|date_format:H:i',
             'assign_target' => 'nullable|in:all,selected',
             'student_ids' => 'nullable|array',
             'student_ids.*' => 'integer',
             'file' => 'nullable|file|max:51200|mimes:pdf,doc,docx,ppt,pptx,xls,xlsx,zip,png,jpg,jpeg,mp4',
         ]);
 
+        $this->refusePastDeadline($validated);
         $targetEnrollments = $this->targetEnrollments($course, $validated);
 
         $filePath = null;
@@ -298,6 +309,7 @@ class AssignmentService
             'title' => $validated['title'],
             'description' => $validated['description'] ?? null,
             'due_date' => $validated['due_date'],
+            'due_time' => $validated['due_time'] ?? null,
             'file_path' => $filePath,
             'file_name' => $fileName,
             'file_size' => $fileSize,
@@ -312,7 +324,7 @@ class AssignmentService
                 'status' => 'pending',
             ]);
 
-            $this->notifyStudent($enrollment, 'New Assignment Assigned', "Your teacher assigned '{$validated['title']}' for ".($course->subject->name ?? 'your class').'. Due on '.Carbon::parse($validated['due_date'])->format('d M Y').'.');
+            $this->notifyStudent($enrollment, 'New Assignment Assigned', "Your teacher assigned '{$validated['title']}' for ".($course->subject->name ?? 'your class').'. Due on '.$assignment->dueAt()?->format('d M Y, g:i A').'.');
         }
 
         $assignedCount = $targetEnrollments->count();
@@ -342,6 +354,7 @@ class AssignmentService
             'duration_minutes' => 'nullable|integer|min:1|max:600',
             'exam_date' => 'nullable|date',
             'due_date' => 'required|date|after_or_equal:today',
+            'due_time' => 'nullable|date_format:H:i',
             'assign_target' => 'nullable|in:all,selected',
             'student_ids' => 'nullable|array',
             'student_ids.*' => 'integer',
@@ -349,6 +362,7 @@ class AssignmentService
         ]);
 
         $course = Course::whereKey($validated['course_id'])->firstOrFail();
+        $this->refusePastDeadline($validated);
         $targetEnrollments = $this->targetEnrollments($course, $validated);
         $itemType = $validated['type'] ?? 'Assignment';
 
@@ -373,6 +387,7 @@ class AssignmentService
             'duration_minutes' => $validated['duration_minutes'] ?? null,
             'exam_date' => $validated['exam_date'] ?? null,
             'due_date' => $validated['due_date'],
+            'due_time' => $validated['due_time'] ?? null,
             'file_path' => $filePath,
             'file_name' => $fileName,
             'file_size' => $fileSize,
@@ -393,7 +408,7 @@ class AssignmentService
                 'Assessment' => 'New Assessment Assigned',
                 default => 'New Assignment Assigned',
             };
-            $this->notifyStudent($enrollment, $notificationTitle, "Your teacher assigned {$itemType} '{$validated['title']}' for ".($course->subject->name ?? 'your class').'. Due on '.Carbon::parse($validated['due_date'])->format('d M Y').'.');
+            $this->notifyStudent($enrollment, $notificationTitle, "Your teacher assigned {$itemType} '{$validated['title']}' for ".($course->subject->name ?? 'your class').'. Due on '.$assignment->dueAt()?->format('d M Y, g:i A').'.');
         }
 
         UserNotification::create([
@@ -422,6 +437,7 @@ class AssignmentService
             'duration_minutes' => 'nullable|integer|min:1|max:600',
             'exam_date' => 'nullable|date',
             'due_date' => 'required|date',
+            'due_time' => 'nullable|date_format:H:i',
             'file' => 'nullable|file|max:51200|mimes:pdf,doc,docx,ppt,pptx,xls,xlsx,zip,png,jpg,jpeg,mp4',
         ]);
 
@@ -452,6 +468,7 @@ class AssignmentService
             'duration_minutes' => $validated['duration_minutes'] ?? $assignment->duration_minutes,
             'exam_date' => $validated['exam_date'] ?? $assignment->exam_date,
             'due_date' => $validated['due_date'],
+            'due_time' => $request->has('due_time') ? ($validated['due_time'] ?? null) : $assignment->due_time,
             'file_path' => $filePath,
             'file_name' => $fileName,
             'file_size' => $fileSize,
@@ -467,7 +484,7 @@ class AssignmentService
             }
 
             foreach ($enrollments as $enrollment) {
-                $this->notifyStudent($enrollment, "{$itemType} Updated", "{$itemType} '{$assignment->title}' for ".($course->subject->name ?? 'your class').' was updated. Due on '.Carbon::parse($validated['due_date'])->format('d M Y').'.');
+                $this->notifyStudent($enrollment, "{$itemType} Updated", "{$itemType} '{$assignment->title}' for ".($course->subject->name ?? 'your class').' was updated. Due on '.$assignment->dueAt()?->format('d M Y, g:i A').'.');
             }
         }
 

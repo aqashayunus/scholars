@@ -414,6 +414,10 @@
                             <input type="date" name="due_date" required min="{{ date('Y-m-d') }}" value="{{ date('Y-m-d', strtotime('+7 days')) }}" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs outline-none focus:ring-2 focus:ring-blue-500 font-medium">
                         </div>
                         <div>
+                            <label class="font-extrabold text-gray-900 block mb-1">Due Time</label>
+                            <input type="time" name="due_time" value="23:59" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs outline-none focus:ring-2 focus:ring-blue-500 font-medium">
+                        </div>
+                        <div class="col-span-2">
                             <label class="font-extrabold text-gray-900 block mb-1">Attach Worksheet (Optional)</label>
                             <input type="file" name="file" class="w-full bg-gray-50 border border-gray-200 rounded-xl p-1.5 text-xs outline-none file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
                         </div>

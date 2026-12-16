@@ -265,7 +265,7 @@
                                 <div>
                                     <h5 class="text-xs font-bold text-gray-900 leading-tight">{{ $sa->assignment?->title ?? 'Assignment' }}</h5>
                                     <p class="text-[11px] text-gray-400 font-medium">
-                                        {{ $sa->assignment?->course?->subject?->name ?? 'Subject' }} • {{ $sa->assignment?->due_date ? \Carbon\Carbon::parse($sa->assignment?->due_date)->format('d M Y') : 'No Due Date' }}
+                                        {{ $sa->assignment?->course?->subject?->name ?? 'Subject' }} • {{ $sa->assignment?->dueAt()?->format('d M Y, g:i A') ?? 'No Due Date' }}
                                     </p>
                                 </div>
                             </div>
@@ -298,7 +298,7 @@
                                   class="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border"
                                   x-text="selectedTask?.status === 'catch-up' ? 'Catch-up' : selectedTask?.status"></span>
                         </div>
-                        <p class="text-xs text-gray-500 font-medium mt-1" x-text="`${selectedTask?.subject} • ${selectedTask?.classLevel || 'Course'} • Due: ${selectedTask?.due}`"></p>
+                        <p class="text-xs text-gray-500 font-medium mt-1" x-text="`${selectedTask?.subject} • ${selectedTask?.classLevel || 'Course'} • Due: ${selectedTask?.due}${selectedTask?.time ? ', ' + selectedTask.time : ''}`"></p>
                     </div>
                     <button type="button" @click="showTaskModal = false" class="w-8 h-8 rounded-full hover:bg-gray-100 flex items-center justify-center text-gray-400 hover:text-gray-700 font-bold text-lg cursor-pointer">✕</button>
                 </div>
@@ -460,7 +460,7 @@
                     @if(!$sa->assignment) @continue @endif
                     @php
                         $isCatchUp = (bool) ($sa->is_catch_up ?? false);
-                        $isOverdue = !$isCatchUp && $sa->status === \App\Enums\StudentAssignmentStatus::Pending && $sa->assignment?->due_date && \Carbon\Carbon::parse($sa->assignment->due_date)->isPast();
+                        $isOverdue = !$isCatchUp && $sa->status === \App\Enums\StudentAssignmentStatus::Pending && $sa->assignment?->isPastDue();
                         $displayStatus = $isCatchUp ? 'catch-up' : ($isOverdue ? 'overdue' : ($sa->isHandedIn() ? 'completed' : $sa->status->value));
                         $dueCat = $isCatchUp ? 'catch-up' : ($isOverdue ? 'overdue' : ($sa->status === \App\Enums\StudentAssignmentStatus::Pending ? 'week' : 'completed'));
                         $updatedTs = $sa->assignment?->updated_at?->timestamp 
@@ -479,7 +479,7 @@
                         subject: {!! json_encode($sa->assignment?->course?->subject?->name ?? ($sa->assignment?->type === 'Diagnostic Test' ? 'Diagnostic Test' : 'General')) !!},
                         classLevel: {!! json_encode($sa->assignment?->course?->level ?? ($sa->assignment?->target_level ?: 'Platform-wide')) !!},
                         due: "{{ $sa->assignment?->due_date ? \Carbon\Carbon::parse($sa->assignment->due_date)->format('d M Y') : 'No Due Date' }}",
-                        time: '11:59 PM',
+                        time: "{{ $sa->assignment?->dueAt()?->format('g:i A') }}",
                         isCatchUp: {{ $isCatchUp ? 'true' : 'false' }},
                         status: "{{ $displayStatus }}",
                         dueCategory: "{{ $dueCat }}",

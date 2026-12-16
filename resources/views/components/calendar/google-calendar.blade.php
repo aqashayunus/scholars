@@ -806,7 +806,7 @@ class="olympia-timetable-wrapper space-y-6">
                 <template x-if="selectedEvent?.time_str">
                     <div class="flex items-center justify-between">
                         <span class="text-gray-500 font-normal">Time:</span>
-                        <span class="font-medium text-gray-900" x-text="selectedEvent?.time_str + ' (' + selectedEvent?.duration_minutes + ' min)'"></span>
+                        <span class="font-medium text-gray-900" x-text="selectedEvent?.time_str + (selectedEvent?.duration_minutes ? ' (' + selectedEvent.duration_minutes + ' min)' : '')"></span>
                     </div>
                 </template>
                 <template x-if="selectedEvent?.subject_name">

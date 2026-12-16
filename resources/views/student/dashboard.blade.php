@@ -283,7 +283,7 @@
                                     $isPending = $sa->status === \App\Enums\StudentAssignmentStatus::Pending;
                                     $badgeBg = $isPending ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800';
                                     $cardBg = $isPending ? 'bg-amber-50/50 border-amber-100 hover:border-amber-300' : 'bg-gray-50 border-gray-100 hover:border-gray-200';
-                                    $dueText = $sa->assignment?->due_date ? 'Due ' . \Carbon\Carbon::parse($sa->assignment->due_date)->format('D, d M') : 'Assignment Task';
+                                    $dueText = $sa->assignment?->due_date ? 'Due ' . $sa->assignment->dueAt()->format('D, d M, g:i A') : 'Assignment Task';
                                 @endphp
                                 <li class="p-3 {{ $cardBg }} rounded-2xl border cursor-pointer transition-all" @click="window.location.href='{{ route('student.tasks') }}'">
                                     <div class="flex justify-between items-start">

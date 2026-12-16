@@ -109,7 +109,7 @@ class MaterialService
                         'topic' => $assignment->description ? substr($assignment->description, 0, 40) : 'General',
                         'type' => 'Assignment',
                         'typeBg' => 'bg-purple-50 text-purple-700',
-                        'status' => $assignment->due_date && $assignment->due_date->isPast() ? 'Completed' : 'Published',
+                        'status' => $assignment->isPastDue() ? 'Completed' : 'Published',
                         'statusBg' => 'bg-emerald-50 text-emerald-700',
                         'updated' => $assignment->updated_at->format('d M Y'),
                         'size' => '1.2 MB',

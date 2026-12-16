@@ -1871,8 +1871,8 @@
                                         </td>
                                         <td class="py-3 px-4 text-gray-600 font-normal">
                                             @if($task->due_date)
-                                                <div>{{ $task->due_date->format('d M Y') }}</div>
-                                                <div class="text-[10px] text-gray-400 font-normal">{{ $task->due_date->isPast() ? 'Deadline passed' : $task->due_date->diffForHumans() }}</div>
+                                                <div>{{ $task->dueAt()->format('d M Y, g:i A') }}</div>
+                                                <div class="text-[10px] text-gray-400 font-normal">{{ $task->isPastDue() ? 'Deadline passed' : $task->dueAt()->diffForHumans() }}</div>
                                             @else
                                                 <span class="text-gray-400 text-[11px]">No deadline</span>
                                             @endif

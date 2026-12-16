@@ -449,7 +449,7 @@
                     <div class="p-5 bg-gray-50 rounded-2xl border border-gray-100 flex items-center justify-between">
                         <div>
                             <h4 class="font-bold text-sm text-gray-900">{{ $assignment->title }}</h4>
-                            <p class="text-xs text-gray-500">Due: {{ $assignment->due_date ? $assignment->due_date->format('d M Y') : 'No deadline' }}</p>
+                            <p class="text-xs text-gray-500">Due: {{ $assignment->dueAt()?->format('d M Y, g:i A') ?? 'No deadline' }}</p>
                             <p class="text-xs text-gray-700 font-semibold mt-1">{{ $submitted }} / {{ $totalEnrolled }} Submitted</p>
                         </div>
                         <span class="px-3 py-1 rounded-full {{ $submitted >= $totalEnrolled ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700' }} font-black text-xs border">
@@ -489,6 +489,10 @@
                         <div>
                             <label class="font-bold block mb-1">Due Date *</label>
                             <input type="date" name="due_date" required min="{{ date('Y-m-d') }}" value="{{ date('Y-m-d', strtotime('+7 days')) }}" class="w-full p-2.5 bg-gray-50 rounded-xl border border-gray-200 outline-none">
+                        </div>
+                        <div>
+                            <label class="font-bold block mb-1">Due Time</label>
+                            <input type="time" name="due_time" value="23:59" class="w-full p-2.5 bg-gray-50 rounded-xl border border-gray-200 outline-none">
                         </div>
 
                         <div>
