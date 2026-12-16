@@ -550,6 +550,10 @@ class TimetableService
     private function appendStudentAssignmentEvents(Student $student, Carbon $start, Carbon $end, array &$events, ?string $childLabel = null, ?string $overrideColor = null, ?array $childTheme = null): void
     {
         $assignments = Assignment::whereHas('course.enrollments', fn ($q) => $q->where('student_id', $student->id))
+            // A selected-students task shows only to the students it was given to.
+            ->where(fn ($q) => $q->whereNull('assign_target')
+                ->orWhere('assign_target', '!=', 'selected')
+                ->orWhereHas('studentAssignments', fn ($row) => $row->where('student_id', $student->id)))
             ->whereNotNull('due_date')
             ->whereBetween('due_date', [$start, $end])
             ->with('course.subject')

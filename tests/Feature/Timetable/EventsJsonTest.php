@@ -2,10 +2,12 @@
 
 namespace Tests\Feature\Timetable;
 
+use App\Models\Assignment;
 use App\Models\Course;
 use App\Models\Enrollment;
 use App\Models\LiveClass;
 use App\Models\Student;
+use App\Models\StudentAssignment;
 use App\Models\Subject;
 use App\Models\Teacher;
 use App\Models\User;
@@ -97,6 +99,37 @@ class EventsJsonTest extends TestCase
         $response->assertJson(['success' => true]);
         $events = $response->json('events');
         $this->assertTrue(collect($events)->contains(fn ($e) => $e['type'] === 'live_class' && $e['class_id'] === $this->liveClass->id));
+    }
+
+    public function test_a_selected_students_task_shows_only_to_the_chosen_student_and_their_parent(): void
+    {
+        $family = function (): array {
+            $parent = User::factory()->create(['role' => 'parent']);
+            $student = Student::factory()->create([
+                'user_id' => User::factory()->create(['role' => 'student'])->id, 'parent_user_id' => $parent->id, 'level' => 'SPM',
+            ]);
+            Enrollment::create(['student_id' => $student->id, 'course_id' => $this->course->id, 'enrolled_at' => now(), 'progress_pct' => 0, 'status' => 'active']);
+
+            return [$student, $parent];
+        };
+        [$chosen, $chosenParent] = $family();
+        [$other, $otherParent] = $family();
+
+        $task = ['course_id' => $this->course->id, 'due_date' => '2026-10-20', 'due_time' => '17:30'];
+        Assignment::create($task + ['title' => 'Whole class task', 'assign_target' => 'all']);
+        $remedial = Assignment::create($task + ['title' => 'Remedial task', 'assign_target' => 'selected']);
+        StudentAssignment::create(['student_id' => $chosen->id, 'assignment_id' => $remedial->id, 'status' => 'pending']);
+
+        $titles = fn (User $user, string $role) => collect($this->actingAs($user)
+            ->getJson(route('timetable.events', ['role' => $role, 'year' => 2026]))->assertOk()->json('events'))
+            ->where('type', 'assignment')->pluck('time_str', 'title')->sortKeys()->all();
+
+        $both = ['Due: Remedial task' => '05:30 PM', 'Due: Whole class task' => '05:30 PM'];
+        $classOnly = ['Due: Whole class task' => '05:30 PM'];
+        $this->assertSame($both, $titles($chosen->user, 'student'));
+        $this->assertSame($both, $titles($chosenParent, 'parent'));
+        $this->assertSame($classOnly, $titles($other->user, 'student'));
+        $this->assertSame($classOnly, $titles($otherParent, 'parent'));
     }
 
     public function test_teacher_role_events_json_includes_own_class(): void

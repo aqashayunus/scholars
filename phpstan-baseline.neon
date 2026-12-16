@@ -3847,12 +3847,6 @@ parameters:
 			path: app/Models/Assignment.php
 
 		-
-			message: '#^Method App\\Models\\Assignment\:\:studentAssignments\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: app/Models/Assignment.php
-
-		-
 			message: '#^Right side of && is always true\.$#'
 			identifier: booleanAnd.rightAlwaysTrue
 			count: 1
