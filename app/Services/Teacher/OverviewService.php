@@ -75,14 +75,12 @@ class OverviewService
             ->get()
             ->groupBy(fn ($a) => $a->student_id.':'.$a->liveClass->course_id);
 
-        // Pending task counts, batched per (student_id, course_id).
-        $pendingByKey = StudentAssignment::whereIn('student_id', $studentIds)
-            ->where('status', 'pending')
+        // Task records, batched per (student_id, course_id).
+        $tasksByKey = StudentAssignment::whereIn('student_id', $studentIds)
             ->whereHas('assignment', fn ($q) => $q->whereIn('course_id', $courseIds))
             ->with('assignment:id,course_id')
             ->get()
-            ->groupBy(fn ($sa) => $sa->student_id.':'.$sa->assignment->course_id)
-            ->map(fn ($group) => $group->count());
+            ->groupBy(fn ($sa) => $sa->student_id.':'.$sa->assignment->course_id);
 
         // Latest quiz result per (student_id, course_id) — fetch all, ordered
         // newest-first, and keep only the first occurrence of each key.
@@ -120,7 +118,9 @@ class OverviewService
                 $progressPct = (int) ($enrollment->progress_pct ?? 0);
 
                 // Real pending tasks
-                $pendingTasks = $pendingByKey->get($key, 0);
+                $taskRecords = $tasksByKey->get($key, collect());
+                $totalTasks = $taskRecords->count();
+                $pendingTasks = $taskRecords->where('status', 'pending')->count();
 
                 // Latest quiz score
                 $latestQuiz = $latestQuizByKey->get($key);
@@ -146,10 +146,19 @@ class OverviewService
                 $studentsData[$sid] = [
                     'id' => 'S24'.str_pad($sid, 3, '0', STR_PAD_LEFT),
                     'name' => $sUser->name,
+                    'initials' => collect(explode(' ', trim((string) $sUser->name)))->filter()->take(2)
+                        ->map(fn ($word) => mb_strtoupper(mb_substr($word, 0, 1)))->join(''),
                     'class' => $course->level,
                     'subject' => $courseInfo['subject'],
                     'courses' => [$courseInfo],
                     'attendance' => $attPct,
+                    // The records behind the attendance percentage (this month) and the task counts.
+                    'total_classes' => $attTotal,
+                    'attended_count' => $attAttended,
+                    'absent_count' => $attRecords->where('status', 'absent')->count(),
+                    'total_tasks' => $totalTasks,
+                    'completed_tasks' => $totalTasks - $pendingTasks,
+                    'pending_tasks' => $pendingTasks,
                     'progress' => $progressPct,
                     'pendingTasks' => $pendingTasks > 0 ? "{$pendingTasks} Pending" : '0 Pending',
                     'latestAssessment' => $latestScore,

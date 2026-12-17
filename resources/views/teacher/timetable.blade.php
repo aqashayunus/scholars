@@ -3,7 +3,7 @@
 
     <div class="space-y-6">
         {{-- ── HEADER SECTION (Tasks & Assessments style) ── --}}
-        <div class="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="max-md:hidden bg-white rounded-3xl p-6 border border-gray-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
                 <h1 class="font-heading font-black text-2xl text-gray-900">Teaching Timetable</h1>
                 <p class="text-xs text-gray-500 font-medium mt-0.5">View your class schedule, public holidays and academic terms.</p>
@@ -16,7 +16,7 @@
         </div>
 
         {{-- ── KPI SUMMARY CARDS ── --}}
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="m-stats grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div class="bg-white rounded-3xl p-4 border border-gray-100 shadow-sm flex items-center gap-3 hover:shadow-md transition-all">
                 <div class="w-10 h-10 rounded-2xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-blue-500/20">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>

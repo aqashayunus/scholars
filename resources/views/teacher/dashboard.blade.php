@@ -12,7 +12,7 @@
     <div class="space-y-6">
 
         {{-- ── HEADER SECTION ── --}}
-        <div class="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="max-md:hidden bg-white rounded-3xl p-6 border border-gray-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
                 <h1 class="font-heading font-black text-2xl text-gray-900">Welcome back, {{ $firstName }}</h1>
                 <p class="text-xs text-gray-500 font-medium mt-0.5">@isset($teacher)<span class="font-mono font-semibold text-blue-700">{{ $teacher->code }}</span> • @endisset{{ now()->format('l, d F Y') }} • Manage your classes, learning materials and student progress in one place.</p>
@@ -30,8 +30,35 @@
             </div>
         </div>
 
+        {{-- ── PHONE: next class first ── --}}
+        @php $nextUp = collect($dashboardClasses ?? [])->first(); @endphp
+        <div class="m-only">
+            @if($nextUp)
+                <section x-data="teacherClassTimer({{ \Illuminate\Support\Js::from($nextUp) }})" x-show="!isPast" aria-label="Next class"
+                         class="rounded-[18px] bg-primary-900 p-[18px] text-white space-y-3">
+                    <div class="flex items-center justify-between gap-3">
+                        <span class="text-sm font-medium text-primary-100" x-text="isLive ? 'Class is live' : 'Next class'">Next class</span>
+                        <span class="rounded-full bg-accent px-2.5 py-1 text-[13px] font-bold text-[#241C00]" x-text="isLive ? 'Live now' : {{ \Illuminate\Support\Js::from($nextUp['schedule_text']) }}">{{ $nextUp['schedule_text'] }}</span>
+                    </div>
+                    <div>
+                        <h2 class="font-heading text-[22px] leading-snug font-bold break-words">{{ $nextUp['title'] }}</h2>
+                        <p class="mt-1 text-[15px] text-primary-100">{{ $nextUp['subtitle'] }}</p>
+                    </div>
+                    <a href="{{ $nextUp['course_id'] ? route('teacher.classes.show', $nextUp['course_id']) : $nextUp['meeting_url'] }}"
+                       class="flex min-h-[48px] items-center justify-center rounded-xl text-base font-semibold"
+                       :class="canJoin ? 'bg-accent text-[#241C00]' : 'bg-white/20 text-white'"
+                       x-text="canJoin ? 'Join class' : 'Open class'">Open class</a>
+                </section>
+            @else
+                <section class="rounded-[18px] bg-primary-900 p-[18px] text-white space-y-3">
+                    <h2 class="font-heading text-[20px] font-bold">No more classes today</h2>
+                    <a href="{{ route('teacher.classes') }}" class="flex min-h-[48px] items-center justify-center rounded-xl bg-white/20 text-base font-semibold">Schedule a class</a>
+                </section>
+            @endif
+        </div>
+
         {{-- ── 1. KPI SUMMARY CARDS ── --}}
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="m-stats grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
 
             {{-- Classes Today --}}
             <a href="{{ route('teacher.classes') }}" class="bg-white rounded-3xl p-4 border border-gray-100 shadow-sm flex items-center gap-3 hover:shadow-md transition-all">
@@ -85,8 +112,8 @@
         {{-- ── 2. MIDDLE ROW ── --}}
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
-            {{-- Today's Classes --}}
-            <div class="bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden">
+            {{-- Today's Classes (phones: only when there is more than the one shown at the top) --}}
+            <div class="{{ count($dashboardClasses ?? []) > 1 ? '' : 'max-md:hidden' }} bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden">
                 <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between gap-3">
                     <div>
                         <h3 class="font-heading font-extrabold text-base text-gray-900">Today's Classes</h3>
@@ -97,41 +124,7 @@
 
                 <div class="divide-y divide-gray-100 text-xs">
                     @forelse($dashboardClasses ?? [] as $item)
-                    <div x-data="{
-                            canJoin: {{ $item['can_join'] ? 'true' : 'false' }},
-                            isLive: {{ $item['is_live'] ? 'true' : 'false' }},
-                            isStartingSoon: {{ $item['is_starting_soon'] ? 'true' : 'false' }},
-                            joinWindowMs: {{ $item['join_window_ms'] ?? 0 }},
-                            startMs: {{ $item['start_ms'] ?? 0 }},
-                            endMs: {{ $item['end_ms'] ?? 0 }},
-                            isPast: false
-                        }"
-                        x-init="
-                            if (endMs > 0) {
-                                let timer = setInterval(() => {
-                                    let now = Date.now();
-                                    if (now >= endMs) {
-                                        canJoin = false;
-                                        isLive = false;
-                                        isStartingSoon = false;
-                                        isPast = true;
-                                        clearInterval(timer);
-                                    } else if (now >= startMs) {
-                                        canJoin = true;
-                                        isLive = true;
-                                        isStartingSoon = false;
-                                    } else if (now >= joinWindowMs) {
-                                        canJoin = true;
-                                        isLive = false;
-                                        isStartingSoon = true;
-                                    } else {
-                                        canJoin = false;
-                                        isLive = false;
-                                        isStartingSoon = false;
-                                    }
-                                }, 1000);
-                            }
-                        "
+                    <div x-data="teacherClassTimer({{ \Illuminate\Support\Js::from($item) }})"
                         x-show="!isPast"
                         class="px-6 py-3.5 flex items-center justify-between gap-3 hover:bg-gray-50/80 transition-colors"
                     >
@@ -250,7 +243,7 @@
                     <p class="text-[11px] text-gray-400 font-medium">Shortcuts to everyday tasks</p>
                 </div>
 
-                <div class="p-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <div class="p-4 grid grid-cols-2 gap-3 max-sm:gap-2 text-xs">
                     <a href="{{ route('teacher.materials') }}" class="p-3 rounded-2xl border border-gray-100 hover:bg-gray-50 hover:shadow-sm flex items-center gap-3 transition-all">
                         <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-blue-500/20">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
@@ -361,4 +354,31 @@
         </div>
 
     </div>
+
+    @push('scripts')
+    <script>
+        // Keeps one class up to date (join window, live, over) without a reload.
+        function teacherClassTimer(item) {
+            return {
+                canJoin: !!item.can_join,
+                isLive: !!item.is_live,
+                isStartingSoon: !!item.is_starting_soon,
+                isPast: false,
+                timer: null,
+                init() {
+                    if (!(item.end_ms > 0)) return;
+                    this.timer = setInterval(() => {
+                        const now = Date.now();
+                        this.isPast = now >= item.end_ms;
+                        this.isLive = !this.isPast && now >= (item.start_ms || 0);
+                        this.isStartingSoon = !this.isPast && !this.isLive && now >= (item.join_window_ms || 0);
+                        this.canJoin = this.isLive || this.isStartingSoon;
+                        if (this.isPast) clearInterval(this.timer);
+                    }, 1000);
+                },
+                destroy() { clearInterval(this.timer); },
+            };
+        }
+    </script>
+    @endpush
 </x-teacher-layout>

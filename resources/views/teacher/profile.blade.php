@@ -141,8 +141,8 @@
                 <div class="w-full md:w-auto flex flex-row md:flex-col gap-2.5 justify-center md:items-end">
                     <div class="flex-1 md:flex-initial bg-white/10 backdrop-blur-md rounded-2xl px-4 py-2.5 border border-white/15 text-center md:text-right">
                         <span class="text-[10px] uppercase font-bold text-primary-200 tracking-wider block">Documents Status</span>
-                        <div class="flex items-center justify-center md:justify-end gap-1.5 mt-0.5">
-                            <span class="text-sm font-black text-white">{{ $uploadedCount }} of 4</span>
+                        <div class="flex max-md:flex-wrap items-center justify-center md:justify-end gap-1.5 max-md:gap-y-0 mt-0.5">
+                            <span class="text-sm font-black text-white max-md:whitespace-nowrap">{{ $uploadedCount }} of 4</span>
                             <span class="text-xs {{ $uploadedCount >= 3 ? 'text-emerald-300' : 'text-amber-300' }}">({{ $uploadedCount >= 3 ? 'Complete' : 'In Progress' }})</span>
                         </div>
                     </div>
@@ -332,12 +332,12 @@
                             @else
                                 {{-- Upload First Time --}}
                                 <div class="w-full flex items-center justify-between gap-3">
-                                    <span class="text-[11px] text-gray-400 font-medium">Formats: {{ $doc['mimes_label'] }}</span>
+                                    <span class="max-md:hidden text-[11px] text-gray-400 font-medium">Formats: {{ $doc['mimes_label'] }}</span>
                                     <button type="button"
                                             @click="openUploadModal('{{ $doc['type'] }}', '{{ e($doc['title']) }}', '{{ $doc['accept'] }}', '{{ $doc['mimes_label'] }}')"
-                                            class="px-4 py-2 rounded-xl bg-primary-950 hover:bg-primary-900 text-white text-xs font-bold inline-flex items-center gap-1.5 transition shadow-xs cursor-pointer">
+                                            class="max-md:w-full max-md:justify-center px-4 py-2 rounded-xl bg-primary-950 hover:bg-primary-900 text-white text-xs font-bold inline-flex items-center gap-1.5 transition shadow-xs cursor-pointer">
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-                                        <span>Upload File</span>
+                                        <span class="max-md:whitespace-nowrap">Upload File</span>
                                     </button>
                                 </div>
                             @endif

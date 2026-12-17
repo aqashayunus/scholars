@@ -1,0 +1,29 @@
+{{-- Line icons for the phone layout. --}}
+@props(['name'])
+@php
+    $path = [
+        'home' => 'M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-7H9v7H4a1 1 0 01-1-1z',
+        'classes' => 'M3 6h12v12H3zM15 10l6-3v10l-6-3',
+        'tasks' => 'M6 4h12v17H6zM9 2.500h6v3H9zM9 11h6M9 15h4',
+        'students' => 'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-4 3-7 7-7s7 3 7 7M16 3.500a4 4 0 010 7M18 14.500c2.500 1 4 3.500 4 6.500',
+        'more' => 'M4 6h16M4 12h16M4 18h16',
+        'chat' => 'M4 5h16v11H10l-5 4v-4H4z',
+        'bell' => 'M6 17V11a6 6 0 0112 0v6l2 1H4zM10 21h4',
+        'calendar' => 'M4 6h16v15H4zM4 10h16M8 3v4M16 3v4',
+        'book' => 'M12 6c-2-2-6-2-9-1v14c3-1 7-1 9 1 2-2 6-2 9-1V5c-3-1-7-1-9 1zM12 6v14',
+        'play' => 'M12 21a9 9 0 100-18 9 9 0 000 18zM10 8l6 4-6 4z',
+        'chart' => 'M5 20V10M12 20V4M19 20v-7',
+        'fee' => 'M3 6h18v12H3zM3 10h18M7 15h4',
+        'user' => 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 4-7 8-7s8 3 8 7',
+        'logout' => 'M10 4H4v16h6M15 8l4 4-4 4M19 12H9',
+        'next' => 'M9 5l7 7-7 7',
+        'back' => 'M15 5l-7 7 7 7',
+        'close' => 'M6 6l12 12M18 6L6 18',
+        'edit' => 'M4 20h4L20 8l-4-4L4 16z',
+        'trash' => 'M5 7h14M9 7V4h6v3M7 7l1 14h8l1-14',
+        'open' => 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',
+        'download' => 'M12 4v12M7 11l5 5 5-5M4 20h16',
+        'check' => 'M5 12l5 5 9-10',
+    ][$name];
+@endphp
+<svg {{ $attributes }} fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="{{ $path }}"/></svg>

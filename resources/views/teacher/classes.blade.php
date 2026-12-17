@@ -121,7 +121,7 @@
         @endif
 
         {{-- ── HEADER SECTION ── --}}
-        <div class="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="m-head bg-white rounded-3xl p-6 border border-gray-100 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
                 <h1 class="font-heading font-black text-2xl text-gray-900">My Classes & Schedules</h1>
                 <p class="text-xs text-gray-500 font-medium mt-0.5">Add classes, manage assignments, and submit rescheduling or cancellation requests.</p>
@@ -134,7 +134,7 @@
         </div>
 
         {{-- ── 1. KPI SUMMARY CARDS ── --}}
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="m-stats grid grid-cols-1 sm:grid-cols-3 gap-4">
 
             {{-- Course Sections --}}
             <div class="bg-white rounded-3xl p-4 border border-gray-100 shadow-sm flex items-center gap-3 hover:shadow-md transition-all">
@@ -174,21 +174,21 @@
         </div>
 
         {{-- ── 2. TABS + LISTS (one card, like the Tasks table) ── --}}
-        <div class="bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden">
-            <div class="tab-scroll px-6 pt-5 border-b border-gray-100 flex flex-wrap gap-5 text-xs font-extrabold">
+        <div class="m-plain max-md:!overflow-visible bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden">
+            <div class="m-chips tab-scroll px-6 pt-5 border-b border-gray-100 flex flex-wrap gap-5 text-xs font-extrabold">
                 <button @click="activeTab = 'courses'" :class="activeTab === 'courses' ? 'text-blue-600 border-b-2 border-blue-600' : 'text-gray-500 hover:text-gray-900 border-b-2 border-transparent'" class="pb-3 transition-colors cursor-pointer">
-                    Course Sections & Tasks ({{ $teacher->courses->count() }})
+                    <span class="max-md:hidden">Course Sections & Tasks</span><span class="md:hidden">My classes</span> ({{ $teacher->courses->count() }})
                 </button>
                 <button @click="activeTab = 'upcoming'" :class="activeTab === 'upcoming' ? 'text-blue-600 border-b-2 border-blue-600' : 'text-gray-500 hover:text-gray-900 border-b-2 border-transparent'" class="pb-3 transition-colors cursor-pointer">
-                    Scheduled Live Sessions ({{ $upcomingClasses->count() }})
+                    <span class="max-md:hidden">Scheduled Live Sessions</span><span class="md:hidden">Scheduled</span> ({{ $upcomingClasses->count() }})
                 </button>
                 <button @click="activeTab = 'past'" :class="activeTab === 'past' ? 'text-blue-600 border-b-2 border-blue-600' : 'text-gray-500 hover:text-gray-900 border-b-2 border-transparent'" class="pb-3 transition-colors cursor-pointer">
-                    Past Sessions
+                    <span class="max-md:hidden">Past Sessions</span><span class="md:hidden">Past</span>
                 </button>
             </div>
 
             {{-- ── 3. COURSE SECTIONS TAB ── --}}
-            <div x-show="activeTab === 'courses'" class="divide-y divide-gray-100 text-xs">
+            <div x-show="activeTab === 'courses'" class="m-list-card divide-y divide-gray-100 text-xs">
                 @forelse($teacher->courses as $course)
                     @php $courseLabel = $course->subject->display_name ?? ($course->level . ' ' . ($course->subject->name ?? '')); @endphp
                     <div class="px-6 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 hover:bg-gray-50/80 transition-colors">
@@ -204,7 +204,7 @@
                             </div>
                         </div>
 
-                        <div class="flex items-center gap-2 shrink-0">
+                        <div class="m-actions flex items-center gap-2 shrink-0">
                             <button @click="openAddTask({{ $course->id }}, '{{ $courseLabel }}')" class="py-2 px-3.5 bg-gray-100 hover:bg-gray-200 text-gray-700 font-extrabold text-xs rounded-xl transition-colors cursor-pointer">
                                 + Assign Task
                             </button>
@@ -219,7 +219,7 @@
             </div>
 
             {{-- ── 4. UPCOMING SESSIONS TAB ── --}}
-            <div x-show="activeTab === 'upcoming'" x-cloak class="divide-y divide-gray-100 text-xs">
+            <div x-show="activeTab === 'upcoming'" x-cloak class="m-list-card divide-y divide-gray-100 text-xs">
                 @forelse($upcomingClasses as $lc)
                     <div class="px-6 py-4 flex flex-col md:flex-row md:items-center justify-between gap-3 hover:bg-gray-50/80 transition-colors">
                         <div class="flex items-center gap-3 min-w-0">
@@ -240,7 +240,7 @@
                             </div>
                         </div>
 
-                        <div class="flex items-center gap-2 flex-wrap shrink-0">
+                        <div class="m-actions flex items-center gap-2 flex-wrap shrink-0">
                             @if($lc->meeting_url)
                                 <a href="{{ $lc->meeting_url }}" target="_blank" class="py-2 px-3.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-extrabold text-xs shadow-sm transition-colors">
                                     Start Meeting
@@ -268,7 +268,7 @@
             </div>
 
             {{-- ── 5. PAST SESSIONS TAB ── --}}
-            <div x-show="activeTab === 'past'" x-cloak class="divide-y divide-gray-100 text-xs">
+            <div x-show="activeTab === 'past'" x-cloak class="m-list-card divide-y divide-gray-100 text-xs">
                 @forelse($pastClasses as $lc)
                     <div class="px-6 py-4 flex flex-col md:flex-row md:items-center justify-between gap-3 hover:bg-gray-50/80 transition-colors">
                         <div class="flex items-center gap-3 min-w-0">
@@ -284,7 +284,7 @@
                             </div>
                         </div>
 
-                        <div class="flex items-center gap-2 shrink-0">
+                        <div class="m-actions flex items-center gap-2 shrink-0">
                             @if($lc->course_id && $lc->getRawOriginal('status') !== 'cancelled')
                                 <a href="{{ route('teacher.classes.show', ['id' => $lc->course_id, 'session_id' => $lc->id]) }}" class="py-2 px-3.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-extrabold text-xs shadow-sm transition-colors">
                                     Attendance

@@ -154,7 +154,7 @@
         @endif
 
         {{-- ── HEADER SECTION (Same like other Teacher Portal pages) ── --}}
-        <div class="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="m-head bg-white rounded-3xl p-6 border border-gray-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
                 <h1 class="font-heading font-black text-2xl text-gray-900">Class Fee Claims</h1>
                 <p class="text-xs text-gray-500 font-medium mt-0.5">Submit your completed teaching sessions to request approval and payout authorization from the admin team.</p>
@@ -169,7 +169,7 @@
         </div>
 
         {{-- ── 1. KPI SUMMARY CARDS (Tasks & Assessments style) ── --}}
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="m-stats m-stats--2x2 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {{-- Total Claims --}}
             <div class="bg-white rounded-3xl p-4 border border-gray-100 shadow-sm flex items-center gap-3 hover:shadow-md transition-all">
                 <div class="w-10 h-10 rounded-2xl bg-slate-900 text-white flex items-center justify-center shrink-0 shadow-md">
@@ -220,13 +220,15 @@
         </div>
 
         {{-- ── 2. SEARCH & FILTER BAR (Matching Students & Tasks) ── --}}
-        <div class="bg-white rounded-3xl p-5 border border-gray-100 shadow-sm">
-            <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        <div class="m-plain bg-white rounded-3xl p-5 border border-gray-100 shadow-sm">
+            <div class="m-filters flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
                 {{-- Search Bar --}}
-                <div class="relative flex-1 min-w-[220px]">
+                <div class="m-search relative flex-1 min-w-[220px]">
                     <input type="text" x-model="searchQuery" @input="currentPage = 1" placeholder="Search claim ref, subject, class title..." class="w-full bg-gray-50 border border-gray-200/80 rounded-2xl pl-9 pr-4 py-2.5 text-xs outline-none focus:ring-2 focus:ring-blue-500 font-medium">
                     <svg class="w-4 h-4 text-gray-400 absolute left-3 top-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                 </div>
+
+                <x-mobile-filter-button active="filterStatus !== 'all'" />
 
                 {{-- Status Filter Dropdown & Reset Button --}}
                 <div class="flex items-center gap-2.5">
@@ -249,8 +251,29 @@
         </div>
 
         {{-- ── 3. CLAIMS ROSTER TABLE (Matching Students & Tasks tables) ── --}}
-        <div class="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm space-y-4">
-            <div class="overflow-x-auto">
+        <div class="m-plain bg-white rounded-3xl p-6 border border-gray-100 shadow-sm space-y-4">
+            {{-- Phone list --}}
+            <div class="m-only">
+                <div class="m-list" x-show="paginatedClaims.length > 0">
+                    <template x-for="claim in paginatedClaims" :key="claim.id">
+                        <button type="button" class="m-row" @click.stop="viewClaimDetails(claim)">
+                            <span class="m-avatar m-avatar--square"><x-mobile-icon name="fee" /></span>
+                            <span class="m-row-body">
+                                <span class="m-row-title" x-text="claim.class_title"></span>
+                                <span class="m-row-sub" x-text="claim.class_date_formatted + ', RM ' + claim.amount_formatted"></span>
+                            </span>
+                            <span class="m-pill" :class="{ 'm-pill--warn': claim.status === 'pending', 'm-pill--info': claim.status === 'approved', 'm-pill--good': claim.status === 'paid', 'm-pill--bad': claim.status === 'rejected' }" x-text="claim.status.charAt(0).toUpperCase() + claim.status.slice(1)"></span>
+                        </button>
+                    </template>
+                </div>
+                <div class="m-list m-empty" x-show="claims.length === 0" x-cloak>No claims yet. Tap <strong>Submit New Claim</strong> after you finish a class.</div>
+                <div class="m-list m-empty" x-show="claims.length > 0 &amp;&amp; filteredClaims.length === 0" x-cloak>
+                    No claims match your search.
+                    <button type="button" class="m-btn mt-4" @click="resetFilters()">Show all claims</button>
+                </div>
+            </div>
+
+            <div class="max-md:hidden overflow-x-auto">
                 <table class="w-full text-left text-xs">
                     <thead>
                         <tr class="border-b border-gray-200 text-gray-400 uppercase font-black text-[10px]">
@@ -351,7 +374,7 @@
                     </span>
 
                     {{-- Rows per page selector --}}
-                    <div class="flex items-center gap-1.5 pl-3 border-l border-gray-200">
+                    <div class="max-md:hidden flex items-center gap-1.5 pl-3 border-l border-gray-200">
                         <span class="text-gray-400 text-[11px]">Show</span>
                         <select x-model.number="perPage" @change="currentPage = 1" class="bg-gray-50 border border-gray-200/80 rounded-xl px-2.5 py-1 text-xs font-bold text-gray-700 outline-none cursor-pointer">
                             <option value="10">10 rows</option>

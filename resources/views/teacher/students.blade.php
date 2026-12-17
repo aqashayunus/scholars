@@ -55,7 +55,7 @@
     }" class="space-y-6">
 
         {{-- ── HEADER SECTION ── --}}
-        <div class="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="max-md:hidden bg-white rounded-3xl p-6 border border-gray-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
                 <h1 class="font-heading font-black text-2xl text-gray-900">Students</h1>
                 <p class="text-xs text-gray-500 font-medium mt-0.5">View and monitor students across all the classes you teach.</p>
@@ -68,7 +68,7 @@
         </div>
 
         {{-- ── 1. TOP 3 KPI SUMMARY CARDS ── --}}
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="m-stats grid grid-cols-1 sm:grid-cols-3 gap-4">
             
             {{-- Total Students --}}
             <div class="bg-white rounded-3xl p-5 border border-gray-100 shadow-sm flex items-center gap-4 hover:shadow-md transition-all">
@@ -108,13 +108,15 @@
         </div>
 
         {{-- ── 2. SEARCH & MULTI-DROPDOWN FILTER BAR ── --}}
-        <div class="bg-white rounded-3xl p-5 border border-gray-100 shadow-sm space-y-4">
-            <div class="flex flex-col xl:flex-row items-stretch xl:items-center gap-3">
+        <div class="m-plain bg-white rounded-3xl p-5 border border-gray-100 shadow-sm space-y-4">
+            <div class="m-filters flex flex-col xl:flex-row items-stretch xl:items-center gap-3">
                 {{-- Search Bar --}}
-                <div class="relative flex-1 min-w-[220px]">
+                <div class="m-search relative flex-1 min-w-[220px]">
                     <input type="text" x-model="searchQuery" placeholder="Search student by name or ID..." class="w-full bg-gray-50 border border-gray-200/80 rounded-2xl pl-9 pr-4 py-2.5 text-xs outline-none focus:ring-2 focus:ring-blue-500">
                     <svg class="w-4 h-4 text-gray-400 absolute left-3 top-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                 </div>
+
+                <x-mobile-filter-button active="selectedForm !== 'all' || selectedSubject !== 'all' || selectedStatus !== 'all'" />
 
                 {{-- Filter Dropdowns & Reset Button --}}
                 <div class="grid grid-cols-2 sm:grid-cols-3 xl:flex xl:items-center gap-2.5">
@@ -157,7 +159,7 @@
             </div>
 
             {{-- 5 Sub-Tabs Filter Bar --}}
-            <div class="tab-scroll flex flex-wrap gap-4 text-xs font-extrabold border-t border-gray-100 pt-4">
+            <div class="m-chips tab-scroll flex flex-wrap gap-4 text-xs font-extrabold border-t border-gray-100 pt-4">
                 <button @click="tab = 'all'" :class="tab === 'all' ? 'text-blue-600 border-b-2 border-blue-600 pb-2 -mb-4' : 'text-gray-500 hover:text-gray-900 pb-2'" class="transition-colors cursor-pointer">
                     <span x-text="'All Students (' + students.length + ')'"></span>
                 </button>
@@ -177,8 +179,26 @@
         </div>
 
         {{-- ── 3. STUDENT ROSTER TABLE ── --}}
-        <div class="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm space-y-4">
-            <div class="overflow-x-auto">
+        <div class="m-plain bg-white rounded-3xl p-6 border border-gray-100 shadow-sm space-y-4">
+            {{-- Phone list --}}
+            <div class="m-only">
+                <div class="m-list" x-show="filteredStudents.length > 0">
+                    <template x-for="st in filteredStudents" :key="st.id">
+                        <button type="button" class="m-row" @click.stop="selectedStudent = st">
+                            <span class="m-avatar" x-text="st.initials"></span>
+                            <span class="m-row-body">
+                                <span class="m-row-title" x-text="st.name"></span>
+                                <span class="m-row-sub" x-text="st.courses.length > 1 ? st.courses.length + ' subjects' : courseText(st, 'subject')"></span>
+                                <span class="m-row-sub" x-text="'Attendance ' + st.attendance + '%'"></span>
+                            </span>
+                            <span class="m-pill" :class="{ 'm-pill--warn': st.status === 'Needs Attention', 'm-pill--good': st.status === 'Good', 'm-pill--bad': st.status === 'Intervention' }" x-text="st.status === 'Needs Attention' ? 'Attention' : st.status"></span>
+                        </button>
+                    </template>
+                </div>
+                <div class="m-list m-empty" x-show="filteredStudents.length === 0" x-cloak>No students match your search.</div>
+            </div>
+
+            <div class="max-md:hidden overflow-x-auto">
                 <table class="w-full text-left text-xs">
                     <thead>
                         <tr class="border-b border-gray-200 text-gray-400 uppercase font-black">
@@ -241,8 +261,9 @@
                 </table>
             </div>
 
-            <div class="flex items-center justify-between pt-3 border-t border-gray-100 text-xs">
+            <div class="flex items-center justify-between max-md:flex-col max-md:gap-3 pt-3 max-md:pt-0 border-t max-md:border-0 border-gray-100 text-xs">
                 <span class="text-gray-400 font-semibold" x-text="'Showing ' + filteredStudents.length + ' of ' + students.length + ' students'"></span>
+                <button type="button" class="m-only m-btn" @click="exportCsv()"><x-mobile-icon name="download" /> Export list</button>
             </div>
         </div>
 
@@ -265,7 +286,7 @@
                 </div>
 
                 {{-- 4 Mini KPI Cards --}}
-                <div class="grid grid-cols-4 gap-2 text-center text-xs">
+                <div class="grid grid-cols-4 max-md:grid-cols-2 gap-2 text-center text-xs">
                     <div class="p-3 bg-gray-50 rounded-2xl">
                         <span class="font-black text-emerald-600 text-base block" x-text="selectedStudent?.attendance + '%'"></span>
                         <span class="text-[10px] text-gray-400 font-bold">Attendance</span>

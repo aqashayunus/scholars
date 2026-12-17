@@ -29,6 +29,26 @@
                 this.tab = 'overview';
             }
         },
+        get attendanceRows() {
+            return Object.values(this.studentsData).filter(s => {
+                if (this.attendanceFilter === 'good') return (s.attendance || 0) >= 80;
+                if (this.attendanceFilter === 'attention') return (s.attendance || 0) < 80;
+                if (this.attendanceFilter === 'absent') return (s.absent_count || 0) > 0;
+                return true;
+            });
+        },
+        get progressRows() {
+            return Object.values(this.studentsData).filter(s => {
+                if (this.progressFilter === 'high') return (s.progress || 0) >= 75;
+                if (this.progressFilter === 'low') return (s.progress || 0) < 60;
+                return true;
+            });
+        },
+        // On phones the profile card sits below the list, so bring it into view.
+        showProfile() {
+            if (window.innerWidth >= 1024) return;
+            this.$nextTick(() => document.getElementById('student-quick-profile')?.scrollIntoView({ block: 'start' }));
+        },
         openNoteModal() {
             this.noteText = this.currentStudent ? (this.currentStudent.note || '') : '';
             this.noteModalOpen = true;
@@ -71,7 +91,7 @@
     }" class="space-y-6">
 
         {{-- ── HEADER SECTION ── --}}
-        <div class="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="m-head bg-white rounded-3xl p-6 border border-gray-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div class="flex items-center gap-3">
                 <div class="w-10 h-10 rounded-2xl bg-blue-50 text-blue-600 font-black text-base flex items-center justify-center shrink-0">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
@@ -82,10 +102,10 @@
                 </div>
             </div>
 
-            <div class="flex flex-wrap items-center gap-2">
-                <div class="py-2 px-3.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold text-gray-700 inline-flex items-center gap-1.5 shadow-3xs">
+            <div class="flex flex-wrap items-center gap-2 max-md:justify-between">
+                <div class="max-md:!bg-transparent max-md:!border-0 max-md:!shadow-none max-md:!px-0 py-2 px-3.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold text-gray-700 inline-flex items-center gap-1.5 shadow-3xs">
                     <span>{{ now()->startOfMonth()->format('j M Y') }} – {{ now()->format('j M Y') }}</span>
-                    <svg class="w-3.5 h-3.5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                    <svg class="max-md:hidden w-3.5 h-3.5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
                 </div>
                 <button @click="exportReport()" class="py-2 px-4 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-xs font-extrabold transition-colors cursor-pointer inline-flex items-center gap-1.5 shadow-2xs">
                     <svg class="w-3.5 h-3.5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
@@ -95,7 +115,7 @@
         </div>
 
         {{-- ── 1. TOP 4 KPI SUMMARY CARDS ── --}}
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="m-stats m-stats--2x2 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             
             {{-- Overall Attendance --}}
             <div class="bg-white rounded-3xl p-5 border border-gray-100 shadow-sm flex items-center gap-4 hover:shadow-md transition-all">
@@ -147,7 +167,7 @@
         </div>
 
         {{-- ── 2. SUB-TAB NAVIGATION BAR ── --}}
-        <div class="tab-scroll bg-white rounded-2xl p-1.5 border border-gray-100 shadow-sm flex flex-wrap gap-1">
+        <div class="m-chips tab-scroll bg-white rounded-2xl p-1.5 border border-gray-100 shadow-sm flex flex-wrap gap-1">
             <button @click="tab = 'overview'" 
                     :class="tab === 'overview' ? 'bg-blue-600 text-white shadow-sm font-extrabold' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50 font-bold'"
                     class="px-6 py-2.5 rounded-xl text-xs transition-all cursor-pointer">
@@ -192,16 +212,16 @@
                                 <h3 class="font-heading font-black text-base text-gray-900">Students Needing Attention</h3>
                                 <p class="text-[11px] text-gray-400 font-semibold mt-0.5">Learners requiring catch-up, assignment reminders, or intervention support.</p>
                             </div>
-                            <a href="{{ route('teacher.students') }}" class="text-xs font-extrabold text-blue-600 hover:underline">
+                            <a href="{{ route('teacher.students') }}" class="max-md:inline-flex max-md:min-h-[44px] items-center whitespace-nowrap text-xs font-extrabold text-blue-600 hover:underline">
                                 View All ({{ count($allStudents) }})
                             </a>
                         </div>
 
                         <div class="space-y-3">
                             @forelse($attentionStudents as $st)
-                                <div @click="selectStudent('{{ $st['id'] }}')" 
+                                <div @click="selectStudent('{{ $st['id'] }}'); showProfile()" 
                                      :class="selectedStudentKey === '{{ $st['id'] }}' ? 'border-blue-500 bg-blue-50/30' : 'border-gray-100 bg-gray-50/80 hover:bg-gray-100/60'"
-                                     class="p-3.5 rounded-2xl border flex items-center justify-between gap-3 transition-all cursor-pointer">
+                                     class="p-3.5 rounded-2xl border flex max-md:flex-col items-center max-md:items-start justify-between gap-3 max-md:gap-2 transition-all cursor-pointer">
                                     <div class="flex items-center gap-3">
                                         <div class="w-9 h-9 rounded-full {{ $st['avatar_color'] ?? 'bg-blue-600' }} text-white font-black text-xs flex items-center justify-center shrink-0 shadow-2xs">
                                             {{ $st['initials'] ?? 'ST' }}
@@ -212,7 +232,7 @@
                                         </div>
                                     </div>
 
-                                    <div class="text-right shrink-0">
+                                    <div class="text-right max-md:text-left max-md:pl-12 shrink-0">
                                         @if($st['category'] === 'intervention')
                                             <span class="px-2.5 py-0.5 rounded-full bg-purple-50 text-purple-700 font-black text-[10px] border border-purple-200/50">Intervention Active</span>
                                         @elseif($st['category'] === 'catchup')
@@ -313,11 +333,11 @@
                 {{-- RIGHT SECTION: STUDENT QUICK PROFILE SIDE CARD (4 COLUMNS) --}}
                 <div class="lg:col-span-4 space-y-6">
                     
-                    <div class="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm space-y-5">
-                        <div class="flex items-center justify-between border-b border-gray-100 pb-3">
+                    <div id="student-quick-profile" class="scroll-mt-20 bg-white rounded-3xl p-6 border border-gray-100 shadow-sm space-y-5">
+                        <div class="flex items-center justify-between max-md:flex-col max-md:items-stretch max-md:gap-3 border-b border-gray-100 pb-3">
                             <h3 class="font-heading font-black text-base text-gray-900">Student Quick Profile</h3>
                             
-                            <select x-model="selectedStudentKey" class="bg-gray-50 border border-gray-200 rounded-xl pl-2.5 pr-8 py-1 text-[11px] font-bold text-gray-700 outline-none max-w-[170px] truncate">
+                            <select x-model="selectedStudentKey" class="bg-gray-50 border border-gray-200 rounded-xl pl-2.5 pr-8 py-1 text-[11px] font-bold text-gray-700 outline-none max-w-[170px] max-md:max-w-none truncate">
                                 <template x-for="st in Object.values(studentsData)" :key="st.id">
                                     <option :value="st.id" :selected="st.id === selectedStudentKey" x-text="st.name"></option>
                                 </template>
@@ -337,7 +357,7 @@
                         </div>
 
                         {{-- 4 Stat Pills --}}
-                        <div class="grid grid-cols-4 gap-2 text-center text-xs" x-show="currentStudent">
+                        <div class="grid grid-cols-4 max-md:grid-cols-2 gap-2 text-center text-xs" x-show="currentStudent">
                             <div class="p-2.5 bg-gray-50 rounded-2xl">
                                 <span class="font-black text-emerald-600 text-sm block" x-text="(currentStudent?.attendance ?? 100) + '%'"></span>
                                 <span class="text-[9px] text-gray-400 font-bold">Attendance</span>
@@ -437,8 +457,21 @@
                     </div>
                 </div>
 
-                {{-- Attendance Table --}}
-                <div class="overflow-x-auto">
+                {{-- Attendance Table (phones: a list) --}}
+                <div class="m-only -mx-4 -mb-4 border-t border-gray-100">
+                    <template x-for="st in attendanceRows" :key="st.id">
+                        <button type="button" class="m-row" @click="selectStudent(st.id); showProfile()">
+                            <span class="m-avatar" x-text="st.initials"></span>
+                            <span class="m-row-body">
+                                <span class="m-row-title" x-text="st.name"></span>
+                                <span class="m-row-sub" x-text="st.attended_count + ' of ' + st.total_classes + ' classes' + (st.absent_count > 0 ? ', ' + st.absent_count + ' absent' : '')"></span>
+                            </span>
+                            <span class="m-pill" :class="st.attendance >= 80 ? 'm-pill--good' : 'm-pill--bad'" x-text="st.attendance + '%'"></span>
+                        </button>
+                    </template>
+                    <div class="m-empty" x-show="attendanceRows.length === 0">No students match this filter.</div>
+                </div>
+                <div class="max-md:hidden overflow-x-auto">
                     <table class="w-full text-left text-xs font-semibold">
                         <thead>
                             <tr class="text-gray-400 uppercase text-[10px] tracking-wider border-b border-gray-100">
@@ -452,12 +485,7 @@
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-50">
-                            <template x-for="st in Object.values(studentsData).filter(s => {
-                                if (attendanceFilter === 'good') return (s.attendance || 0) >= 80;
-                                if (attendanceFilter === 'attention') return (s.attendance || 0) < 80;
-                                if (attendanceFilter === 'absent') return (s.absent_count || 0) > 0;
-                                return true;
-                            })" :key="st.id">
+                            <template x-for="st in attendanceRows" :key="st.id">
                                 <tr class="hover:bg-gray-50/50 transition-colors">
                                     <td class="py-3.5 flex items-center gap-3">
                                         <div :class="st.avatar_color || 'bg-blue-600'" class="w-8 h-8 rounded-full text-white font-black text-xs flex items-center justify-center shrink-0">
@@ -525,8 +553,21 @@
                     </div>
                 </div>
 
-                {{-- Progress Table --}}
-                <div class="overflow-x-auto">
+                {{-- Progress Table (phones: a list) --}}
+                <div class="m-only -mx-4 -mb-4 border-t border-gray-100">
+                    <template x-for="st in progressRows" :key="st.id">
+                        <button type="button" class="m-row" @click="selectStudent(st.id); showProfile()">
+                            <span class="m-avatar" x-text="st.initials"></span>
+                            <span class="m-row-body">
+                                <span class="m-row-title" x-text="st.name"></span>
+                                <span class="m-row-sub" x-text="(st.completed_tasks ?? 0) + ' of ' + (st.total_tasks ?? 0) + ' tasks done'"></span>
+                            </span>
+                            <span class="m-pill" :class="st.progress >= 70 ? 'm-pill--good' : (st.progress < 50 ? 'm-pill--bad' : 'm-pill--info')" x-text="st.progress + '%'"></span>
+                        </button>
+                    </template>
+                    <div class="m-empty" x-show="progressRows.length === 0">No students match this filter.</div>
+                </div>
+                <div class="max-md:hidden overflow-x-auto">
                     <table class="w-full text-left text-xs font-semibold">
                         <thead>
                             <tr class="text-gray-400 uppercase text-[10px] tracking-wider border-b border-gray-100">
@@ -540,11 +581,7 @@
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-50">
-                            <template x-for="st in Object.values(studentsData).filter(s => {
-                                if (progressFilter === 'high') return (s.progress || 0) >= 75;
-                                if (progressFilter === 'low') return (s.progress || 0) < 60;
-                                return true;
-                            })" :key="st.id">
+                            <template x-for="st in progressRows" :key="st.id">
                                 <tr class="hover:bg-gray-50/50 transition-colors">
                                     <td class="py-3.5 flex items-center gap-3">
                                         <div :class="st.avatar_color || 'bg-blue-600'" class="w-8 h-8 rounded-full text-white font-black text-xs flex items-center justify-center shrink-0">
@@ -653,7 +690,7 @@
                             </div>
 
                             <div class="flex items-center gap-2 pt-1">
-                                <button @click="selectStudent('{{ $st['id'] }}')" class="flex-1 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer text-center">
+                                <button @click="selectStudent('{{ $st['id'] }}'); showProfile()" class="flex-1 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer text-center">
                                     Open Quick Profile
                                 </button>
                                 <button type="button" onclick="document.getElementById('chat-fab')?.click()" class="py-2 px-3 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-xs font-bold transition-colors">

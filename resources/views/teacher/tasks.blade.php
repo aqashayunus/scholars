@@ -306,7 +306,7 @@
         @endif
 
         {{-- ── HEADER SECTION ── --}}
-        <div class="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="m-head bg-white rounded-3xl p-6 border border-gray-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
                 <h1 class="font-heading font-black text-2xl text-gray-900">Tasks & Assessments</h1>
                 <p class="text-xs text-gray-500 font-medium mt-0.5">Create, schedule, assess, and monitor assignments, quizzes, diagnostic assessments, and exams.</p>
@@ -319,7 +319,7 @@
         </div>
 
         {{-- ── 1. TOP 5 KPI SUMMARY CARDS ── --}}
-        <div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+        <div class="m-stats grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 gap-4">
             
             {{-- Active Items --}}
             <div class="bg-white rounded-3xl p-4 border border-gray-100 shadow-sm flex items-center gap-3 hover:shadow-md transition-all">
@@ -369,8 +369,8 @@
                 </div>
             </div>
 
-            {{-- Total Academic Items --}}
-            <div class="bg-white rounded-3xl p-4 border border-gray-100 shadow-sm flex items-center gap-3 hover:shadow-md transition-all">
+            {{-- Total Academic Items (phones: the "All Items" tab already shows it) --}}
+            <div class="max-md:!hidden bg-white rounded-3xl p-4 border border-gray-100 shadow-sm flex items-center gap-3 hover:shadow-md transition-all">
                 <div class="w-10 h-10 rounded-2xl bg-slate-700 text-white flex items-center justify-center shrink-0 shadow-md font-black text-sm">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
                 </div>
@@ -383,11 +383,11 @@
         </div>
 
         {{-- ── 2. CATEGORY TABS & FILTER BAR ── --}}
-        <div class="bg-white rounded-3xl p-5 border border-gray-100 shadow-sm space-y-4">
+        <div class="m-plain bg-white rounded-3xl p-5 border border-gray-100 shadow-sm space-y-4">
             <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 
                 {{-- Category Sub-Tabs --}}
-                <div class="tab-scroll flex flex-wrap gap-4 text-xs font-extrabold">
+                <div class="m-chips tab-scroll flex flex-wrap gap-4 text-xs font-extrabold">
                     <button @click="categoryTab = 'all'" :class="categoryTab === 'all' ? 'text-blue-600 border-b-2 border-blue-600 pb-2' : 'text-gray-500 hover:text-gray-900 pb-2'" class="transition-colors cursor-pointer">
                         All Items (<span x-text="tasks.length"></span>)
                     </button>
@@ -406,8 +406,10 @@
                 </div>
 
                 {{-- Search & Dropdown Filters --}}
-                <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
-                    <input type="text" x-model="searchQuery" placeholder="Search tasks or topics..." class="col-span-2 w-full sm:w-auto bg-gray-50 border border-gray-200/80 rounded-2xl px-3.5 py-2 text-xs outline-none focus:ring-2 focus:ring-blue-500">
+                <div class="m-filters grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
+                    <input type="text" x-model="searchQuery" placeholder="Search tasks or topics..." class="m-search col-span-2 w-full sm:w-auto bg-gray-50 border border-gray-200/80 rounded-2xl px-3.5 py-2 text-xs outline-none focus:ring-2 focus:ring-blue-500">
+
+                    <x-mobile-filter-button active="selectedClass !== 'all' || selectedSubject !== 'all' || selectedStatus !== 'all'" />
                     
                     <select x-model="selectedClass" class="w-full sm:w-auto bg-gray-50 border border-gray-200/80 rounded-2xl pl-3.5 pr-8 py-2 text-xs font-bold text-gray-700 outline-none cursor-pointer min-w-[130px]">
                         <option value="all">All Classes</option>
@@ -439,8 +441,47 @@
         </div>
 
         {{-- ── 3. MASTER TASKS & ASSESSMENTS TABLE ── --}}
-        <div class="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm space-y-4">
-            <div class="overflow-x-auto">
+        <div class="m-plain bg-white rounded-3xl p-6 border border-gray-100 shadow-sm space-y-4">
+            {{-- Phone list: tap a task for its details and actions --}}
+            <div class="m-only" x-data="{ openTask: null }">
+                <div class="m-list" x-show="filteredTasks.length > 0">
+                    <template x-for="tk in filteredTasks" :key="tk.id">
+                        <button type="button" class="m-row" @click="openTask = tk">
+                            <span class="m-avatar m-avatar--square"><x-mobile-icon name="tasks" /></span>
+                            <span class="m-row-body">
+                                <span class="m-row-title" x-text="tk.name"></span>
+                                <span class="m-row-sub" x-text="tk.subject"></span>
+                                <span class="m-row-sub" x-text="tk.dueDate + ', ' + tk.submissions.replaceAll(' ', '') + ' in'"></span>
+                            </span>
+                            <span class="m-pill" :class="{ 'm-pill--info': tk.status === 'Active', 'm-pill--good': tk.status === 'Completed', 'm-pill--bad': tk.status === 'Overdue' }" x-text="tk.status"></span>
+                        </button>
+                    </template>
+                </div>
+                <div class="m-list m-empty" x-show="filteredTasks.length === 0" x-cloak>No tasks found. Tap <strong>Create New Task</strong> to add one.</div>
+
+                <x-mobile-sheet show="openTask" label="Task details">
+                    <div class="flex items-center gap-3">
+                        <div class="flex-1 min-w-0">
+                            <h2 class="m-sheet-title" x-text="openTask?.name"></h2>
+                            <p class="m-row-sub" x-text="openTask?.type + ', ' + openTask?.subject"></p>
+                        </div>
+                        <button type="button" class="m-icon-btn" @click="openTask = null" aria-label="Close"><x-mobile-icon name="close" /></button>
+                    </div>
+                    <dl class="m-facts">
+                        <div><dt>Class</dt><dd x-text="openTask?.class"></dd></div>
+                        <div><dt>Due</dt><dd x-text="[openTask?.dueDate, openTask?.dueTime].filter(Boolean).join(', ')"></dd></div>
+                        <div><dt>Submitted</dt><dd x-text="openTask?.submissions + ' (' + openTask?.pct + '%)'"></dd></div>
+                        <div><dt>Status</dt><dd x-text="openTask?.status"></dd></div>
+                    </dl>
+                    <button type="button" class="m-btn m-btn--primary" @click.stop="selectedTask = openTask; openTask = null; showReviewModal = true">Review submissions</button>
+                    <div class="flex gap-2.5">
+                        <button type="button" class="m-btn m-btn--danger" x-show="openTask?.delete_url" @click.stop="const tk = openTask; openTask = null; deleteTask(tk)"><x-mobile-icon name="trash" /> Delete</button>
+                        <button type="button" class="m-btn" x-show="openTask &amp;&amp; openTask.type !== 'Quiz'" @click.stop="editingTask = JSON.parse(JSON.stringify(openTask)); openTask = null; showEditModal = true"><x-mobile-icon name="edit" /> Edit</button>
+                    </div>
+                </x-mobile-sheet>
+            </div>
+
+            <div class="max-md:hidden overflow-x-auto">
                 <table class="w-full text-left text-xs">
                     <thead>
                         <tr class="border-b border-gray-200 text-gray-400 uppercase font-black">
@@ -516,7 +557,7 @@
                 </table>
             </div>
 
-            <div class="flex items-center justify-between pt-3 border-t border-gray-100 text-xs">
+            <div class="flex items-center justify-between max-md:justify-center pt-3 max-md:pt-0 border-t max-md:border-0 border-gray-100 text-xs">
                 <span class="text-gray-400 font-semibold" x-text="`Showing ${filteredTasks.length} item(s)`"></span>
             </div>
         </div>
@@ -883,8 +924,8 @@
                 </div>
 
                 {{-- Stats Widget Bar --}}
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div class="p-4 bg-gray-50 rounded-2xl flex items-center gap-4">
+                <div class="grid grid-cols-2 md:grid-cols-3 gap-4 max-md:gap-2">
+                    <div class="p-4 bg-gray-50 rounded-2xl flex items-center gap-4 max-md:col-span-2">
                         <div class="w-16 h-16 rounded-full border-4 border-slate-900 flex items-center justify-center font-black text-gray-900 text-base shrink-0" x-text="selectedTask?.submittedCount || 0">
                         </div>
                         <div class="text-xs space-y-1">
@@ -914,7 +955,22 @@
                         </div>
                     </div>
 
-                    <div class="overflow-x-auto">
+                    {{-- Phone list: tap a student to mark their work --}}
+                    <div class="m-only m-list">
+                        <template x-for="(st, idx) in (selectedTask?.roster || [])" :key="idx">
+                            <button type="button" class="m-row" :disabled="selectedTask?.type === 'Quiz'" @click.stop="openGradingModal(st)">
+                                <span class="m-row-body">
+                                    <span class="m-row-title" x-text="st.name"></span>
+                                    <span class="m-row-sub" x-text="st.hasSubmission ? 'Submitted ' + st.submittedDate : (st.detailsText || 'No submission yet')"></span>
+                                    <span class="m-row-sub" x-show="st.marks &amp;&amp; st.marks !== '–'" x-text="'Marks: ' + st.marks"></span>
+                                </span>
+                                <span class="m-pill" :class="{ 'm-pill--warn': st.status === 'Submitted' || st.status === 'Late', 'm-pill--good': st.status === 'Reviewed' || st.status === 'Completed' }" x-text="st.status"></span>
+                            </button>
+                        </template>
+                        <div class="m-empty" x-show="!(selectedTask?.roster || []).length">No students enrolled in this class yet.</div>
+                    </div>
+
+                    <div class="max-md:hidden overflow-x-auto">
                         <table class="w-full text-left text-xs">
                             <thead>
                                 <tr class="border-b border-gray-200 text-gray-400 uppercase font-black">

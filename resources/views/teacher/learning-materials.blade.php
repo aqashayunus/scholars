@@ -56,7 +56,7 @@
         @endif
 
         {{-- ── HEADER SECTION ── --}}
-        <div class="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="m-head bg-white rounded-3xl p-6 border border-gray-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
                 <h1 class="font-heading font-black text-2xl text-gray-900">Learning Materials</h1>
                 <p class="text-xs text-gray-500 font-medium mt-0.5">Upload notes, worksheets, slides, and study documents for your enrolled classes.</p>
@@ -69,7 +69,7 @@
         </div>
 
         {{-- ── 1. TOP 3 KPI SUMMARY CARDS ── --}}
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="m-stats grid grid-cols-1 sm:grid-cols-3 gap-4">
             
             {{-- Total Materials --}}
             <div class="bg-white rounded-3xl p-5 border border-gray-100 shadow-sm flex items-center gap-4 hover:shadow-md transition-all">
@@ -109,13 +109,15 @@
         </div>
 
         {{-- ── 2. SEARCH & MULTI-DROPDOWN FILTER BAR ── --}}
-        <div class="bg-white rounded-3xl p-5 border border-gray-100 shadow-sm space-y-4">
-            <div class="flex flex-col xl:flex-row items-stretch xl:items-center gap-3">
+        <div class="m-plain bg-white rounded-3xl p-5 border border-gray-100 shadow-sm space-y-4">
+            <div class="m-filters flex flex-col xl:flex-row items-stretch xl:items-center gap-3">
                 {{-- Search Bar --}}
-                <div class="relative flex-1 min-w-[220px]">
+                <div class="m-search relative flex-1 min-w-[220px]">
                     <input type="text" x-model="searchQuery" placeholder="Search material..." class="w-full bg-gray-50 border border-gray-200/80 rounded-2xl pl-9 pr-4 py-2.5 text-xs outline-none focus:ring-2 focus:ring-blue-500">
                     <svg class="w-4 h-4 text-gray-400 absolute left-3 top-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                 </div>
+
+                <x-mobile-filter-button active="selectedClass !== 'all' || selectedSubject !== 'all' || selectedTopic !== 'all' || selectedStatus !== 'all'" />
 
                 {{-- Filter Dropdowns & Reset Button --}}
                 <div class="grid grid-cols-2 sm:grid-cols-4 xl:flex xl:items-center gap-2.5">
@@ -169,8 +171,57 @@
         </div>
 
         {{-- ── 3. LEARNING MATERIALS TABLE ── --}}
-        <div class="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm space-y-4">
-            <div class="overflow-x-auto">
+        <div class="m-plain bg-white rounded-3xl p-6 border border-gray-100 shadow-sm space-y-4">
+            {{-- Phone list: tap a file for its details and actions --}}
+            <div class="m-only" x-data="{ openMaterial: null }">
+                <div class="m-list" x-show="filteredMaterials.length > 0">
+                    <template x-for="mat in filteredMaterials" :key="mat.id">
+                        <button type="button" class="m-row" @click="openMaterial = mat">
+                            <span class="m-avatar m-avatar--square"><x-mobile-icon name="book" /></span>
+                            <span class="m-row-body">
+                                <span class="m-row-title" x-text="mat.name"></span>
+                                <span class="m-row-sub" x-text="mat.subject + ', ' + mat.type"></span>
+                            </span>
+                            <span class="m-pill" :class="mat.status === 'Published' ? 'm-pill--good' : 'm-pill--warn'" x-text="mat.status"></span>
+                        </button>
+                    </template>
+                </div>
+                <div class="m-list m-empty" x-show="filteredMaterials.length === 0" x-cloak>No learning materials found. Tap <strong>Upload Material</strong> to add one.</div>
+
+                <x-mobile-sheet show="openMaterial" label="Material details">
+                    <div class="flex items-center gap-3">
+                        <div class="flex-1 min-w-0">
+                            <h2 class="m-sheet-title" x-text="openMaterial?.name"></h2>
+                            <p class="m-row-sub" x-text="openMaterial?.file_name || openMaterial?.ext"></p>
+                        </div>
+                        <button type="button" class="m-icon-btn" @click="openMaterial = null" aria-label="Close"><x-mobile-icon name="close" /></button>
+                    </div>
+                    <dl class="m-facts">
+                        <div><dt>Class</dt><dd x-text="openMaterial?.class"></dd></div>
+                        <div><dt>Subject</dt><dd x-text="openMaterial?.subject"></dd></div>
+                        <div><dt>Topic</dt><dd x-text="openMaterial?.topic"></dd></div>
+                        <div><dt>Updated</dt><dd x-text="openMaterial?.updated"></dd></div>
+                        <div><dt>File size</dt><dd x-text="openMaterial?.size || '-'"></dd></div>
+                    </dl>
+                    <template x-if="openMaterial?.is_real">
+                        <div class="space-y-2.5">
+                            <a class="m-btn m-btn--primary" :href="openMaterial?.download_url" target="_blank" rel="noopener"><x-mobile-icon name="open" /> Open file</a>
+                            <div class="flex gap-2.5">
+                                <form method="POST" class="flex-1" :action="openMaterial?.delete_url" data-confirm="Are you sure you want to delete this material?" data-confirm-label="Delete">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="m-btn m-btn--danger"><x-mobile-icon name="trash" /> Delete</button>
+                                </form>
+                                <div class="flex-1">
+                                    <button type="button" class="m-btn" @click.stop="editingMaterial = JSON.parse(JSON.stringify(openMaterial)); editFileName = ''; openMaterial = null; showEditModal = true"><x-mobile-icon name="edit" /> Edit</button>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+                </x-mobile-sheet>
+            </div>
+
+            <div class="max-md:hidden overflow-x-auto">
                 <table class="w-full text-left text-xs">
                     <thead>
                         <tr class="border-b border-gray-200 text-gray-400 uppercase font-black">
@@ -228,7 +279,7 @@
                 </table>
             </div>
 
-            <div class="flex items-center justify-between pt-3 border-t border-gray-100 text-xs">
+            <div class="flex items-center justify-between max-md:justify-center pt-3 max-md:pt-0 border-t max-md:border-0 border-gray-100 text-xs">
                 <span class="text-gray-400 font-semibold" x-text="`Showing ${filteredMaterials.length} material(s)`"></span>
             </div>
         </div>

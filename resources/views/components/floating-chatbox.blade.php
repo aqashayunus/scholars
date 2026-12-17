@@ -42,7 +42,7 @@
          x-transition:leave="transition ease-in duration-200"
          x-transition:leave-start="opacity-100 scale-100 translate-y-0"
          x-transition:leave-end="opacity-0 scale-90 translate-y-6"
-         class="absolute bottom-16 right-0 w-[400px] max-w-[calc(100vw-2rem)] bg-white rounded-3xl shadow-[0_12px_48px_rgba(30,64,175,0.22)] border border-slate-100 flex flex-col overflow-hidden"
+         class="chat-window absolute bottom-16 right-0 w-[400px] max-w-[calc(100vw-2rem)] bg-white rounded-3xl shadow-[0_12px_48px_rgba(30,64,175,0.22)] border border-slate-100 flex flex-col overflow-hidden"
          style="height: min(590px, calc(100dvh - 160px));">
 
         {{-- ── CLEAR ALL CHATS CONFIRMATION MODAL ── --}}
@@ -1644,7 +1644,11 @@ function OlympiaChatWidget() {
                 headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': window.__CHAT_CONFIG__.csrf }
             })
             .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-            .then(d => { this.globalUnread = d.count || 0; })
+            .then(d => {
+                this.globalUnread = d.count || 0;
+                // The phone layout shows this on its own chat button in the top bar.
+                window.dispatchEvent(new CustomEvent('chat-unread', { detail: this.globalUnread }));
+            })
             .catch(() => {});
         },
 

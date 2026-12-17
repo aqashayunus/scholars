@@ -133,16 +133,16 @@
         {{-- ── WORKSPACE HEADER BAR ── --}}
         <div class="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
-                <div class="flex items-center gap-2 text-xs font-bold text-gray-400 mb-1">
+                <div class="max-md:hidden flex items-center gap-2 text-xs font-bold text-gray-400 mb-1">
                     <a href="{{ route('teacher.classes') }}" class="hover:text-blue-600">My Classes</a>
                     <span>/</span>
                     <span class="text-gray-700">{{ $course->subject->display_name ?? ($course->level . ' ' . ($course->subject->name ?? '')) }} – {{ $course->title }}</span>
                 </div>
-                <h1 class="font-heading font-black text-2xl text-gray-900">{{ $course->subject->display_name ?? ($course->level . ' ' . ($course->subject->name ?? '')) }} – {{ $course->title }}</h1>
+                <h1 class="font-heading font-black text-2xl max-md:text-lg text-gray-900">{{ $course->subject->display_name ?? ($course->level . ' ' . ($course->subject->name ?? '')) }} – {{ $course->title }}</h1>
                 <p class="text-xs text-gray-500 font-medium mt-0.5">Teacher: {{ $teacher->user->name ?? 'Teacher' }} • {{ $enrollmentCount }} {{ Str::plural('Student', $enrollmentCount) }}</p>
             </div>
 
-            <div class="flex items-center gap-2">
+            <div class="m-actions {{ ! empty($isLiveRunning) && $liveSession?->meeting_url ? '' : 'max-md:!hidden' }} flex items-center gap-2">
                 @if(isset($isLiveRunning) && $isLiveRunning && isset($liveSession) && $liveSession && $liveSession->meeting_url)
                     <a href="{{ $liveSession->meeting_url }}" target="_blank" class="py-2 px-4 bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs rounded-full shadow-sm hover:shadow transition-all inline-flex items-center gap-2 cursor-pointer">
                         <span class="w-2 h-2 rounded-full bg-white shrink-0"></span>
@@ -150,14 +150,14 @@
                         <svg class="w-3.5 h-3.5 opacity-90" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
                     </a>
                 @endif
-                <a href="{{ route('teacher.classes') }}" class="py-2.5 px-4 bg-gray-100 hover:bg-gray-200 text-gray-700 font-extrabold text-xs rounded-2xl transition-colors cursor-pointer">
+                <a href="{{ route('teacher.classes') }}" class="max-md:!hidden py-2.5 px-4 bg-gray-100 hover:bg-gray-200 text-gray-700 font-extrabold text-xs rounded-2xl transition-colors cursor-pointer">
                     ← Back to Classes
                 </a>
             </div>
         </div>
 
         {{-- ── 6 SUB-TABS NAVIGATION BAR ── --}}
-        <div class="bg-white rounded-2xl p-1.5 border border-gray-100 shadow-sm flex flex-wrap gap-1">
+        <div class="m-chips tab-scroll bg-white rounded-2xl p-1.5 border border-gray-100 shadow-sm flex flex-wrap gap-1">
             <button @click="tab = 'overview'" 
                     :class="tab === 'overview' ? 'bg-blue-600 text-white shadow-sm font-extrabold' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50 font-bold'"
                     class="px-5 py-2.5 rounded-xl text-xs transition-all cursor-pointer inline-flex items-center gap-2">
@@ -284,7 +284,7 @@
                     @endif
 
                     <div class="pt-2 text-center border-t border-amber-200/50">
-                        <button @click="tab = 'students'" class="text-xs font-extrabold text-amber-800 hover:underline cursor-pointer">
+                        <button @click="tab = 'students'" class="max-md:min-h-[44px] text-xs font-extrabold text-amber-800 hover:underline cursor-pointer">
                             View All Students →
                         </button>
                     </div>
@@ -302,7 +302,23 @@
                 </div>
             </div>
 
-            <div class="overflow-x-auto">
+            {{-- Phone list --}}
+            <div class="m-only -mx-4 -mb-4 border-t border-gray-100">
+                @forelse($course->enrollments as $enrollment)
+                    <div class="m-row">
+                        <span class="m-avatar">{{ collect(explode(' ', trim((string) ($enrollment->student->user->name ?? 'Student'))))->filter()->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->take(2)->join('') }}</span>
+                        <span class="m-row-body">
+                            <span class="m-row-title">{{ $enrollment->student->user->name ?? 'Student' }}</span>
+                            <span class="m-row-sub">{{ $enrollment->student->user->email ?? '' }}</span>
+                        </span>
+                        <span class="m-pill m-pill--info">{{ (int) ($enrollment->progress_pct ?? 0) }}% done</span>
+                    </div>
+                @empty
+                    <div class="m-empty">No students enrolled yet.</div>
+                @endforelse
+            </div>
+
+            <div class="max-md:hidden overflow-x-auto">
                 <table class="w-full text-left text-xs">
                     <thead>
                         <tr class="border-b border-gray-200 text-gray-400 uppercase font-black">
@@ -345,12 +361,12 @@
 
         {{-- ── TAB 3: MATERIALS TAB ── --}}
         <div x-show="tab === 'materials'" x-cloak class="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm space-y-4">
-            <div class="flex items-center justify-between">
+            <div class="flex items-center justify-between max-md:flex-col max-md:items-stretch max-md:gap-3">
                 <div>
                     <h3 class="font-heading font-black text-lg text-gray-900">Learning Materials & Notes</h3>
                     <p class="text-xs text-gray-500 font-medium">Uploaded study materials, slides, and worksheets for this class.</p>
                 </div>
-                <button @click="showUploadModal = true" class="py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs rounded-xl shadow-sm cursor-pointer inline-flex items-center gap-1.5">
+                <button @click="showUploadModal = true" class="py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs rounded-xl shadow-sm cursor-pointer inline-flex items-center justify-center gap-1.5">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
                     <span>Upload Material</span>
                 </button>
@@ -358,9 +374,9 @@
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 @forelse($course->learningMaterials ?? [] as $material)
-                    <div class="p-5 bg-gray-50 rounded-2xl border border-gray-100 flex items-center justify-between">
+                    <div class="p-5 bg-gray-50 rounded-2xl border border-gray-100 flex items-center justify-between max-md:gap-3">
                         <div class="flex items-center gap-3.5">
-                            <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-black text-xs">
+                            <div class="w-10 h-10 shrink-0 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-black text-xs">
                                 PDF
                             </div>
                             <div>
@@ -429,12 +445,12 @@
 
         {{-- ── TAB 4: TASKS TAB ── --}}
         <div x-show="tab === 'tasks'" x-cloak class="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm space-y-4">
-            <div class="flex items-center justify-between">
+            <div class="flex items-center justify-between max-md:flex-col max-md:items-stretch max-md:gap-3">
                 <div>
                     <h3 class="font-heading font-black text-lg text-gray-900">Tasks & Assessments</h3>
                     <p class="text-xs text-gray-500 font-medium">Manage homework, assignments, and quizzes for this class.</p>
                 </div>
-                <button @click="showTaskModal = true" class="py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs rounded-xl shadow-sm cursor-pointer inline-flex items-center gap-1.5">
+                <button @click="showTaskModal = true" class="py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs rounded-xl shadow-sm cursor-pointer inline-flex items-center justify-center gap-1.5">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
                     <span>Create Task</span>
                 </button>
@@ -446,7 +462,7 @@
                         $totalEnrolled = $course->enrollments->count() ?: 1;
                         $submitted = $assignment->results ? $assignment->results->count() : 0;
                     @endphp
-                    <div class="p-5 bg-gray-50 rounded-2xl border border-gray-100 flex items-center justify-between">
+                    <div class="p-5 bg-gray-50 rounded-2xl border border-gray-100 flex items-center justify-between max-md:gap-3">
                         <div>
                             <h4 class="font-bold text-sm text-gray-900">{{ $assignment->title }}</h4>
                             <p class="text-xs text-gray-500">Due: {{ $assignment->dueAt()?->format('d M Y, g:i A') ?? 'No deadline' }}</p>
@@ -547,11 +563,11 @@
                     </p>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-2">
+                <div class="m-actions flex flex-wrap items-center gap-2">
                     {{-- Session Switcher if multiple live classes --}}
                     @if($course->liveClasses->count() > 1)
-                        <form method="GET" action="{{ route('teacher.classes.show', $course->id) }}" class="inline">
-                            <select onchange="this.form.submit()" name="session_id" class="text-xs font-bold py-2 pl-3 pr-8 bg-gray-50 border border-gray-200 rounded-xl outline-none cursor-pointer min-w-[160px]">
+                        <form method="GET" action="{{ route('teacher.classes.show', $course->id) }}" class="inline max-md:!basis-full min-w-0">
+                            <select onchange="this.form.submit()" name="session_id" class="max-md:w-full text-xs font-bold py-2 pl-3 pr-8 bg-gray-50 border border-gray-200 rounded-xl outline-none cursor-pointer min-w-[160px]">
                                 @foreach($course->liveClasses->sortByDesc('scheduled_at') as $lc)
                                     <option value="{{ $lc->id }}" {{ ($activeSession && $activeSession->id === $lc->id) ? 'selected' : '' }}>
                                         {{ $lc->scheduled_at->format('d M') }} — {{ Str::limit($lc->title, 25) }}
@@ -611,8 +627,8 @@
                                         </template>
                                     </div>
                                     <div class="text-[11px] text-gray-500 flex items-center gap-2 mt-0.5">
-                                        <span x-text="rec.email"></span>
-                                        <span>•</span>
+                                        <span class="max-md:hidden" x-text="rec.email"></span>
+                                        <span class="max-md:hidden">•</span>
                                         <span :class="rec.joined_at !== 'Not Joined' ? 'text-emerald-600 font-semibold' : 'text-gray-400'"
                                               x-text="rec.joined_at !== 'Not Joined' ? 'Joined: ' + rec.joined_at : 'Never clicked join'"></span>
                                     </div>
@@ -621,31 +637,31 @@
 
                             {{-- Status Buttons & Remarks --}}
                             <div class="flex flex-wrap items-center gap-2">
-                                <div class="inline-flex rounded-xl shadow-2xs p-1 bg-white border border-gray-200 gap-1">
+                                <div class="inline-flex max-md:grid max-md:grid-cols-4 max-md:w-full rounded-xl shadow-2xs p-1 bg-white border border-gray-200 gap-1">
                                     <button type="button" @click="rec.status = 'attended'"
                                             :class="rec.status === 'attended' ? 'bg-emerald-600 text-white shadow-xs font-black' : 'text-gray-600 hover:bg-gray-50 font-bold'"
-                                            class="px-3 py-1.5 rounded-lg text-xs transition-all cursor-pointer">
+                                            class="px-3 max-md:px-1 py-1.5 rounded-lg text-xs transition-all cursor-pointer">
                                         Present
                                     </button>
                                     <button type="button" @click="rec.status = 'late'"
                                             :class="rec.status === 'late' ? 'bg-amber-500 text-white shadow-xs font-black' : 'text-gray-600 hover:bg-gray-50 font-bold'"
-                                            class="px-3 py-1.5 rounded-lg text-xs transition-all cursor-pointer">
+                                            class="px-3 max-md:px-1 py-1.5 rounded-lg text-xs transition-all cursor-pointer">
                                         Late
                                     </button>
                                     <button type="button" @click="rec.status = 'absent'"
                                             :class="rec.status === 'absent' ? 'bg-red-600 text-white shadow-xs font-black' : 'text-gray-600 hover:bg-gray-50 font-bold'"
-                                            class="px-3 py-1.5 rounded-lg text-xs transition-all cursor-pointer">
+                                            class="px-3 max-md:px-1 py-1.5 rounded-lg text-xs transition-all cursor-pointer">
                                         Absent
                                     </button>
                                     <button type="button" @click="rec.status = 'excused'"
                                             :class="rec.status === 'excused' ? 'bg-blue-600 text-white shadow-xs font-black' : 'text-gray-600 hover:bg-gray-50 font-bold'"
-                                            class="px-3 py-1.5 rounded-lg text-xs transition-all cursor-pointer">
+                                            class="px-3 max-md:px-1 py-1.5 rounded-lg text-xs transition-all cursor-pointer">
                                         Excused
                                     </button>
                                 </div>
 
                                 <input type="text" x-model="rec.remarks" placeholder="Optional remark (e.g. sick, audio issue)..."
-                                       class="text-xs p-2 bg-white rounded-xl border border-gray-200 outline-none w-48 focus:ring-1 focus:ring-blue-500 font-medium">
+                                       class="text-xs p-2 bg-white rounded-xl border border-gray-200 outline-none w-48 max-md:w-full focus:ring-1 focus:ring-blue-500 font-medium">
                             </div>
                         </div>
                     </template>
@@ -658,7 +674,7 @@
                 </div>
 
                 @if($course->enrollments->isNotEmpty())
-                    <div class="pt-3 flex items-center justify-between border-t border-gray-100">
+                    <div class="pt-3 flex items-center justify-between max-md:flex-col max-md:items-stretch max-md:gap-3 border-t border-gray-100">
                         <span class="text-xs text-gray-500 font-medium">
                             Changes take effect immediately and notify absent students/parents.
                         </span>

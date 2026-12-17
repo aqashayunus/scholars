@@ -86,7 +86,7 @@
         @endif
 
         {{-- ── TOP HEADER BAR ── --}}
-        <div class="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="m-head bg-white rounded-3xl p-6 border border-gray-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
                 <h1 class="font-heading font-black text-2xl text-gray-900">Class Recordings & Study Vault</h1>
                 <p class="text-xs text-gray-500 font-medium mt-0.5">Upload and manage replay videos so your students can catch up anytime.</p>
@@ -99,7 +99,7 @@
         </div>
 
         {{-- ── 1. KPI STATS CARDS ── --}}
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="m-stats grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div class="bg-white rounded-3xl p-5 border border-gray-100 shadow-sm flex items-center gap-3.5">
                 <div class="w-12 h-12 rounded-2xl bg-blue-600 text-white flex items-center justify-center font-bold text-sm shrink-0 shadow-md shadow-blue-500/20">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
@@ -146,12 +146,14 @@
         </div>
 
         {{-- ── 2. SEARCH & FILTER BAR ── --}}
-        <div class="bg-white rounded-3xl p-5 border border-gray-100 shadow-sm">
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div class="relative">
+        <div class="m-plain bg-white rounded-3xl p-5 border border-gray-100 shadow-sm">
+            <div class="m-filters grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div class="m-search relative">
                     <input type="text" x-model="searchQuery" placeholder="Search recording title or topic..." class="w-full bg-gray-50 border border-gray-200 rounded-2xl pl-9 pr-4 py-2.5 text-xs outline-none focus:ring-2 focus:ring-blue-500 font-medium">
                     <svg class="w-4 h-4 text-gray-400 absolute left-3 top-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                 </div>
+
+                <x-mobile-filter-button active="selectedClass !== 'all' || selectedSubject !== 'all'" />
 
                 <div>
                     <select x-model="selectedClass" class="w-full bg-gray-50 border border-gray-200 rounded-2xl pl-3.5 pr-9 py-2.5 text-xs font-bold text-gray-700 outline-none cursor-pointer">
