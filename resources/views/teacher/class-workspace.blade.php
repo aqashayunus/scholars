@@ -5,9 +5,6 @@
         $enrollmentCount = $course->enrollments->count();
         $materialsCount = $course->learningMaterials->count();
         $tasksCount = $course->assignments->count();
-        $attentionList = $course->enrollments->filter(function($e) {
-            return ($e->progress_pct < 60 && $e->progress_pct > 0);
-        });
 
         // Build active session attendance list
         $sessionAttendances = ($activeSession && $activeSession->attendances) 
@@ -244,7 +241,7 @@
                                 <span class="text-xs font-bold text-gray-500">{{ Str::plural('Student', $enrollmentCount) }}</span>
                             </div>
                             <div class="p-4 bg-gray-50 rounded-2xl border border-gray-100">
-                                <span class="text-2xl font-black text-emerald-600 block">{{ $avgAttendancePct }}%</span>
+                                <span class="text-2xl font-black text-emerald-600 block">{{ $avgAttendancePct === null ? '–' : $avgAttendancePct.'%' }}</span>
                                 <span class="text-xs font-bold text-gray-500">Attendance</span>
                             </div>
                             <div class="p-4 bg-gray-50 rounded-2xl border border-gray-100">
@@ -277,9 +274,14 @@
                         </div>
                     @else
                         <div class="py-8 text-center bg-white/70 rounded-2xl border border-amber-200/50 p-4">
-                            <span class="text-2xl block mb-1">✨</span>
-                            <p class="font-bold text-gray-800 text-xs">All on track • No alerts</p>
-                            <p class="text-[11px] text-gray-400 mt-0.5">All enrolled students are meeting performance targets.</p>
+                            @if($hasProgress && $enrollmentCount > 0)
+                                <span class="text-2xl block mb-1">✨</span>
+                                <p class="font-bold text-gray-800 text-xs">All on track • No alerts</p>
+                                <p class="text-[11px] text-gray-400 mt-0.5">Every student's progress is 60% or higher.</p>
+                            @else
+                                <p class="font-bold text-gray-800 text-xs">No progress to show yet</p>
+                                <p class="text-[11px] text-gray-400 mt-0.5">Progress is worked out from this class's quizzes.</p>
+                            @endif
                         </div>
                     @endif
 
@@ -305,13 +307,17 @@
             {{-- Phone list --}}
             <div class="m-only -mx-4 -mb-4 border-t border-gray-100">
                 @forelse($course->enrollments as $enrollment)
+                    @php $stats = $rosterStats[$enrollment->student_id]; @endphp
                     <div class="m-row">
                         <span class="m-avatar">{{ collect(explode(' ', trim((string) ($enrollment->student->user->name ?? 'Student'))))->filter()->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->take(2)->join('') }}</span>
                         <span class="m-row-body">
                             <span class="m-row-title">{{ $enrollment->student->user->name ?? 'Student' }}</span>
-                            <span class="m-row-sub">{{ $enrollment->student->user->email ?? '' }}</span>
+                            <span class="m-row-sub">{{ $stats['attendance'] === null ? 'No attendance yet' : 'Attendance '.$stats['attendance'].'%' }}</span>
+                            <span class="m-row-sub">{{ $stats['tasks_total'] ? $stats['tasks_done'].' of '.$stats['tasks_total'].' tasks done' : 'No tasks yet' }}</span>
                         </span>
-                        <span class="m-pill m-pill--info">{{ (int) ($enrollment->progress_pct ?? 0) }}% done</span>
+                        @if($hasProgress)
+                            <span class="m-pill m-pill--info">{{ (int) ($enrollment->progress_pct ?? 0) }}% progress</span>
+                        @endif
                     </div>
                 @empty
                     <div class="m-empty">No students enrolled yet.</div>
@@ -333,20 +339,21 @@
                         @forelse($course->enrollments as $enrollment)
                         @php
                             $progressPct = (int)($enrollment->progress_pct ?? 0);
-                            $completedLessons = $enrollment->completed_lessons ?? 0;
+                            $stats = $rosterStats[$enrollment->student_id];
+                            $ended = in_array($enrollment->status->value, \App\Models\Enrollment::ENDED, true);
                         @endphp
                         <tr class="hover:bg-gray-50">
                             <td class="py-3 px-4 font-bold text-gray-900">
                                 <span>{{ $enrollment->student->user->name ?? 'Student' }}</span>
                                 <span class="block text-[11px] text-gray-400 font-normal">{{ $enrollment->student->user->email ?? '' }}</span>
                             </td>
-                            <td class="py-3 px-4 text-emerald-600 font-black">100%</td>
-                            <td class="py-3 px-4 text-gray-600 font-bold">On Track</td>
+                            <td class="py-3 px-4 font-black {{ $stats['attendance'] === null ? 'text-gray-400' : ($stats['attendance'] >= 80 ? 'text-emerald-600' : 'text-red-600') }}">{{ $stats['attendance'] === null ? '–' : $stats['attendance'].'%' }}</td>
+                            <td class="py-3 px-4 text-gray-600 font-bold">{{ $stats['tasks_total'] ? $stats['tasks_done'].' / '.$stats['tasks_total'].' done' : '–' }}</td>
                             <td class="py-3 px-4 font-black">
-                                <span class="{{ $progressPct > 70 ? 'text-emerald-600' : ($progressPct > 30 ? 'text-amber-600' : 'text-gray-700') }}">{{ $progressPct }}%</span>
+                                <span class="{{ $progressPct > 70 ? 'text-emerald-600' : ($progressPct > 30 ? 'text-amber-600' : 'text-gray-700') }}">{{ $hasProgress ? $progressPct.'%' : '–' }}</span>
                             </td>
                             <td class="py-3 px-4 text-right">
-                                <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-black text-[10px]">Active</span>
+                                <span class="px-2.5 py-1 rounded-full {{ $ended ? 'bg-gray-100 text-gray-600' : 'bg-emerald-50 text-emerald-700' }} font-black text-[10px]">{{ $enrollment->status->label() }}</span>
                             </td>
                         </tr>
                         @empty
@@ -741,7 +748,7 @@
                 <div class="bg-white rounded-3xl p-5 border border-gray-100 shadow-sm flex items-center justify-between">
                     <div>
                         <span class="text-xs font-bold text-gray-400 uppercase tracking-wider block">Class Average Progress</span>
-                        <span class="text-3xl font-black text-gray-900">{{ $classAvgProgress }}%</span>
+                        <span class="text-3xl font-black text-gray-900">{{ $hasProgress ? $classAvgProgress.'%' : '–' }}</span>
                     </div>
                     <span class="px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-extrabold border border-blue-200/60">{{ $enrollmentCount }} {{ Str::plural('Student', $enrollmentCount) }}</span>
                 </div>
@@ -749,32 +756,33 @@
                 <div class="bg-white rounded-3xl p-5 border border-gray-100 shadow-sm flex items-center justify-between">
                     <div>
                         <span class="text-xs font-bold text-gray-400 uppercase tracking-wider block">Students Below Target</span>
-                        <span class="text-3xl font-black {{ $studentsBelowTarget > 0 ? 'text-red-600' : 'text-emerald-600' }}">{{ $studentsBelowTarget }}</span>
+                        <span class="text-3xl font-black {{ ! $hasProgress ? 'text-gray-900' : ($studentsBelowTarget > 0 ? 'text-red-600' : 'text-emerald-600') }}">{{ $hasProgress ? $studentsBelowTarget : '–' }}</span>
                     </div>
                     <span class="text-xs text-gray-500 font-semibold">(Progress &lt; 60%)</span>
                 </div>
             </div>
 
             <div class="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm space-y-4">
-                <h3 class="font-heading font-black text-base text-gray-900">Topic Mastery Breakdown ({{ $course->subject->display_name ?? $course->subject->name ?? 'Curriculum' }})</h3>
+                <h3 class="font-heading font-black text-base text-gray-900">Average Marks by Topic ({{ $course->subject->display_name ?? $course->subject->name ?? 'Curriculum' }})</h3>
 
-                @if($topics->isNotEmpty())
+                @if($topicMarks->isNotEmpty())
                     <div class="space-y-4 text-xs font-bold">
-                        @foreach($topics as $topic)
+                        @foreach($topicMarks as $topic)
+                            @php $low = $topic['pct'] < 60; @endphp
                             <div>
                                 <div class="flex justify-between mb-1">
-                                    <span>{{ $topic->title }}</span>
-                                    <span class="text-emerald-600 font-black">{{ $classAvgProgress > 0 ? $classAvgProgress : 100 }}%</span>
+                                    <span>{{ $topic['topic'] }} <span class="font-medium text-gray-500">({{ $topic['marked'] }} marked)</span></span>
+                                    <span class="{{ $low ? 'text-amber-600' : 'text-emerald-600' }} font-black">{{ $topic['pct'] }}%</span>
                                 </div>
                                 <div class="w-full bg-gray-100 rounded-full h-2">
-                                    <div class="bg-emerald-500 h-2 rounded-full" style="width: {{ $classAvgProgress > 0 ? $classAvgProgress : 100 }}%"></div>
+                                    <div class="{{ $low ? 'bg-amber-500' : 'bg-emerald-500' }} h-2 rounded-full" style="width: {{ $topic['pct'] }}%"></div>
                                 </div>
                             </div>
                         @endforeach
                     </div>
                 @else
                     <div class="py-6 text-center text-gray-400 text-xs font-medium">
-                        Standard curriculum topics will appear here as lessons progress.
+                        Topic averages appear here once you have marked some tasks.
                     </div>
                 @endif
             </div>

@@ -14,6 +14,7 @@ use App\Models\StudentQuiz;
 use App\Models\Teacher;
 use App\Models\TeacherEarning;
 use App\Models\TeachingGig;
+use App\Services\AttendanceService;
 use Illuminate\Support\Collection;
 
 class OverviewService
@@ -349,6 +350,7 @@ class OverviewService
             'subject.topics',
             'learningMaterials',
             'assignments.results',
+            'assignments.studentAssignments',
             'enrollments.student.user',
             'liveClasses' => fn ($q) => $q
                 ->when(! $isCourseTeacher, fn ($q2) => $q2->where('teacher_id', $teacher->id))
@@ -404,13 +406,50 @@ class OverviewService
 
         // Real attendance stats for this course
         $liveClassIds = $course->liveClasses->pluck('id');
-        $totalAttendanceRecords = StudentAttendance::whereIn('live_class_id', $liveClassIds)->count();
-        $presentRecords = StudentAttendance::whereIn('live_class_id', $liveClassIds)->whereIn('status', ['attended', 'late'])->count();
-        $avgAttendancePct = $totalAttendanceRecords > 0 ? (int) round(($presentRecords / $totalAttendanceRecords) * 100) : 100;
+        $attendance = app(AttendanceService::class);
+        $attendanceRecords = StudentAttendance::whereIn('live_class_id', $liveClassIds)->get();
+        $avgAttendancePct = $attendance->rate($attendanceRecords);
 
         // Class Progress Average & Below Target Count
         $classAvgProgress = $course->enrollments->count() > 0 ? (int) round($course->enrollments->avg('progress_pct') ?? 0) : 0;
-        $studentsBelowTarget = $course->enrollments->filter(fn ($e) => ($e->progress_pct ?? 0) < 60 && ($e->progress_pct ?? 0) > 0)->count();
+        // Progress comes from quizzes (CourseProgressService): without one, 0% means "not measured".
+        $hasProgress = $course->quizzes()->has('questions')->exists();
+        $attentionList = $hasProgress
+            ? $course->enrollments->filter(fn ($e) => ($e->progress_pct ?? 0) < 60)->sortBy('progress_pct')->values()
+            : collect();
+        $studentsBelowTarget = $attentionList->count();
+
+        // Each student's own attendance and tasks in this class.
+        $attendanceByStudent = $attendanceRecords->groupBy('student_id');
+        $rosterStats = $course->enrollments->mapWithKeys(function ($e) use ($course, $attendance, $attendanceByStudent) {
+            $results = $course->assignments->map(fn ($a) => [
+                'forStudent' => $a->assign_target !== 'selected',
+                'result' => $a->studentAssignments->firstWhere('student_id', $e->student_id),
+            ])->filter(fn (array $row) => $row['forStudent'] || $row['result'] !== null);
+
+            return [$e->student_id => [
+                'attendance' => $attendance->rate($attendanceByStudent->get($e->student_id, collect())),
+                'tasks_total' => $results->count(),
+                'tasks_done' => $results->filter(fn (array $row) => $row['result'] !== null && $row['result']->isHandedIn())->count(),
+            ]];
+        });
+
+        // Average marks per topic, from the tasks the teacher has marked.
+        $marksByTopic = [];
+        foreach ($course->assignments as $assignment) {
+            $topic = trim((string) $assignment->topic) ?: 'No topic set';
+            $outOf = max(1, (int) ($assignment->total_marks ?: 100));
+            foreach ($assignment->studentAssignments->whereNotNull('score') as $result) {
+                $marksByTopic[$topic][] = min(100, $result->score / $outOf * 100);
+            }
+        }
+        $topicMarks = collect($marksByTopic)
+            ->map(fn (array $marks, string|int $topic) => [
+                'topic' => (string) $topic,
+                'pct' => (int) round(array_sum($marks) / count($marks)),
+                'marked' => count($marks),
+            ])
+            ->sortBy('pct')->values();
 
         // Real Subject Topics
         $topics = $course->subject?->topics ?? collect();
@@ -459,7 +498,7 @@ class OverviewService
         return compact(
             'teacher', 'course', 'nextClass', 'activeSession', 'liveSession', 'isLiveRunning',
             'avgAttendancePct', 'classAvgProgress', 'studentsBelowTarget', 'topics', 'correctionRequests',
-            'attendanceEnrollments'
+            'attendanceEnrollments', 'attentionList', 'hasProgress', 'rosterStats', 'topicMarks'
         );
     }
 
@@ -496,10 +535,7 @@ class OverviewService
 
             // Attendance for this course
             $liveClassIds = $c->liveClasses->pluck('id');
-            $attRecords = StudentAttendance::whereIn('live_class_id', $liveClassIds)->get();
-            $courseAttPct = $attRecords->count() > 0
-                ? (int) round($attRecords->whereIn('status', ['attended', 'late'])->count() / $attRecords->count() * 100)
-                : 100;
+            $courseAttPct = app(AttendanceService::class)->rate(StudentAttendance::whereIn('live_class_id', $liveClassIds)->get());
 
             return [
                 'course_id' => $c->id,
@@ -535,7 +571,7 @@ class OverviewService
             ->count();
 
         $totalExpectedSubmissions = StudentAssignment::whereHas('assignment', fn ($q) => $q->whereIn('course_id', $courseIds))->count();
-        $tasksCompletedPct = $totalExpectedSubmissions > 0 ? (int) round(($totalSubmissions / $totalExpectedSubmissions) * 100) : 100;
+        $tasksCompletedPct = $totalExpectedSubmissions > 0 ? (int) round(($totalSubmissions / $totalExpectedSubmissions) * 100) : null;
 
         $totalLiveClassesHeld = LiveClass::where(function ($q) use ($courseIds, $teacher) {
             $q->taughtBy($teacher, $courseIds);

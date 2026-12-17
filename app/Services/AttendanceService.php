@@ -15,6 +15,7 @@ use App\Models\UserNotification;
 use App\Services\Student\ClassScheduleService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class AttendanceService
@@ -283,6 +284,27 @@ class AttendanceService
             'absent_pct' => $absentPct,
             'pending_pct' => $pendingPct,
         ];
+    }
+
+    /**
+     * Attendance rate of a set of records, by the same rules as
+     * getStudentAttendanceStats(): late counts as present, "pending
+     * verification" is left out, excused only counts if the admin setting says
+     * so. Null when nothing has been marked yet, so a page can say so instead
+     * of showing a made-up percentage.
+     *
+     * @param  Collection<int, StudentAttendance>  $records
+     */
+    public function rate(Collection $records): ?int
+    {
+        $present = $records->whereIn('status', [StudentAttendance::STATUS_ATTENDED, StudentAttendance::STATUS_LATE])->count();
+        $counted = $present + $records->where('status', StudentAttendance::STATUS_ABSENT)->count();
+
+        if ((bool) Setting::get('attendance.excused_in_denominator', 0)) {
+            $counted += $records->where('status', StudentAttendance::STATUS_EXCUSED)->count();
+        }
+
+        return $counted > 0 ? (int) round($present / $counted * 100) : null;
     }
 
     /**

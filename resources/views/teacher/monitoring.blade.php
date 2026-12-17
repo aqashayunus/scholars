@@ -300,7 +300,7 @@
                                     </div>
                                     <div class="flex justify-between mt-1 text-[10px] text-gray-400 font-semibold">
                                         <span>{{ $c['enrolled'] }} enrolled students</span>
-                                        <span>{{ $c['tasks_count'] }} task(s) assigned • {{ $c['att_pct'] }}% attendance</span>
+                                        <span>{{ $c['tasks_count'] }} task(s) assigned • {{ $c['att_pct'] === null ? 'no attendance yet' : $c['att_pct'].'% attendance' }}</span>
                                     </div>
                                 </div>
                             @empty
@@ -318,7 +318,7 @@
                                 <span class="text-[10px] text-gray-400 font-bold">Tasks Assigned</span>
                             </div>
                             <div class="p-3 bg-gray-50 rounded-2xl">
-                                <span class="font-black text-emerald-600 text-base block">{{ $tasksCompletedPct }}%</span>
+                                <span class="font-black text-emerald-600 text-base block">{{ $tasksCompletedPct === null ? '–' : $tasksCompletedPct.'%' }}</span>
                                 <span class="text-[10px] text-gray-400 font-bold">Tasks Submitted</span>
                             </div>
                             <div class="p-3 bg-gray-50 rounded-2xl">
