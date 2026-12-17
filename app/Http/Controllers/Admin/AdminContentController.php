@@ -12,6 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class AdminContentController extends Controller
 {
@@ -65,8 +66,10 @@ class AdminContentController extends Controller
         $back = redirect()->to(route('admin.dashboard').'#content')->with('content_subtab', 'announcement');
 
         $validator = Validator::make($request->all(), [
-            'bar_headline' => 'required|string|max:60',
-            'bar_message' => 'nullable|string|max:140',
+            'bar_messages' => 'required|array|min:1|max:'.AnnouncementBar::MAX_MESSAGES,
+            'bar_messages.*.icon' => ['nullable', Rule::in(AnnouncementBar::ICONS)],
+            'bar_messages.*.headline' => 'required|string|max:60',
+            'bar_messages.*.text' => 'nullable|string|max:100',
             'bar_button_label' => 'nullable|string|max:30',
             'bar_button_link' => ['nullable', 'required_with:bar_button_label', 'string', 'max:255', 'regex:#^(https?://|/(?!/))\S*$#i'],
             'bar_starts_on' => 'nullable|date_format:Y-m-d',
@@ -75,7 +78,8 @@ class AdminContentController extends Controller
             'bar_button_link.regex' => 'The button link must start with / or https://.',
             'bar_ends_on.after_or_equal' => 'The last day cannot be before the first day.',
         ], [
-            'bar_headline' => 'bold text', 'bar_message' => 'message', 'bar_button_label' => 'button text',
+            'bar_messages' => 'messages', 'bar_messages.*.icon' => 'icon', 'bar_messages.*.headline' => 'bold text',
+            'bar_messages.*.text' => 'message', 'bar_button_label' => 'button text',
             'bar_button_link' => 'button link', 'bar_starts_on' => 'first day', 'bar_ends_on' => 'last day',
         ]);
 
@@ -84,10 +88,10 @@ class AdminContentController extends Controller
         }
 
         $values = ['enabled' => $request->boolean('bar_enabled') ? '1' : '0'];
-        foreach (['headline', 'message', 'button_label', 'button_link', 'starts_on', 'ends_on'] as $field) {
+        foreach (['button_label', 'button_link', 'starts_on', 'ends_on'] as $field) {
             $values[$field] = $request->input('bar_'.$field);
         }
-        AnnouncementBar::save($values);
+        AnnouncementBar::save($values, $request->input('bar_messages'));
 
         return $back->with('success', 'Announcement bar saved.');
     }

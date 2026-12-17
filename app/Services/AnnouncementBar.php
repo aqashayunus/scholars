@@ -5,20 +5,28 @@ namespace App\Services;
 use App\Models\Setting;
 
 /**
- * The promotion bar above the homepage menu. Edited in Admin > Content & Media
- * and kept in the settings table; off until an admin switches it on.
+ * The promotion bar above the homepage menu: one to five messages that take
+ * turns, with one button. Edited in Admin > Content & Media and kept in the
+ * settings table; off until an admin switches it on.
  */
 class AnnouncementBar
 {
-    /** Starting text per field, used until an admin saves their own. */
+    public const MAX_MESSAGES = 5;
+
+    public const ICONS = ['📢', '🏷️', '🎁', '⏰', '⭐', '🎓'];
+
+    /** Starting values per field, used until an admin saves their own. */
     private const DEFAULTS = [
         'enabled' => '0',
-        'headline' => 'JANUARY 2027 INTAKE NOW OPEN!',
-        'message' => 'Live Online Tuition (Form 1 – Form 5) • Early Bird from RM199 for your first month',
         'button_label' => 'Register Now',
         'button_link' => '/register',
         'starts_on' => '',
         'ends_on' => '',
+    ];
+
+    private const DEFAULT_MESSAGES = [
+        ['icon' => '📢', 'headline' => 'JANUARY 2027 INTAKE NOW OPEN!', 'text' => 'Live Online Tuition (Year 4 – Form 5)'],
+        ['icon' => '🏷️', 'headline' => 'EARLY BIRD OFFER', 'text' => 'RM20 off your first month'],
     ];
 
     /** @return array<string, string> */
@@ -32,12 +40,24 @@ class AnnouncementBar
         return $settings;
     }
 
-    /** @param array<string, string|null> $values */
-    public static function save(array $values): void
+    /** @return list<array{icon: string, headline: string, text: string}> */
+    public static function messages(): array
+    {
+        $saved = json_decode((string) Setting::get('announcement_bar_messages', ''), true);
+
+        return is_array($saved) && $saved !== [] ? self::clean($saved) : self::DEFAULT_MESSAGES;
+    }
+
+    /**
+     * @param  array<string, string|null>  $values
+     * @param  array<mixed>  $messages
+     */
+    public static function save(array $values, array $messages): void
     {
         foreach (array_keys(self::DEFAULTS) as $field) {
             Setting::set('announcement_bar_'.$field, (string) ($values[$field] ?? ''), 'content', 'Announcement Bar '.str_replace('_', ' ', $field));
         }
+        Setting::set('announcement_bar_messages', json_encode(self::clean($messages), JSON_UNESCAPED_UNICODE), 'content', 'Announcement Bar messages');
     }
 
     /** On, and today is inside the dates (both days included; empty = no limit). */
@@ -49,5 +69,18 @@ class AnnouncementBar
         return $bar['enabled'] === '1'
             && ($bar['starts_on'] === '' || $today >= $bar['starts_on'])
             && ($bar['ends_on'] === '' || $today <= $bar['ends_on']);
+    }
+
+    /**
+     * @param  array<mixed>  $messages
+     * @return list<array{icon: string, headline: string, text: string}>
+     */
+    public static function clean(array $messages): array
+    {
+        return array_values(array_map(fn ($m) => [
+            'icon' => (string) ($m['icon'] ?? ''),
+            'headline' => (string) ($m['headline'] ?? ''),
+            'text' => (string) ($m['text'] ?? ''),
+        ], array_filter($messages, 'is_array')));
     }
 }

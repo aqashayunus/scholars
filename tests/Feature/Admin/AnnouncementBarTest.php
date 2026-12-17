@@ -19,8 +19,10 @@ class AnnouncementBarTest extends TestCase
     {
         return array_merge([
             'bar_enabled' => '1',
-            'bar_headline' => 'INTAKE OPEN!',
-            'bar_message' => 'Form 1 to Form 5',
+            'bar_messages' => [
+                ['icon' => '📢', 'headline' => 'INTAKE OPEN!', 'text' => 'Year 4 to Form 5'],
+                ['icon' => '', 'headline' => 'SECOND ONE', 'text' => ''],
+            ],
             'bar_button_label' => 'Join Us',
             'bar_button_link' => '/pricing',
             'bar_starts_on' => '',
@@ -45,7 +47,7 @@ class AnnouncementBarTest extends TestCase
             ->assertSessionHas('success')->assertSessionHas('content_subtab', 'announcement');
 
         $this->get(route('home'))->assertSee(self::MARKER, false)->assertSee('INTAKE OPEN!')
-            ->assertSee('Form 1 to Form 5')->assertSee('Join Us')->assertSee('href="'.url('/pricing').'"', false);
+            ->assertSee('Year 4 to Form 5')->assertSee('SECOND ONE')->assertSee('Join Us')->assertSee('href="'.url('/pricing').'"', false);
         $this->get(route('about'))->assertOk()->assertDontSee(self::MARKER, false);
         $this->get(route('admin.dashboard'))->assertOk()->assertSee('Save Announcement Bar');
     }
@@ -79,7 +81,11 @@ class AnnouncementBarTest extends TestCase
     public static function badInput(): array
     {
         return [
-            'no bold text' => [['bar_headline' => ''], 'bar_headline'],
+            'no messages' => [['bar_messages' => []], 'bar_messages'],
+            'messages not a list' => [['bar_messages' => 'text'], 'bar_messages'],
+            'no bold text' => [['bar_messages' => [['headline' => '', 'text' => 'Hi']]], 'bar_messages.0.headline'],
+            'too many messages' => [['bar_messages' => array_fill(0, 6, ['headline' => 'Hi'])], 'bar_messages'],
+            'unknown icon' => [['bar_messages' => [['icon' => 'x', 'headline' => 'Hi']]], 'bar_messages.0.icon'],
             'script link' => [['bar_button_link' => 'javascript:alert(1)'], 'bar_button_link'],
             'button without a link' => [['bar_button_link' => ''], 'bar_button_link'],
             'ends before it starts' => [['bar_starts_on' => '2027-01-05', 'bar_ends_on' => '2027-01-01'], 'bar_ends_on'],
@@ -88,7 +94,7 @@ class AnnouncementBarTest extends TestCase
 
     public function test_text_is_escaped(): void
     {
-        $this->save(['bar_headline' => '<b>Hi</b>']);
+        $this->save(['bar_messages' => [['headline' => '<b>Hi</b>']]]);
 
         $this->get(route('home'))->assertSee('&lt;b&gt;Hi&lt;/b&gt;', false);
     }
