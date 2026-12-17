@@ -47,11 +47,11 @@ class OverviewService
             ->whereBetween('scheduled_at', [$start, $end])
         )->get();
 
-        $total = $records->count();
+        $total = $records->where('status', '!=', StudentAttendance::STATUS_PENDING)->count();
         $attended = $records->whereIn('status', ['attended', 'late'])->count();
         $absent = $records->where('status', 'absent')->count();
         $late = $records->where('status', 'late')->count();
-        $pct = $total > 0 ? round($attended / $total * 100) : 0;
+        $pct = app(AttendanceService::class)->rate($records); // null: nothing marked yet
 
         return compact('total', 'attended', 'absent', 'late', 'pct');
     }
@@ -93,6 +93,8 @@ class OverviewService
             ->unique(fn ($sq) => $sq->student_id.':'.$sq->quiz->course_id)
             ->keyBy(fn ($sq) => $sq->student_id.':'.$sq->quiz->course_id);
 
+        $attendance = app(AttendanceService::class);
+
         foreach ($teacher->courses as $course) {
             foreach ($course->enrollments as $enrollment) {
                 $student = $enrollment->student;
@@ -109,11 +111,12 @@ class OverviewService
 
                 $key = $sid.':'.$course->id;
 
-                // Real attendance this month
+                // Real attendance this month. Null when nothing has been marked yet:
+                // that is not 0%, and must not flag the student.
                 $attRecords = $attByKey->get($key, collect());
-                $attTotal = $attRecords->count();
+                $attTotal = $attRecords->where('status', '!=', StudentAttendance::STATUS_PENDING)->count();
                 $attAttended = $attRecords->whereIn('status', ['attended', 'late'])->count();
-                $attPct = $attTotal > 0 ? round($attAttended / $attTotal * 100) : 0;
+                $attPct = $attendance->rate($attRecords);
 
                 // Real progress
                 $progressPct = (int) ($enrollment->progress_pct ?? 0);
@@ -131,7 +134,7 @@ class OverviewService
                 // Determine status
                 $category = 'good';
                 $status = 'Good';
-                if ($attPct < 80 || $progressPct < 60) {
+                if (($attPct !== null && $attPct < 80) || $progressPct < 60) {
                     $category = 'attention';
                     $status = 'Needs Attention';
                 }
@@ -153,6 +156,7 @@ class OverviewService
                     'subject' => $courseInfo['subject'],
                     'courses' => [$courseInfo],
                     'attendance' => $attPct,
+                    'attendance_text' => $attPct === null ? 'No attendance yet' : $attPct.'%',
                     // The records behind the attendance percentage (this month) and the task counts.
                     'total_classes' => $attTotal,
                     'attended_count' => $attAttended,

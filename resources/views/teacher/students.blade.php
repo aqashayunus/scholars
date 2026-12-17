@@ -43,7 +43,7 @@
         },
         exportCsv() {
             const rows = [['Student', 'ID', 'Year / Form', 'Subject', 'Attendance %', 'Progress %', 'Pending Tasks', 'Latest Assessment', 'Status']]
-                .concat(this.filteredStudents.map(s => [s.name, s.id, this.courseText(s, 'level'), this.courseText(s, 'subject'), s.attendance, s.progress, parseInt(s.pendingTasks), s.latestAssessment, s.status]));
+                .concat(this.filteredStudents.map(s => [s.name, s.id, this.courseText(s, 'level'), this.courseText(s, 'subject'), s.attendance_text, s.progress, parseInt(s.pendingTasks), s.latestAssessment, s.status]));
             // A leading = + - or @ would run as a formula in Excel.
             const cell = v => '&quot;' + String(v).replace(/^[=+\-@]/, '\'$&').replaceAll('&quot;', '&quot;&quot;') + '&quot;';
             const link = document.createElement('a');
@@ -189,7 +189,7 @@
                             <span class="m-row-body">
                                 <span class="m-row-title" x-text="st.name"></span>
                                 <span class="m-row-sub" x-text="st.courses.length > 1 ? st.courses.length + ' subjects' : courseText(st, 'subject')"></span>
-                                <span class="m-row-sub" x-text="'Attendance ' + st.attendance + '%'"></span>
+                                <span class="m-row-sub" x-text="st.attendance === null ? st.attendance_text : 'Attendance ' + st.attendance_text"></span>
                             </span>
                             <span class="m-pill" :class="{ 'm-pill--warn': st.status === 'Needs Attention', 'm-pill--good': st.status === 'Good', 'm-pill--bad': st.status === 'Intervention' }" x-text="st.status === 'Needs Attention' ? 'Attention' : st.status"></span>
                         </button>
@@ -231,8 +231,8 @@
                                     <p class="text-[10px] text-gray-400" x-text="courseText(st, 'subject')"></p>
                                 </td>
                                 <td class="py-3.5 px-4">
-                                    <span class="font-black text-emerald-600" x-text="st.attendance + '%'"></span>
-                                    <div class="w-16 bg-gray-100 rounded-full h-1 mt-1"><div class="bg-emerald-500 h-1 rounded-full" :style="'width: ' + st.attendance + '%'"></div></div>
+                                    <span class="font-black" :class="st.attendance === null ? 'text-gray-500' : 'text-emerald-600'" x-text="st.attendance_text"></span>
+                                    <div class="w-16 bg-gray-100 rounded-full h-1 mt-1" x-show="st.attendance !== null"><div class="bg-emerald-500 h-1 rounded-full" :style="'width: ' + (st.attendance ?? 0) + '%'"></div></div>
                                 </td>
                                 <td class="py-3.5 px-4">
                                     <span class="font-black text-blue-600" x-text="st.progress + '%'"></span>
@@ -288,7 +288,7 @@
                 {{-- 4 Mini KPI Cards --}}
                 <div class="grid grid-cols-4 max-md:grid-cols-2 gap-2 text-center text-xs">
                     <div class="p-3 bg-gray-50 rounded-2xl">
-                        <span class="font-black text-emerald-600 text-base block" x-text="selectedStudent?.attendance + '%'"></span>
+                        <span class="font-black text-base block" :class="selectedStudent?.attendance == null ? 'text-gray-500' : 'text-emerald-600'" x-text="selectedStudent?.attendance == null ? '–' : selectedStudent.attendance + '%'"></span>
                         <span class="text-[10px] text-gray-400 font-bold">Attendance</span>
                     </div>
 

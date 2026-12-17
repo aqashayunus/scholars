@@ -31,8 +31,8 @@
         },
         get attendanceRows() {
             return Object.values(this.studentsData).filter(s => {
-                if (this.attendanceFilter === 'good') return (s.attendance || 0) >= 80;
-                if (this.attendanceFilter === 'attention') return (s.attendance || 0) < 80;
+                if (this.attendanceFilter === 'good') return s.attendance !== null && s.attendance >= 80;
+                if (this.attendanceFilter === 'attention') return s.attendance !== null && s.attendance < 80;
                 if (this.attendanceFilter === 'absent') return (s.absent_count || 0) > 0;
                 return true;
             });
@@ -70,7 +70,7 @@
                     '&quot;' + (s.name || '').replace(/&quot;/g, '&quot;&quot;') + '&quot;',
                     '&quot;' + (s.class || '') + '&quot;',
                     '&quot;' + (s.subject || '') + '&quot;',
-                    s.attendance + '%',
+                    s.attendance_text,
                     s.progress + '%',
                     s.completed_tasks ?? 0,
                     s.pending_tasks ?? 0,
@@ -123,9 +123,9 @@
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
                 </div>
                 <div>
-                    <p class="text-2xl font-black text-gray-900">{{ $attStats['pct'] ?? 100 }}%</p>
+                    <p class="text-2xl font-black text-gray-900">{{ isset($attStats['pct']) ? $attStats['pct'].'%' : '–' }}</p>
                     <p class="text-xs font-bold text-gray-400">Overall Attendance</p>
-                    <p class="text-[11px] text-gray-500 font-medium">{{ $attStats['period_label'] ?? '0/0' }}</p>
+                    <p class="text-[11px] text-gray-500 font-medium">{{ $attStats['attended'] }} / {{ $attStats['total'] }} this month</p>
                 </div>
             </div>
 
@@ -359,7 +359,7 @@
                         {{-- 4 Stat Pills --}}
                         <div class="grid grid-cols-4 max-md:grid-cols-2 gap-2 text-center text-xs" x-show="currentStudent">
                             <div class="p-2.5 bg-gray-50 rounded-2xl">
-                                <span class="font-black text-emerald-600 text-sm block" x-text="(currentStudent?.attendance ?? 100) + '%'"></span>
+                                <span class="font-black text-sm block" :class="currentStudent?.attendance == null ? 'text-gray-500' : 'text-emerald-600'" x-text="currentStudent?.attendance == null ? '–' : currentStudent.attendance + '%'"></span>
                                 <span class="text-[9px] text-gray-400 font-bold">Attendance</span>
                             </div>
                             <div class="p-2.5 bg-gray-50 rounded-2xl">
@@ -464,9 +464,9 @@
                             <span class="m-avatar" x-text="st.initials"></span>
                             <span class="m-row-body">
                                 <span class="m-row-title" x-text="st.name"></span>
-                                <span class="m-row-sub" x-text="st.attended_count + ' of ' + st.total_classes + ' classes' + (st.absent_count > 0 ? ', ' + st.absent_count + ' absent' : '')"></span>
+                                <span class="m-row-sub" x-text="st.attendance === null ? 'No attendance yet' : st.attended_count + ' of ' + st.total_classes + ' classes' + (st.absent_count > 0 ? ', ' + st.absent_count + ' absent' : '')"></span>
                             </span>
-                            <span class="m-pill" :class="st.attendance >= 80 ? 'm-pill--good' : 'm-pill--bad'" x-text="st.attendance + '%'"></span>
+                            <span class="m-pill" x-show="st.attendance !== null" :class="st.attendance >= 80 ? 'm-pill--good' : 'm-pill--bad'" x-text="st.attendance + '%'"></span>
                         </button>
                     </template>
                     <div class="m-empty" x-show="attendanceRows.length === 0">No students match this filter.</div>
@@ -505,12 +505,12 @@
                                     <td class="py-3.5">
                                         <div class="w-32 space-y-1">
                                             <div class="flex justify-between text-[11px] font-black">
-                                                <span :class="st.attendance >= 80 ? 'text-emerald-700' : 'text-rose-700'" x-text="st.attendance + '%'"></span>
+                                                <span :class="st.attendance === null ? 'text-gray-500' : (st.attendance >= 80 ? 'text-emerald-700' : 'text-rose-700')" x-text="st.attendance_text"></span>
                                             </div>
                                             <div class="w-full bg-gray-100 rounded-full h-1.5 overflow-hidden">
                                                 <div class="h-1.5 rounded-full" 
                                                      :class="st.attendance >= 80 ? 'bg-emerald-500' : 'bg-rose-500'" 
-                                                     :style="'width: ' + st.attendance + '%'"></div>
+                                                     :style="'width: ' + (st.attendance ?? 0) + '%'"></div>
                                             </div>
                                         </div>
                                     </td>
@@ -671,7 +671,7 @@
 
                             <div class="grid grid-cols-3 gap-2 text-center text-xs">
                                 <div class="p-2.5 bg-white rounded-xl border border-gray-100">
-                                    <span class="font-black text-gray-900 block text-xs">{{ $st['attendance'] }}%</span>
+                                    <span class="font-black text-gray-900 block text-xs">{{ $st['attendance'] === null ? '–' : $st['attendance'].'%' }}</span>
                                     <span class="text-[9px] text-gray-400 font-bold">Attendance</span>
                                 </div>
                                 <div class="p-2.5 bg-white rounded-xl border border-gray-100">

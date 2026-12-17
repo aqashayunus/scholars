@@ -102,7 +102,7 @@
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
                 </div>
                 <div>
-                    <p class="text-xl font-black text-emerald-600">{{ $attStats['pct'] ?? 0 }}%</p>
+                    <p class="text-xl font-black text-emerald-600">{{ isset($attStats['pct']) ? $attStats['pct'].'%' : '–' }}</p>
                     <p class="text-[11px] font-bold text-gray-400">Attendance Rate</p>
                     <p class="text-[10px] text-gray-500 font-medium">{{ $attStats['attended'] ?? 0 }} / {{ $attStats['total'] ?? 0 }} this month</p>
                 </div>

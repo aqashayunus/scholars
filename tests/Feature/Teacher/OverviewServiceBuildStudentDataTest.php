@@ -86,9 +86,28 @@ class OverviewServiceBuildStudentDataTest extends TestCase
         $this->assertSame('90%', $bySid[$sidX]['latestAssessment']);
 
         // Student Y has no attendance, no tasks, no quizzes anywhere.
-        $this->assertSame(0, $bySid[$sidY]['attendance']);
+        // No attendance is "not known yet", not 0%.
+        $this->assertNull($bySid[$sidY]['attendance']);
+        $this->assertSame('No attendance yet', $bySid[$sidY]['attendance_text']);
         $this->assertSame('0 Pending', $bySid[$sidY]['pendingTasks']);
         $this->assertSame('–', $bySid[$sidY]['latestAssessment']);
+    }
+
+    public function test_attendance_flags_a_student_only_once_it_has_been_marked(): void
+    {
+        $teacher = Teacher::factory()->create();
+        $course = Course::factory()->create(['teacher_id' => $teacher->id]);
+        $student = Student::factory()->create();
+        Enrollment::factory()->create(['student_id' => $student->id, 'course_id' => $course->id, 'progress_pct' => 90]);
+        $class = LiveClass::create(['course_id' => $course->id, 'teacher_id' => $teacher->id, 'title' => 'C', 'scheduled_at' => now()->startOfMonth()->addDay(), 'duration_minutes' => 60]);
+        $record = StudentAttendance::create(['student_id' => $student->id, 'live_class_id' => $class->id, 'status' => 'pending_verification']);
+
+        $row = fn () => app(OverviewService::class)->buildStudentData($teacher->fresh())[0];
+
+        $this->assertSame([null, 'Good'], [$row()['attendance'], $row()['status']]);
+
+        $record->update(['status' => 'absent']);
+        $this->assertSame([0, 'Needs Attention'], [$row()['attendance'], $row()['status']]);
     }
 
     /**
