@@ -2,7 +2,7 @@
     <x-slot name="title">Student Monitoring - Teacher Portal</x-slot>
 
     @php
-        $avgProgress = count($allStudents ?? []) > 0 ? (int) round(collect($allStudents)->avg('progress')) : 0;
+        $avgProgress = collect($allStudents ?? [])->avg('progress'); // null: no class has a quiz yet
         $needAttentionCount = count($attentionStudents ?? []);
         $interventionCount = count($interventionStudents ?? []);
     @endphp
@@ -40,7 +40,7 @@
         get progressRows() {
             return Object.values(this.studentsData).filter(s => {
                 if (this.progressFilter === 'high') return (s.progress || 0) >= 75;
-                if (this.progressFilter === 'low') return (s.progress || 0) < 60;
+                if (this.progressFilter === 'low') return s.progress !== null && s.progress < 60;
                 return true;
             });
         },
@@ -71,7 +71,7 @@
                     '&quot;' + (s.class || '') + '&quot;',
                     '&quot;' + (s.subject || '') + '&quot;',
                     s.attendance_text,
-                    s.progress + '%',
+                    s.progress_text,
                     s.completed_tasks ?? 0,
                     s.pending_tasks ?? 0,
                     s.latestAssessment || '–',
@@ -135,7 +135,7 @@
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
                 </div>
                 <div>
-                    <p class="text-2xl font-black text-gray-900">{{ $avgProgress }}%</p>
+                    <p class="text-2xl font-black text-gray-900">{{ $avgProgress === null ? '–' : round($avgProgress).'%' }}</p>
                     <p class="text-xs font-bold text-gray-400">Avg. Student Progress</p>
                     <p class="text-[11px] text-gray-500 font-medium">{{ count($allStudents ?? []) }} enrolled students</p>
                 </div>
@@ -363,7 +363,7 @@
                                 <span class="text-[9px] text-gray-400 font-bold">Attendance</span>
                             </div>
                             <div class="p-2.5 bg-gray-50 rounded-2xl">
-                                <span class="font-black text-blue-600 text-sm block" x-text="(currentStudent?.progress ?? 0) + '%'"></span>
+                                <span class="font-black text-blue-600 text-sm block" x-text="currentStudent?.progress == null ? '–' : currentStudent.progress + '%'"></span>
                                 <span class="text-[9px] text-gray-400 font-bold">Progress</span>
                             </div>
                             <div class="p-2.5 bg-gray-50 rounded-2xl">
@@ -562,7 +562,7 @@
                                 <span class="m-row-title" x-text="st.name"></span>
                                 <span class="m-row-sub" x-text="(st.completed_tasks ?? 0) + ' of ' + (st.total_tasks ?? 0) + ' tasks done'"></span>
                             </span>
-                            <span class="m-pill" :class="st.progress >= 70 ? 'm-pill--good' : (st.progress < 50 ? 'm-pill--bad' : 'm-pill--info')" x-text="st.progress + '%'"></span>
+                            <span class="m-pill" :class="st.progress === null ? '' : (st.progress >= 70 ? 'm-pill--good' : (st.progress < 50 ? 'm-pill--bad' : 'm-pill--info'))" x-text="st.progress_text"></span>
                         </button>
                     </template>
                     <div class="m-empty" x-show="progressRows.length === 0">No students match this filter.</div>
@@ -599,9 +599,9 @@
                                     <td class="py-3.5">
                                         <div class="w-36 space-y-1">
                                             <div class="flex justify-between text-[11px] font-black">
-                                                <span :class="st.progress >= 70 ? 'text-emerald-700' : (st.progress < 50 ? 'text-rose-700' : 'text-blue-700')" x-text="st.progress + '%'"></span>
+                                                <span :class="st.progress === null ? 'text-gray-500' : (st.progress >= 70 ? 'text-emerald-700' : (st.progress < 50 ? 'text-rose-700' : 'text-blue-700'))" x-text="st.progress_text"></span>
                                             </div>
-                                            <div class="w-full bg-gray-100 rounded-full h-1.5 overflow-hidden">
+                                            <div class="w-full bg-gray-100 rounded-full h-1.5 overflow-hidden" x-show="st.progress !== null">
                                                 <div class="h-1.5 rounded-full" 
                                                      :class="st.progress >= 70 ? 'bg-emerald-500' : (st.progress < 50 ? 'bg-rose-500' : 'bg-blue-600')" 
                                                      :style="'width: ' + Math.max(4, st.progress) + '%'"></div>
@@ -675,7 +675,7 @@
                                     <span class="text-[9px] text-gray-400 font-bold">Attendance</span>
                                 </div>
                                 <div class="p-2.5 bg-white rounded-xl border border-gray-100">
-                                    <span class="font-black text-gray-900 block text-xs">{{ $st['progress'] }}%</span>
+                                    <span class="font-black text-gray-900 block text-xs">{{ $st['progress'] === null ? '–' : $st['progress'].'%' }}</span>
                                     <span class="text-[9px] text-gray-400 font-bold">Progress</span>
                                 </div>
                                 <div class="p-2.5 bg-white rounded-xl border border-gray-100">

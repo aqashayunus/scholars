@@ -118,7 +118,10 @@
             {{-- 1. OVERVIEW PANEL --}}
             <div x-show="activeTab === 'overview'" class="md:p-6 space-y-8">
                 
-                <p x-show="!activeSubjectData.topics?.length" class="m-only m-list m-empty">No topics to show for this subject yet. Open Lessons &amp; Notes for your teacher's files.</p>
+                <div x-show="!activeSubjectData.topics?.length" class="p-8 text-center bg-gray-50 max-md:bg-white rounded-2xl border border-gray-100">
+                    <p class="font-heading font-black text-sm text-gray-700">No topics to show for this subject yet.</p>
+                    <p class="text-xs text-gray-500">Open Lessons &amp; Notes for your teacher's files.</p>
+                </div>
                 <template x-for="(topic, index) in activeSubjectData.topics" :key="index">
                     <div class="space-y-6 pb-6 border-b border-gray-100 last:border-0 last:pb-0">
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -152,15 +155,6 @@
                         </div>
                     </div>
                 </template>
-
-                {{-- Teacher Feedback --}}
-                <div class="max-md:hidden p-5 bg-blue-50/80 rounded-2xl border border-blue-100 space-y-1">
-                    <span class="text-[10px] font-black text-blue-800 uppercase tracking-wider block">Teacher Recommendation</span>
-                    <p class="text-xs text-blue-950 italic leading-relaxed">
-                        "Great consistency in reviewing notes! Keep practicing structured questions before next class."
-                    </p>
-                    <p class="text-right text-xs font-extrabold text-blue-800" x-text="`— ${activeSubjectData.teacher}`"></p>
-                </div>
             </div>
 
             {{-- 2. LESSONS & NOTES PANEL --}}
@@ -192,19 +186,9 @@
                     @php $renderedCount++; @endphp
                 @endforeach
 
-                <p x-show="activeSubjectData.notesCount === 0" class="m-only m-list m-empty">Your teacher has not uploaded notes for this subject yet.</p>
-                {{-- Default sample lesson note if no uploads yet for the subject --}}
-                <div x-show="activeSubjectData.notesCount === 0 || {{ count($allMaterials ?? []) === 0 ? 'true' : 'false' }}" class="max-md:hidden p-4 bg-gray-50 rounded-2xl border border-gray-100 flex items-center justify-between gap-4">
-                    <div class="flex items-center gap-3">
-                        <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                        </div>
-                        <div>
-                            <h4 class="font-heading font-extrabold text-sm text-gray-900" x-text="`${activeSubjectData.name} — Comprehensive Study Guide & Formula Notes`"></h4>
-                            <p class="text-xs text-gray-500">Official Curriculum Notes • Downloadable PDF</p>
-                        </div>
-                    </div>
-                    <span class="py-2 px-4 rounded-xl bg-gray-200 text-gray-600 font-extrabold text-xs">Standard Notes</span>
+                <div x-show="activeSubjectData.notesCount === 0" class="p-8 text-center bg-gray-50 max-md:bg-white rounded-2xl border border-gray-100">
+                    <p class="font-heading font-black text-sm text-gray-700">No notes for this subject yet.</p>
+                    <p class="text-xs text-gray-500">Your teacher has not uploaded any.</p>
                 </div>
             </div>
 

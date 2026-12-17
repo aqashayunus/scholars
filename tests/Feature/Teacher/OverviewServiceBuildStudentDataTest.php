@@ -6,6 +6,7 @@ use App\Models\Assignment;
 use App\Models\Course;
 use App\Models\Enrollment;
 use App\Models\LiveClass;
+use App\Models\Question;
 use App\Models\Quiz;
 use App\Models\Student;
 use App\Models\StudentAssignment;
@@ -108,6 +109,23 @@ class OverviewServiceBuildStudentDataTest extends TestCase
 
         $record->update(['status' => 'absent']);
         $this->assertSame([0, 'Needs Attention'], [$row()['attendance'], $row()['status']]);
+    }
+
+    public function test_a_class_without_quizzes_does_not_flag_its_students(): void
+    {
+        $teacher = Teacher::factory()->create();
+        $course = Course::factory()->create(['teacher_id' => $teacher->id]);
+        $student = Student::factory()->create();
+        Enrollment::factory()->create(['student_id' => $student->id, 'course_id' => $course->id, 'progress_pct' => 0]);
+
+        $row = fn () => app(OverviewService::class)->buildStudentData($teacher->fresh())[0];
+
+        $this->assertSame([null, 'No quizzes yet', 'Good', null], [$row()['progress'], $row()['progress_text'], $row()['status'], $row()['issue']]);
+        $this->actingAs($teacher->user)->get(route('teacher.monitoring'))->assertOk()->assertDontSee('Quiz progress below 60%');
+
+        Question::factory()->create(['quiz_id' => Quiz::factory()->create(['course_id' => $course->id])->id]);
+
+        $this->assertSame([0, '0%', 'Intervention', 'Quiz progress below 60%'], [$row()['progress'], $row()['progress_text'], $row()['status'], $row()['issue']]);
     }
 
     /**

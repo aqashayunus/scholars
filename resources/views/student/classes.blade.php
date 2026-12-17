@@ -131,7 +131,7 @@
             <div class="m-stats">
                 @php $held = $attendanceStats['past'] ?? 0; @endphp
                 @foreach([
-                    ['Rate', $held > 0 ? ($attendanceStats['pct'] ?? 0).'%' : '–'],
+                    ['Rate', isset($attendanceStats['pct']) ? $attendanceStats['pct'].'%' : '–'],
                     ['Classes held', $held],
                     ['Attended', $attendanceStats['present_total'] ?? 0],
                     ['Absent', $attendanceStats['absent'] ?? 0],
@@ -292,8 +292,10 @@
                     <div>
                         <span class="text-[10px] font-black uppercase tracking-wider text-gray-400 block mb-1">THIS MONTH ATTENDANCE</span>
                         <h4 class="font-heading font-black text-xl text-gray-900">
-                            @if(($attendanceStats['past'] ?? 0) > 0)
-                                {{ $attendanceStats['pct'] ?? 0 }}% Attendance
+                            @if(isset($attendanceStats['pct']))
+                                {{ $attendanceStats['pct'] }}% Attendance
+                            @elseif(($attendanceStats['past'] ?? 0) > 0)
+                                Not Marked Yet
                             @else
                                 No Classes Held Yet
                             @endif
@@ -358,9 +360,9 @@
 
                         {{-- Center Metric Text --}}
                         <div class="absolute flex flex-col items-center justify-center text-center">
-                            @if(($attendanceStats['past'] ?? 0) > 0)
+                            @if(isset($attendanceStats['pct']))
                                 @php
-                                    $ratePct = $attendanceStats['pct'] ?? 0;
+                                    $ratePct = $attendanceStats['pct'];
                                     $rateColorClass = $ratePct >= 75 ? 'text-emerald-600' : ($ratePct >= 50 ? 'text-amber-600' : 'text-rose-600');
                                 @endphp
                                 <span class="text-base font-black {{ $rateColorClass }} leading-none">
@@ -369,7 +371,7 @@
                                 <span class="text-[9px] font-bold text-gray-400 uppercase tracking-tight mt-0.5">Attended</span>
                             @else
                                 <span class="text-base font-black text-gray-400 leading-none">—</span>
-                                <span class="text-[8px] font-bold text-gray-400 uppercase tracking-tight mt-0.5">No classes</span>
+                                <span class="text-[8px] font-bold text-gray-400 uppercase tracking-tight mt-0.5">{{ ($attendanceStats['past'] ?? 0) > 0 ? 'Not marked' : 'No classes' }}</span>
                             @endif
                         </div>
                     </div>

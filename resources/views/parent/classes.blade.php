@@ -66,7 +66,7 @@
                 </div>
                 <div>
                     <p class="text-xs font-bold text-gray-400 uppercase tracking-wider">Attendance</p>
-                    <p class="text-2xl font-black text-gray-900 mt-0.5">{{ $attStats['pct'] }}%</p>
+                    <p class="text-2xl font-black text-gray-900 mt-0.5">{{ isset($attStats['pct']) ? $attStats['pct'].'%' : '–' }}</p>
                     <p class="text-xs text-gray-400">{{ $attStats['attended'] }}/{{ $attStats['total'] }} this month</p>
                 </div>
             </div>
@@ -135,7 +135,7 @@
                 <div class="flex items-center gap-4 text-xs font-bold">
                     <span class="text-emerald-600">✓ Attended: {{ $attStats['attended'] }}</span>
                     <span class="text-red-500">✗ Absent: {{ $attStats['absent'] }}</span>
-                    <span class="text-blue-700 font-black">{{ $attStats['pct'] }}%</span>
+                    <span class="text-blue-700 font-black">{{ isset($attStats['pct']) ? $attStats['pct'].'%' : '–' }}</span>
                 </div>
             </div>
             <div class="overflow-x-auto">

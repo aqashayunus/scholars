@@ -43,7 +43,7 @@
         },
         exportCsv() {
             const rows = [['Student', 'ID', 'Year / Form', 'Subject', 'Attendance %', 'Progress %', 'Pending Tasks', 'Latest Assessment', 'Status']]
-                .concat(this.filteredStudents.map(s => [s.name, s.id, this.courseText(s, 'level'), this.courseText(s, 'subject'), s.attendance_text, s.progress, parseInt(s.pendingTasks), s.latestAssessment, s.status]));
+                .concat(this.filteredStudents.map(s => [s.name, s.id, this.courseText(s, 'level'), this.courseText(s, 'subject'), s.attendance_text, s.progress ?? s.progress_text, parseInt(s.pendingTasks), s.latestAssessment, s.status]));
             // A leading = + - or @ would run as a formula in Excel.
             const cell = v => '&quot;' + String(v).replace(/^[=+\-@]/, '\'$&').replaceAll('&quot;', '&quot;&quot;') + '&quot;';
             const link = document.createElement('a');
@@ -235,8 +235,8 @@
                                     <div class="w-16 bg-gray-100 rounded-full h-1 mt-1" x-show="st.attendance !== null"><div class="bg-emerald-500 h-1 rounded-full" :style="'width: ' + (st.attendance ?? 0) + '%'"></div></div>
                                 </td>
                                 <td class="py-3.5 px-4">
-                                    <span class="font-black text-blue-600" x-text="st.progress + '%'"></span>
-                                    <div class="w-16 bg-gray-100 rounded-full h-1 mt-1"><div class="bg-blue-600 h-1 rounded-full" :style="'width: ' + st.progress + '%'"></div></div>
+                                    <span class="font-black" :class="st.progress === null ? 'text-gray-500' : 'text-blue-600'" x-text="st.progress_text"></span>
+                                    <div class="w-16 bg-gray-100 rounded-full h-1 mt-1" x-show="st.progress !== null"><div class="bg-blue-600 h-1 rounded-full" :style="'width: ' + (st.progress ?? 0) + '%'"></div></div>
                                 </td>
                                 <td class="py-3.5 px-4 font-bold" :class="parseInt(st.pendingTasks) > 0 ? 'text-amber-600' : 'text-emerald-600'" x-text="st.pendingTasks"></td>
                                 <td class="py-3.5 px-4">
@@ -293,7 +293,7 @@
                     </div>
 
                     <div class="p-3 bg-gray-50 rounded-2xl">
-                        <span class="font-black text-blue-600 text-base block" x-text="selectedStudent?.progress + '%'"></span>
+                        <span class="font-black text-blue-600 text-base block" x-text="selectedStudent?.progress == null ? '–' : selectedStudent.progress + '%'"></span>
                         <span class="text-[10px] text-gray-400 font-bold">Overall Progress</span>
                     </div>
 

@@ -8,6 +8,7 @@ use App\Http\Requests\Student\SubmitCorrectionRequestRequest;
 use App\Http\Requests\Student\SubmitTaskRequest;
 use App\Http\Requests\Student\UpdateStudentPasswordRequest;
 use App\Http\Requests\Student\UpdateStudentProfileRequest;
+use App\Models\Assignment;
 use App\Models\LiveClass;
 use App\Models\Student;
 use App\Models\StudentTopicMastery;
@@ -131,7 +132,15 @@ class StudentDashboardController extends Controller
         ['performanceLabels' => $performanceLabels, 'performanceData' => $performanceData] =
             app(QuizPerformanceService::class)->performanceChartData($student);
 
-        return view('student.progress', compact('student', 'enrollments', 'overallProgress', 'attStats', 'topicMasteries', 'performanceLabels', 'performanceData'));
+        // What teachers wrote when they marked this student's work, newest first.
+        $withFeedback = fn ($q) => $q->where('student_id', $student->id)
+            ->whereNotNull('teacher_feedback')->where('teacher_feedback', '!=', '');
+        $feedback = Assignment::whereHas('studentAssignments', $withFeedback)
+            ->with(['studentAssignments' => $withFeedback])
+            ->get()
+            ->sortByDesc(fn (Assignment $assignment) => $assignment->studentAssignments->first()?->updated_at);
+
+        return view('student.progress', compact('student', 'enrollments', 'overallProgress', 'attStats', 'topicMasteries', 'performanceLabels', 'performanceData', 'feedback'));
     }
 
     public function achievements(AchievementService $achievementService)

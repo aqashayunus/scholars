@@ -77,7 +77,7 @@ class AssignmentService
                 && $sa->assignment
                 && $sa->assignment->due_date
                 && $sa->assignment->due_date->between(now()->startOfWeek(), now()->endOfWeek());
-        })->count() ?: ($pendingCount - $catchUpCount);
+        })->count();
 
         $completionRate = $totalTasks > 0 ? round(($completedCount / $totalTasks) * 100) : 0;
 

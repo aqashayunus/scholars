@@ -258,7 +258,7 @@ class AttendanceService
 
         $rate = $countedEligible > 0
             ? min(100, (int) round(($presentTotal / $countedEligible) * 100))
-            : ($totalPast > 0 && $pendingCount === $totalPast ? 0 : 100);
+            : null; // nothing marked yet: neither 0% nor 100%
 
         // Chart percentages
         $chartDenominator = max(1, $totalPast);

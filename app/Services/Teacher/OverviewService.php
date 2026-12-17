@@ -95,6 +95,9 @@ class OverviewService
 
         $attendance = app(AttendanceService::class);
 
+        // Progress comes from quizzes (CourseProgressService), so a class without one has none to show.
+        $coursesWithProgress = Quiz::whereIn('course_id', $courseIds)->has('questions')->distinct()->pluck('course_id')->flip();
+
         foreach ($teacher->courses as $course) {
             foreach ($course->enrollments as $enrollment) {
                 $student = $enrollment->student;
@@ -118,8 +121,8 @@ class OverviewService
                 $attAttended = $attRecords->whereIn('status', ['attended', 'late'])->count();
                 $attPct = $attendance->rate($attRecords);
 
-                // Real progress
-                $progressPct = (int) ($enrollment->progress_pct ?? 0);
+                // Null when the class has no quizzes: that is not 0%, and must not flag the student.
+                $progressPct = $coursesWithProgress->has($course->id) ? (int) ($enrollment->progress_pct ?? 0) : null;
 
                 // Real pending tasks
                 $taskRecords = $tasksByKey->get($key, collect());
@@ -134,11 +137,11 @@ class OverviewService
                 // Determine status
                 $category = 'good';
                 $status = 'Good';
-                if (($attPct !== null && $attPct < 80) || $progressPct < 60) {
+                if (($attPct !== null && $attPct < 80) || ($progressPct !== null && $progressPct < 60)) {
                     $category = 'attention';
                     $status = 'Needs Attention';
                 }
-                if ($progressPct < 55) {
+                if ($progressPct !== null && $progressPct < 55) {
                     $category = 'intervention';
                     $status = 'Intervention';
                 }
@@ -146,6 +149,13 @@ class OverviewService
                     $category = 'catchup';
                     $status = 'Needs Attention';
                 }
+
+                // Why the student is flagged, in the words the Monitoring page shows.
+                $issues = array_filter([
+                    $attPct !== null && $attPct < 80 ? 'Attendance below 80%' : null,
+                    $progressPct !== null && $progressPct < 60 ? 'Quiz progress below 60%' : null,
+                    $pendingTasks > 2 ? $pendingTasks.' tasks not handed in' : null,
+                ]);
 
                 $studentsData[$sid] = [
                     'id' => 'S24'.str_pad($sid, 3, '0', STR_PAD_LEFT),
@@ -165,11 +175,13 @@ class OverviewService
                     'completed_tasks' => $totalTasks - $pendingTasks,
                     'pending_tasks' => $pendingTasks,
                     'progress' => $progressPct,
+                    'progress_text' => $progressPct === null ? 'No quizzes yet' : $progressPct.'%',
                     'pendingTasks' => $pendingTasks > 0 ? "{$pendingTasks} Pending" : '0 Pending',
                     'latestAssessment' => $latestScore,
                     'latestDate' => $latestDate,
                     'status' => $status,
                     'category' => $category,
+                    'issue' => $issues ? implode(', ', $issues) : null,
                     'catchup' => $pendingTasks > 0 ? 'Pending Tasks' : 'None',
                     'intervention' => $category === 'intervention' ? 'Active Support' : 'None',
                     'note' => 'Progress tracked from enrollment data.',

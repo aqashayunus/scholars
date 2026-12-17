@@ -54,7 +54,7 @@
                             </div>
                             <div class="border-x border-gray-100">
                                 <span class="text-[10px] text-gray-400 font-bold block">Attendance</span>
-                                <span class="font-black text-emerald-600">{{ $cs['attPct'] }}%</span>
+                                <span class="font-black text-emerald-600">{{ $cs['attPct'] === null ? '–' : $cs['attPct'].'%' }}</span>
                             </div>
                             <div>
                                 <span class="text-[10px] text-gray-400 font-bold block">Tasks</span>
@@ -94,7 +94,7 @@
                     <div class="grid grid-cols-2 gap-3">
                         <div class="p-3.5 bg-emerald-50/40 rounded-2xl border border-emerald-100/80">
                             <span class="text-[10px] font-extrabold text-gray-400 uppercase block">Attendance Rate</span>
-                            <span class="text-2xl font-black text-emerald-600">{{ $attStats['pct'] }}%</span>
+                            <span class="text-2xl font-black text-emerald-600">{{ isset($attStats['pct']) ? $attStats['pct'].'%' : '–' }}</span>
                             <span class="text-[10px] text-gray-400 font-semibold block mt-0.5">{{ now()->format('F Y') }}</span>
                         </div>
 

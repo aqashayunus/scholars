@@ -420,7 +420,7 @@
                             </div>
                             <div>
                                 <span class="text-[10px] text-gray-400 font-bold block">Rate</span>
-                                <span class="text-xl font-black text-blue-700">{{ $attStats['pct'] }}%</span>
+                                <span class="text-xl font-black text-blue-700">{{ isset($attStats['pct']) ? $attStats['pct'].'%' : '–' }}</span>
                             </div>
                         </div>
                     </div>

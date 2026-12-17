@@ -106,15 +106,14 @@
                 <div class="relative w-16 h-16 shrink-0 flex items-center justify-center">
                     <svg class="w-16 h-16 transform -rotate-90" viewBox="0 0 36 36">
                         <path class="text-emerald-100" stroke-width="3.5" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 1 1 0 31.831 a 15.9155 15.9155 0 1 1 0 -31.831" />
-                        <path class="text-emerald-500" stroke-dasharray="{{ $attendanceRate }}, 100" stroke-width="3.5" stroke-linecap="round" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 1 1 0 31.831 a 15.9155 15.9155 0 1 1 0 -31.831" />
+                        <path class="text-emerald-500" stroke-dasharray="{{ $attendanceRate ?? 0 }}, 100" stroke-width="3.5" stroke-linecap="{{ $attendanceRate === null ? 'butt' : 'round' }}" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 1 1 0 31.831 a 15.9155 15.9155 0 1 1 0 -31.831" />
                     </svg>
-                    <span class="absolute text-xs font-black text-emerald-900">{{ $attendanceRate }}%</span>
+                    <span class="absolute text-xs font-black text-emerald-900">{{ $attendanceRate === null ? '–' : $attendanceRate.'%' }}</span>
                 </div>
                 <div>
                     <h3 class="font-heading font-bold text-gray-900 text-sm">Attendance</h3>
-                    <p class="max-md:hidden text-2xl font-black text-emerald-600">{{ $attendanceRate }}%</p>
-                    <p class="m-only text-2xl font-black text-emerald-600">{{ $classesHeld > 0 ? $attendanceRate.'%' : '–' }}</p>
-                    <p class="text-xs text-gray-500 font-medium">Attended</p>
+                    <p class="text-2xl font-black text-emerald-600">{{ $attendanceRate === null ? '–' : $attendanceRate.'%' }}</p>
+                    <p class="text-xs text-gray-500 font-medium">{{ $attendanceRate === null ? 'No attendance yet' : 'Attended' }}</p>
                 </div>
             </div>
 
@@ -312,7 +311,7 @@
                             @foreach($enrollments->take(3) as $e)
                                 @php
                                     $pct = $e->progress_pct ?? 0;
-                                    $topic = $topicMasteries->where('course_id', $e->course_id)->first()->topic_name ?? 'Chapter ' . min(12, max(1, ($e->completed_lessons + 1)));
+                                    $topic = $topicMasteries->where('course_id', $e->course_id)->first()?->topic_name;
                                 @endphp
                                 <div class="p-3 bg-gray-50 rounded-2xl border border-gray-100 hover:border-blue-200 transition-all cursor-pointer" @click="window.location.href='{{ route('student.learning') }}'">
                                     <div class="flex justify-between items-center text-xs font-bold mb-1.5">
@@ -322,7 +321,9 @@
                                     <div class="w-full bg-gray-200 rounded-full h-1.5">
                                         <div class="bg-blue-600 h-1.5 rounded-full" style="width: {{ $pct }}%"></div>
                                     </div>
-                                    <span class="text-[10px] text-gray-400 font-semibold mt-1 block">Topic: {{ $topic }}</span>
+                                    @if($topic)
+                                        <span class="text-[10px] text-gray-400 font-semibold mt-1 block">Topic: {{ $topic }}</span>
+                                    @endif
                                 </div>
                             @endforeach
                         @else

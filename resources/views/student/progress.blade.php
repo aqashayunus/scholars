@@ -184,10 +184,27 @@
                 <h3 class="font-heading font-black text-lg text-gray-900 mb-2">Teacher Feedback History</h3>
                 
                 <div class="space-y-3">
+                    @foreach($feedback as $task)
+                        @php $sa = $task->studentAssignments->first(); @endphp
+                        <div class="p-4 bg-gray-50 rounded-2xl border border-gray-100 space-y-2">
+                            <div class="flex items-start justify-between gap-3">
+                                <div class="min-w-0">
+                                    <p class="font-bold text-sm text-gray-900">{{ $task->title }}</p>
+                                    <p class="text-xs text-gray-500">{{ collect([$task->course?->subject?->name ?? $task->type, $task->course?->teacher?->user?->name])->filter()->join(' • ') }}</p>
+                                </div>
+                                @if($sa->score !== null)
+                                    <span class="shrink-0 text-xs font-black text-blue-700">{{ $sa->score }}{{ $task->type === 'Diagnostic Test' ? '%' : ' / '.($task->total_marks ?: 100) }}</span>
+                                @endif
+                            </div>
+                            <p class="text-sm text-gray-800 whitespace-pre-line break-words">{{ $sa->teacher_feedback }}</p>
+                        </div>
+                    @endforeach
+                    @if($feedback->isEmpty())
                     <div class="p-6 text-center text-gray-400 text-xs bg-gray-50 rounded-2xl border border-gray-100">
                         <p>No teacher feedback received yet.</p>
                         <p class="text-gray-500 mt-1">Feedback will appear here after your educators grade your submitted assignments.</p>
                     </div>
+                    @endif
                 </div>
             </div>
         </div>

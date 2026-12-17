@@ -533,7 +533,6 @@
                 : task.status === 'overdue' ? 'Overdue'
                 : task.dueTs && task.dueTs <= weekEnd ? 'Due this week' : 'Later';
             return ['Overdue', 'Due this week', 'Later', 'Catch-up', 'Done']
-                .filter(name => this.tab !== 'week' || name === 'Due this week')
                 .map(name => ({
                     name,
                     // The diagnostic test has its own card above the list.
@@ -545,7 +544,7 @@
         get filteredTasks() {
                     return this.tasks.filter(task => {
                         const matchesTab = this.tab === 'all' || 
-                                           (this.tab === 'week' && (task.dueCategory === 'week' || task.status === 'pending')) ||
+                                           (this.tab === 'week' && ['pending', 'overdue'].includes(task.status) && task.dueTs >= {{ now()->startOfWeek()->timestamp }} && task.dueTs <= {{ now()->endOfWeek()->timestamp }}) ||
                                            (this.tab === 'catch-up' && (task.isCatchUp || task.status === 'catch-up')) ||
                                            (this.tab === 'completed' && (task.status === 'completed' || task.status === 'submitted' || task.status === 'graded')) ||
                                            (this.tab === 'overdue' && (task.status === 'overdue' || task.dueCategory === 'overdue'));

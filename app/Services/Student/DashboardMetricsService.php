@@ -102,7 +102,6 @@ class DashboardMetricsService
         // Dynamic Attendance calculation from centralized helper
         $attStats = $this->classSchedule->attendanceStats($student);
         $attendanceRate = $attStats['pct'];
-        $classesHeld = $attStats['past'] ?? 0;
 
         // Personal Growth & Study Streak Stats (Dynamic from Database)
         $studyStreakDays = $student->streak_days ?? 1;
@@ -153,7 +152,7 @@ class DashboardMetricsService
             'recordedCount', 'topicMasteries', 'quizResults', 'assignments',
             'upcomingClass', 'studyStreakDays', 'totalQuestionsPracticed',
             'performanceLabels', 'performanceData',
-            'overallProgress', 'attendanceRate', 'classesHeld', 'tasksDueCount', 'weekSchedule',
+            'overallProgress', 'attendanceRate', 'tasksDueCount', 'weekSchedule',
             'isRestricted', 'restrictionDetails', 'pendingDiagnostic'
         );
     }
