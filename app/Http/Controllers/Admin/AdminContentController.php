@@ -59,7 +59,7 @@ class AdminContentController extends Controller
     }
 
     /**
-     * Update the promotion bar at the top of the homepage.
+     * Update the homepage promotion bar and the poster pop-up switch.
      */
     public function updateAnnouncement(Request $request): RedirectResponse
     {
@@ -87,13 +87,16 @@ class AdminContentController extends Controller
             return $back->withErrors($validator)->withInput()->with('error', $validator->errors()->first());
         }
 
-        $values = ['enabled' => $request->boolean('bar_enabled') ? '1' : '0'];
+        $values = [
+            'enabled' => $request->boolean('bar_enabled') ? '1' : '0',
+            'poster_enabled' => $request->boolean('bar_poster_enabled') ? '1' : '0',
+        ];
         foreach (['button_label', 'button_link', 'starts_on', 'ends_on'] as $field) {
             $values[$field] = $request->input('bar_'.$field);
         }
         AnnouncementBar::save($values, $request->input('bar_messages'));
 
-        return $back->with('success', 'Announcement bar saved.');
+        return $back->with('success', 'Announcement bar and poster saved.');
     }
 
     /**

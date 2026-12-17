@@ -15,6 +15,8 @@ class AnnouncementBarTest extends TestCase
 
     private const MARKER = 'aria-label="Announcement"';
 
+    private const POSTER = 'id="intake-popup"';
+
     private function payload(array $overrides = []): array
     {
         return array_merge([
@@ -49,7 +51,7 @@ class AnnouncementBarTest extends TestCase
         $this->get(route('home'))->assertSee(self::MARKER, false)->assertSee('INTAKE OPEN!')
             ->assertSee('Year 4 to Form 5')->assertSee('SECOND ONE')->assertSee('Join Us')->assertSee('href="'.url('/pricing').'"', false);
         $this->get(route('about'))->assertOk()->assertDontSee(self::MARKER, false);
-        $this->get(route('admin.dashboard'))->assertOk()->assertSee('Save Announcement Bar');
+        $this->get(route('admin.dashboard'))->assertOk()->assertSee('Show the poster pop-up');
     }
 
     public function test_switching_it_off_hides_it(): void
@@ -69,6 +71,37 @@ class AnnouncementBarTest extends TestCase
             $response = $this->get(route('home'));
             $shown ? $response->assertSee(self::MARKER, false) : $response->assertDontSee(self::MARKER, false);
         }
+    }
+
+    public function test_the_poster_has_its_own_switch_and_shows_the_real_prices(): void
+    {
+        $this->save();
+        $this->get(route('home'))->assertDontSee(self::POSTER, false);
+
+        $this->save(['bar_enabled' => null, 'bar_poster_enabled' => '1']);
+        $response = $this->get(route('home'))->assertSee(self::POSTER, false)->assertDontSee(self::MARKER, false);
+        foreach (config('pricing.packages') as $package) {
+            $response->assertSee('RM'.$package['early_bird'])->assertSee('then RM'.$package['standard'].'/mo');
+        }
+        $this->get(route('about'))->assertDontSee(self::POSTER, false);
+    }
+
+    public function test_the_poster_ends_on_the_same_day_as_the_bar(): void
+    {
+        $this->save(['bar_poster_enabled' => '1', 'bar_ends_on' => '2027-01-04']);
+
+        Carbon::setTestNow('2027-01-04 23:59');
+        $this->get(route('home'))->assertSee(self::POSTER, false)->assertSee(self::MARKER, false);
+        Carbon::setTestNow('2027-01-05 00:00');
+        $this->get(route('home'))->assertDontSee(self::POSTER, false)->assertDontSee(self::MARKER, false);
+    }
+
+    public function test_only_admins_can_preview_the_poster_while_it_is_off(): void
+    {
+        $url = route('home', ['poster' => 'preview']);
+
+        $this->get($url)->assertOk()->assertDontSee(self::POSTER, false);
+        $this->actingAs(User::factory()->create(['role' => 'admin']))->get($url)->assertSee(self::POSTER, false);
     }
 
     #[DataProvider('badInput')]

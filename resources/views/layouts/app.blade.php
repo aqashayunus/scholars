@@ -36,6 +36,10 @@
     {{-- ── FOOTER ── --}}
     <x-footer />
 
+    @if (request()->routeIs('home'))
+        <x-intake-popup />
+    @endif
+
     {{-- ── GLOBAL SUBJECT PREVIEW POPUP MODAL ── --}}
     <x-subject-modal />
 

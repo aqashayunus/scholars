@@ -7,7 +7,8 @@ use App\Models\Setting;
 /**
  * The promotion bar above the homepage menu: one to five messages that take
  * turns, with one button. Edited in Admin > Content & Media and kept in the
- * settings table; off until an admin switches it on.
+ * settings table; off until an admin switches it on. The homepage poster pop-up
+ * has its own switch and shares the dates.
  */
 class AnnouncementBar
 {
@@ -18,6 +19,7 @@ class AnnouncementBar
     /** Starting values per field, used until an admin saves their own. */
     private const DEFAULTS = [
         'enabled' => '0',
+        'poster_enabled' => '0',
         'button_label' => 'Register Now',
         'button_link' => '/register',
         'starts_on' => '',
@@ -60,13 +62,23 @@ class AnnouncementBar
         Setting::set('announcement_bar_messages', json_encode(self::clean($messages), JSON_UNESCAPED_UNICODE), 'content', 'Announcement Bar messages');
     }
 
-    /** On, and today is inside the dates (both days included; empty = no limit). */
     public static function isVisible(): bool
+    {
+        return self::isOnToday('enabled');
+    }
+
+    public static function isPosterVisible(): bool
+    {
+        return self::isOnToday('poster_enabled');
+    }
+
+    /** Switched on, and today is inside the dates (both days included; empty = no limit). */
+    private static function isOnToday(string $switch): bool
     {
         $bar = self::settings();
         $today = now()->toDateString();
 
-        return $bar['enabled'] === '1'
+        return $bar[$switch] === '1'
             && ($bar['starts_on'] === '' || $today >= $bar['starts_on'])
             && ($bar['ends_on'] === '' || $today <= $bar['ends_on']);
     }
