@@ -279,6 +279,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     // Content & Media (Parent Greeting Popup & Homepage/Blog Articles)
     Route::get('/content', [AdminContentController::class, 'index'])->name('content.index');
     Route::post('/content/popup', [AdminContentController::class, 'updatePopup'])->name('content.popup.update');
+    Route::post('/content/announcement', [AdminContentController::class, 'updateAnnouncement'])->name('content.announcement.update');
     Route::post('/content/blog', [AdminContentController::class, 'storeBlog'])->name('content.blog.store');
     Route::put('/content/blog/{id}', [AdminContentController::class, 'updateBlog'])->name('content.blog.update');
     Route::delete('/content/blog/{id}', [AdminContentController::class, 'destroyBlog'])->name('content.blog.destroy');

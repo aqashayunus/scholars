@@ -6,9 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Models\BlogPost;
 use App\Models\Setting;
 use App\Models\Testimonial;
+use App\Services\AnnouncementBar;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 
 class AdminContentController extends Controller
@@ -53,6 +55,41 @@ class AdminContentController extends Controller
 
         return redirect()->to(route('admin.dashboard').'#content')
             ->with('success', 'Parent greeting popup settings updated successfully.');
+    }
+
+    /**
+     * Update the promotion bar at the top of the homepage.
+     */
+    public function updateAnnouncement(Request $request): RedirectResponse
+    {
+        $back = redirect()->to(route('admin.dashboard').'#content')->with('content_subtab', 'announcement');
+
+        $validator = Validator::make($request->all(), [
+            'bar_headline' => 'required|string|max:60',
+            'bar_message' => 'nullable|string|max:140',
+            'bar_button_label' => 'nullable|string|max:30',
+            'bar_button_link' => ['nullable', 'required_with:bar_button_label', 'string', 'max:255', 'regex:#^(https?://|/(?!/))\S*$#i'],
+            'bar_starts_on' => 'nullable|date_format:Y-m-d',
+            'bar_ends_on' => ['nullable', 'date_format:Y-m-d', ...($request->filled('bar_starts_on') ? ['after_or_equal:bar_starts_on'] : [])],
+        ], [
+            'bar_button_link.regex' => 'The button link must start with / or https://.',
+            'bar_ends_on.after_or_equal' => 'The last day cannot be before the first day.',
+        ], [
+            'bar_headline' => 'bold text', 'bar_message' => 'message', 'bar_button_label' => 'button text',
+            'bar_button_link' => 'button link', 'bar_starts_on' => 'first day', 'bar_ends_on' => 'last day',
+        ]);
+
+        if ($validator->fails()) {
+            return $back->withErrors($validator)->withInput()->with('error', $validator->errors()->first());
+        }
+
+        $values = ['enabled' => $request->boolean('bar_enabled') ? '1' : '0'];
+        foreach (['headline', 'message', 'button_label', 'button_link', 'starts_on', 'ends_on'] as $field) {
+            $values[$field] = $request->input('bar_'.$field);
+        }
+        AnnouncementBar::save($values);
+
+        return $back->with('success', 'Announcement bar saved.');
     }
 
     /**

@@ -21,6 +21,10 @@
 </head>
 <body class="bg-white text-charcoal overflow-x-hidden antialiased relative">
 
+    @if (request()->routeIs('home'))
+        <x-announcement-bar />
+    @endif
+
     {{-- ── NAVBAR ── --}}
     <x-navbar />
 

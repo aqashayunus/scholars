@@ -30,7 +30,7 @@
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-5 rounded-2xl border border-gray-200/80 shadow-xs">
         <div>
             <h2 class="font-semibold text-lg text-gray-900 tracking-tight">Content &amp; Media Management</h2>
-            <p class="text-xs text-gray-400 font-normal mt-0.5">Control the parent dashboard greeting popup, homepage blog articles and testimonials</p>
+            <p class="text-xs text-gray-400 font-normal mt-0.5">Control the parent dashboard greeting popup, homepage blog articles, testimonials and the announcement bar</p>
         </div>
         
         {{-- Internal Subtab Switcher (No Emojis) --}}
@@ -62,8 +62,19 @@
                 </svg>
                 <span>Testimonials</span>
             </button>
+            <button type="button"
+                    @click="contentSubTab = 'announcement'"
+                    :class="contentSubTab === 'announcement' ? 'bg-white text-blue-700 shadow-xs' : 'text-gray-600 hover:text-gray-900'"
+                    class="px-3.5 py-1.5 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"/>
+                </svg>
+                <span>Announcement Bar</span>
+            </button>
         </div>
     </div>
+
+    @include('admin.partials.announcement-bar-panel')
 
     {{-- ══════════════════════════════════════════════
          PANEL 1: PARENT GREETING POPUP MANAGEMENT
