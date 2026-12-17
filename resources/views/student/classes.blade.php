@@ -20,6 +20,7 @@
 
     <div x-data="{ 
         tab: 'upcoming', 
+        classSheet: null,
         showDetailsModal: false, 
         selectedClass: '',
         showRescheduleAlert: true,
@@ -85,15 +86,133 @@
     }" class="space-y-6">
 
         {{-- ── TOP HEADER ── --}}
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="max-md:hidden flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div>
                 <h2 class="font-heading font-black text-2xl text-gray-900">My Classes</h2>
                 <p class="text-xs text-gray-500 font-medium">Manage your live classes, timetable and recordings.</p>
             </div>
         </div>
 
+        {{-- ── PHONE: live class, this month, coming up, past classes ── --}}
+        @if($heroClass)
+            @include('student.partials.mobile-next-class', ['class' => $heroClass])
+        @endif
+        <section class="m-only m-block">
+            <div class="flex items-center justify-between gap-3">
+                <h2 class="m-sheet-title">Coming up</h2>
+                <a href="{{ route('student.timetable') }}" class="m-link">Timetable</a>
+            </div>
+            <div class="m-list">
+                @forelse($upcomingToRender as $uc)
+                    <button type="button" class="m-row" @click.stop="classSheet = {{ Js::from([
+                        'title' => $uc->title,
+                        'subject' => $uc->course->subject->display_name ?? $uc->course->subject->name ?? 'General',
+                        'teacher' => $uc->teacherName() ?? 'To be confirmed',
+                        'date' => $uc->scheduled_at->format('l, j F Y'),
+                        'time' => $uc->scheduled_at->format('g:i A').' – '.$uc->scheduled_at->copy()->addMinutes($uc->duration_minutes)->format('g:i A'),
+                        'joinUrl' => $uc->scheduled_at->copy()->subMinutes(15)->isPast() ? route('student.classes.join', $uc->id) : null,
+                        'past' => false,
+                    ]) }}">
+                        <span class="m-row-body">
+                            <span class="m-row-title">{{ $uc->title }}</span>
+                            <span class="m-row-sub">{{ $uc->scheduled_at->isToday() ? 'Today' : $uc->scheduled_at->format('D j M') }}, {{ $uc->scheduled_at->format('g:i A') }}</span>
+                            <span class="m-row-sub">{{ $uc->teacherName() ?? 'Teacher to be confirmed' }}</span>
+                        </span>
+                        <x-mobile-icon name="next" class="w-[18px] h-[18px] shrink-0 text-gray-500" />
+                    </button>
+                @empty
+                    <p class="m-empty">{{ $heroClass ? 'No other classes are scheduled yet.' : 'No classes are scheduled yet.' }}</p>
+                @endforelse
+            </div>
+        </section>
+
+        <section class="m-only m-block">
+            <h2 class="m-sheet-title">Attendance this month</h2>
+            <div class="m-stats">
+                @php $held = $attendanceStats['past'] ?? 0; @endphp
+                @foreach([
+                    ['Rate', $held > 0 ? ($attendanceStats['pct'] ?? 0).'%' : '–'],
+                    ['Classes held', $held],
+                    ['Attended', $attendanceStats['present_total'] ?? 0],
+                    ['Absent', $attendanceStats['absent'] ?? 0],
+                ] as [$label, $value])
+                    <div><div></div><div><p>{{ $label }}</p><p class="font-black">{{ $value }}</p></div></div>
+                @endforeach
+            </div>
+            @if(($attendanceStats['pending'] ?? 0) > 0)
+                <p class="m-count">{{ $attendanceStats['pending'] }} waiting for your teacher to mark</p>
+            @endif
+        </section>
+
+        <section class="m-only m-block" x-data="{ showAll: false }">
+            <h2 class="m-sheet-title">Past classes</h2>
+            <div class="m-list">
+                @forelse($pastToRender as $pc)
+                    @php
+                        [$pastLabel, $pastPill] = match ($attendanceMap[$pc->id] ?? null) {
+                            'attended' => ['Attended', 'm-pill--good'],
+                            'late' => ['Late', 'm-pill--warn'],
+                            'excused' => ['Excused', 'm-pill--info'],
+                            'absent' => ['Absent', 'm-pill--bad'],
+                            default => ['Not marked', ''],
+                        };
+                        $correction = $correctionRequests->firstWhere('live_class_id', $pc->id);
+                    @endphp
+                    <button type="button" class="m-row" @if($loop->index >= 5) x-show="showAll" x-cloak @endif @click.stop="classSheet = {{ Js::from([
+                        'id' => $pc->id,
+                        'title' => $pc->title,
+                        'subject' => $pc->course->subject->display_name ?? $pc->course->subject->name ?? 'Course',
+                        'teacher' => $pc->teacherName() ?? 'Not recorded',
+                        'date' => $pc->scheduled_at->format('l, j F Y'),
+                        'time' => $pc->scheduled_at->format('g:i A').' – '.$pc->scheduled_at->copy()->addMinutes($pc->duration_minutes)->format('g:i A'),
+                        'joinUrl' => null,
+                        'past' => true,
+                        'attendance' => $pastLabel,
+                        'correction' => $correction ? ucfirst($correction->status) : null,
+                        'canCorrect' => ! $correction && in_array($attendanceMap[$pc->id] ?? null, ['absent', 'pending_verification', null], true),
+                    ]) }}">
+                        <span class="m-row-body">
+                            <span class="m-row-title">{{ $pc->title }}</span>
+                            <span class="m-row-sub">{{ $pc->scheduled_at->format('D j M, g:i A') }}</span>
+                        </span>
+                        <span class="m-pill {{ $pastPill }}">{{ $pastLabel }}</span>
+                    </button>
+                @empty
+                    <p class="m-empty">No past classes yet.</p>
+                @endforelse
+            </div>
+            @if($pastToRender->count() > 5)
+                <button type="button" class="m-btn" x-show="!showAll" @click="showAll = true">Show all {{ $pastToRender->count() }} past classes</button>
+            @endif
+        </section>
+
+        <x-mobile-sheet show="classSheet" label="Class details">
+            <div class="flex items-center gap-3">
+                <div class="flex-1 min-w-0">
+                    <h2 class="m-sheet-title" x-text="classSheet?.title"></h2>
+                    <p class="m-row-sub" x-text="classSheet?.subject"></p>
+                </div>
+                <button type="button" class="m-icon-btn" @click="classSheet = null" aria-label="Close"><x-mobile-icon name="close" /></button>
+            </div>
+            <dl class="m-facts">
+                <div><dt>Date</dt><dd x-text="classSheet?.date"></dd></div>
+                <div><dt>Time</dt><dd x-text="classSheet?.time"></dd></div>
+                <div><dt>Teacher</dt><dd x-text="classSheet?.teacher"></dd></div>
+                <div x-show="classSheet?.past"><dt>Attendance</dt><dd x-text="classSheet?.attendance"></dd></div>
+                <div x-show="classSheet?.correction"><dt>Correction request</dt><dd x-text="classSheet?.correction"></dd></div>
+            </dl>
+            <form x-show="classSheet?.joinUrl" :action="classSheet?.joinUrl" method="POST" target="_blank">
+                @csrf
+                <button type="submit" class="m-btn m-btn--primary">Join class</button>
+            </form>
+            <p x-show="classSheet && !classSheet.past && !classSheet.joinUrl" class="m-count">The Join button opens 15 minutes before class.</p>
+            <a x-show="classSheet?.past" href="{{ route('student.recordings') }}" class="m-btn m-btn--primary"><x-mobile-icon name="play" /> Watch recording</a>
+            <a x-show="classSheet?.past" href="{{ route('student.learning') }}" class="m-btn"><x-mobile-icon name="book" /> Learning materials</a>
+            <button type="button" x-show="classSheet?.canCorrect" class="m-btn" @click.stop="const c = classSheet; classSheet = null; openCorrectionModal(c.id, c.title)">Ask to correct my attendance</button>
+        </x-mobile-sheet>
+
         {{-- ── MAIN WORKSPACE CONTENT ── --}}
-        <div class="space-y-8">
+        <div class="max-md:hidden space-y-8">
 
             {{-- TOP SUMMARY ROW: CURRENTLY LIVE CLASS & ATTENDANCE --}}
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">

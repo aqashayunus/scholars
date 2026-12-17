@@ -29,7 +29,7 @@
         @endif
 
         {{-- ── TOP HEADER BAR ── --}}
-        <div class="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="max-md:hidden bg-white rounded-3xl p-6 border border-gray-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
                 <h1 class="font-heading font-black text-2xl text-gray-900">Tasks & Assignments</h1>
                 <p class="text-xs text-gray-500 font-medium mt-0.5">Click on any task to view instructions and submit your work.</p>
@@ -37,7 +37,7 @@
         </div>
 
         {{-- ── 1. TOP 4 KPI METRIC CARDS ── --}}
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="m-stats grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             
             {{-- Pending Tasks --}}
             <div class="bg-white rounded-3xl p-5 border border-gray-100 shadow-sm flex items-center gap-3.5 hover:shadow-md transition-all">
@@ -94,13 +94,13 @@
             {{-- LEFT COLUMN: TASK LIST (2 COLS) --}}
             <div class="lg:col-span-2 space-y-6">
 
-                <div class="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm space-y-5">
+                <div class="m-plain bg-white rounded-3xl p-6 border border-gray-100 shadow-sm space-y-5">
                     
                     {{-- Sub-Tabs & Subject Filter Header --}}
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-gray-100 pb-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 md:border-b border-gray-100 md:pb-4">
                         
                         {{-- Task Filter Tabs --}}
-                        <div class="tab-scroll flex flex-wrap gap-4 text-xs font-extrabold">
+                        <div class="tab-scroll m-chips flex flex-wrap gap-4 text-xs font-extrabold">
                             <button @click="tab = 'all'" 
                                     :class="tab === 'all' ? 'text-blue-600 border-b-2 border-blue-600 pb-3 -mb-4' : 'text-gray-500 hover:text-gray-900 pb-3'"
                                     class="transition-colors cursor-pointer">
@@ -133,7 +133,7 @@
 
                         {{-- Subject Dropdown Filter --}}
                         <div class="flex items-center gap-2 shrink-0">
-                            <select x-model="selectedSubject" class="bg-gray-50 border border-gray-200/80 text-gray-900 text-xs font-extrabold rounded-xl px-3 py-2 outline-none cursor-pointer focus:ring-2 focus:ring-blue-500">
+                            <select x-model="selectedSubject" aria-label="Subject" class="max-md:w-full max-md:bg-white bg-gray-50 border border-gray-200/80 text-gray-900 text-xs font-extrabold rounded-xl px-3 py-2 outline-none cursor-pointer focus:ring-2 focus:ring-blue-500">
                                 <option value="all">All Subjects</option>
                                 @foreach($enrolledSubjects ?? [] as $subj)
                                     <option value="{{ $subj }}">{{ $subj }}</option>
@@ -193,7 +193,29 @@
                     @endif
 
                     {{-- FILTERED TASK LIST (SEAMLESS HIDDEN SCROLLBAR) --}}
-                    <div class="space-y-3 pt-1 max-h-[460px] overflow-y-auto no-scrollbar">
+                    {{-- Phone: grouped by when they are due --}}
+                    <div class="m-only space-y-4">
+                        <template x-for="group in phoneGroups" :key="group.name">
+                            <section class="m-block">
+                                <h2 class="m-group" x-text="group.name"></h2>
+                                <div class="m-list">
+                                    <template x-for="task in group.tasks" :key="task.id">
+                                        <button type="button" class="m-row" @click.stop="openTaskModal(task)">
+                                            <span class="m-row-body">
+                                                <span class="m-row-title" x-text="task.title"></span>
+                                                <span class="m-row-sub" x-text="task.subject + (group.name === 'Done' ? (task.score !== null ? ', score ' + task.score + ' / ' + task.totalMarks : '') : (task.dueTs ? ', due ' + task.due + (task.time ? ', ' + task.time : '') : ', no due date'))"></span>
+                                            </span>
+                                            <span class="m-pill" :class="{ 'm-pill--bad': task.status === 'overdue', 'm-pill--good': group.name === 'Done', 'm-pill--warn': task.status === 'pending', 'm-pill--info': task.status === 'catch-up' }"
+                                                  x-text="group.name === 'Done' ? 'Done' : ({ pending: 'To do', 'catch-up': 'Catch-up' }[task.status] || task.status.charAt(0).toUpperCase() + task.status.slice(1))"></span>
+                                        </button>
+                                    </template>
+                                </div>
+                            </section>
+                        </template>
+                        <p x-show="phoneGroups.length === 0" x-cloak class="m-list m-empty">No tasks here. Try another tab or subject.</p>
+                    </div>
+
+                    <div class="max-md:hidden space-y-3 pt-1 max-h-[460px] overflow-y-auto no-scrollbar">
                         
                         <template x-if="filteredTasks.length === 0">
                             <div class="p-8 text-center bg-gray-50 rounded-2xl border border-gray-100 space-y-2">
@@ -233,7 +255,7 @@
 
                     </div>
 
-                    <div class="pt-2 text-center border-t border-gray-50">
+                    <div class="max-md:hidden pt-2 text-center border-t border-gray-50">
                         <button @click="tab = 'all'; selectedSubject = 'all'" class="tap-pad text-xs font-extrabold text-blue-600 hover:text-blue-800 cursor-pointer">
                             View All Tasks
                         </button>
@@ -244,7 +266,7 @@
             </div>
 
             {{-- RIGHT COLUMN: SIDEBAR PANELS (1 COL) --}}
-            <div class="space-y-6">
+            <div class="max-md:hidden space-y-6">
 
                 {{-- Widget 1: Upcoming Deadlines --}}
                 <div class="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm space-y-4">
@@ -480,7 +502,8 @@
                         classLevel: {!! json_encode($sa->assignment?->course?->level ?? ($sa->assignment?->target_level ?: 'Platform-wide')) !!},
                         due: "{{ $sa->assignment?->due_date ? \Carbon\Carbon::parse($sa->assignment->due_date)->format('d M Y') : 'No Due Date' }}",
                         time: "{{ $sa->assignment?->dueAt()?->format('g:i A') }}",
-                        isCatchUp: {{ $isCatchUp ? 'true' : 'false' }},
+                        dueTs: {{ $sa->assignment?->dueAt()?->timestamp ?? 'null' }},
+                isCatchUp: {{ $isCatchUp ? 'true' : 'false' }},
                         status: "{{ $displayStatus }}",
                         dueCategory: "{{ $dueCat }}",
                         score: {{ $sa->score !== null ? $sa->score : 'null' }},
@@ -501,7 +524,25 @@
                     },
                     @endforeach
                 ],
-                get filteredTasks() {
+                // The phone list: open tasks by due date, soonest first, then the finished ones.
+        get phoneGroups() {
+            const weekEnd = {{ now()->endOfWeek()->timestamp }};
+            const isOpen = task => ['pending', 'overdue', 'catch-up'].includes(task.status);
+            const groupOf = task => !isOpen(task) ? 'Done'
+                : task.isCatchUp ? 'Catch-up'
+                : task.status === 'overdue' ? 'Overdue'
+                : task.dueTs && task.dueTs <= weekEnd ? 'Due this week' : 'Later';
+            return ['Overdue', 'Due this week', 'Later', 'Catch-up', 'Done']
+                .filter(name => this.tab !== 'week' || name === 'Due this week')
+                .map(name => ({
+                    name,
+                    // The diagnostic test has its own card above the list.
+                    tasks: this.filteredTasks.filter(task => groupOf(task) === name && task.type !== 'Diagnostic Test')
+                        .sort((a, b) => name === 'Done' ? 0 : (a.dueTs || Infinity) - (b.dueTs || Infinity) || 0),
+                }))
+                .filter(group => group.tasks.length > 0);
+        },
+        get filteredTasks() {
                     return this.tasks.filter(task => {
                         const matchesTab = this.tab === 'all' || 
                                            (this.tab === 'week' && (task.dueCategory === 'week' || task.status === 'pending')) ||

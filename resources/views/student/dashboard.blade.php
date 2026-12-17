@@ -37,7 +37,7 @@
         @endif
 
         {{-- ── 1. PERSONALIZED WELCOME BANNER ── --}}
-        <div class="bg-white rounded-3xl p-6 sm:p-8 border border-gray-100 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+        <div class="max-md:hidden bg-white rounded-3xl p-6 sm:p-8 border border-gray-100 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
             <div class="space-y-1">
                 <h1 class="font-heading font-black text-2xl sm:text-3xl text-gray-900">Welcome back, {{ explode(' ', auth()->user()->name ?? 'Muhammad')[0] }}</h1>
                 <p class="text-xs sm:text-sm text-gray-500 font-medium"><span class="font-mono font-semibold text-blue-700">{{ $student->code }}</span> • {{ $student->level ? $student->level . ' Student' : 'Student' }} • Olympian Scholars Learning Portal</p>
@@ -54,6 +54,13 @@
                 </a>
             </div>
         </div>
+
+        {{-- Phone: next class first --}}
+        @if($upcomingClass)
+            @include('student.partials.mobile-next-class', ['class' => $upcomingClass])
+        @else
+            <div class="m-only m-list m-empty">No live class is scheduled right now.</div>
+        @endif
 
         {{-- ── DIAGNOSTIC ASSESSMENT NOTICE ── --}}
         @if(isset($pendingDiagnostic) && $pendingDiagnostic)
@@ -76,7 +83,7 @@
         @endif
 
         {{-- ── 2. TOP ROW: 3 KEY PERFORMANCE CARDS ── --}}
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="m-stats grid grid-cols-1 sm:grid-cols-3 gap-4">
             
             {{-- Overall Progress --}}
             <div class="bg-white rounded-3xl p-5 border border-gray-100 shadow-sm flex items-center gap-4 hover:shadow-md transition-all">
@@ -105,7 +112,8 @@
                 </div>
                 <div>
                     <h3 class="font-heading font-bold text-gray-900 text-sm">Attendance</h3>
-                    <p class="text-2xl font-black text-emerald-600">{{ $attendanceRate }}%</p>
+                    <p class="max-md:hidden text-2xl font-black text-emerald-600">{{ $attendanceRate }}%</p>
+                    <p class="m-only text-2xl font-black text-emerald-600">{{ $classesHeld > 0 ? $attendanceRate.'%' : '–' }}</p>
                     <p class="text-xs text-gray-500 font-medium">Attended</p>
                 </div>
             </div>
@@ -137,7 +145,7 @@
                     && now()->lte($upcomingClass->scheduled_at->copy()->addMinutes($upcomingClass->duration_minutes ?? 60));
                 $joinUrl = route('student.classes.join', $upcomingClass->id);
             @endphp
-            <div class="bg-white rounded-3xl p-6 sm:p-8 border {{ $isLiveNow ? 'border-red-400 ring-2 ring-red-400/30' : ($isStartingSoon ? 'border-amber-400 ring-2 ring-amber-400/30' : 'border-amber-200/80') }} shadow-md relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-6">
+            <div class="max-md:hidden bg-white rounded-3xl p-6 sm:p-8 border {{ $isLiveNow ? 'border-red-400 ring-2 ring-red-400/30' : ($isStartingSoon ? 'border-amber-400 ring-2 ring-amber-400/30' : 'border-amber-200/80') }} shadow-md relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-6">
                 <div class="flex items-center gap-5 w-full md:w-auto">
                     <div class="w-16 h-16 rounded-2xl {{ $isLiveNow ? 'bg-red-600 animate-pulse' : 'bg-primary-950' }} text-white flex items-center justify-center shrink-0 shadow-lg">
                         <svg class="w-8 h-8 {{ $isLiveNow ? 'text-white' : 'text-amber-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -194,7 +202,7 @@
             </div>
         @else
             {{-- Fallback when no live class is scheduled (Blue Theme) --}}
-            <div class="bg-gradient-to-br from-blue-700 via-indigo-700 to-indigo-900 rounded-3xl p-6 sm:p-8 shadow-md relative overflow-hidden flex flex-col sm:flex-row items-center justify-between gap-6 text-white border border-blue-500/20">
+            <div class="max-md:hidden bg-gradient-to-br from-blue-700 via-indigo-700 to-indigo-900 rounded-3xl p-6 sm:p-8 shadow-md relative overflow-hidden flex flex-col sm:flex-row items-center justify-between gap-6 text-white border border-blue-500/20">
                 <div class="absolute -right-16 -top-16 w-48 h-48 rounded-full bg-blue-500/20 blur-2xl"></div>
                 <div class="absolute -left-16 -bottom-16 w-48 h-48 rounded-full bg-indigo-500/20 blur-2xl"></div>
 
@@ -213,8 +221,79 @@
             </div>
         @endif
 
+        {{-- Phone: tasks to do, subjects, classes of this week --}}
+        @php
+            $openTasks = $assignments->filter(fn ($sa) => $sa->assignment && $sa->status === \App\Enums\StudentAssignmentStatus::Pending)
+                ->sortBy(fn ($sa) => $sa->assignment->due_date?->timestamp ?? PHP_INT_MAX)->take(3);
+            $weekClasses = collect($weekSchedule)->flatMap(fn ($day) => $day['classes'])
+                ->filter(fn ($lc) => $lc->status !== 'cancelled' && $lc->scheduled_at->copy()->addMinutes($lc->duration_minutes ?: 60)->isFuture() && $lc->id !== $upcomingClass?->id);
+        @endphp
+        <section class="m-only m-block">
+            <div class="flex items-center justify-between gap-3">
+                <h2 class="m-sheet-title">Tasks to do</h2>
+                <a href="{{ route('student.tasks') }}" class="m-link">See all</a>
+            </div>
+            <div class="m-list">
+                @forelse($openTasks as $sa)
+                    @php $isLate = ! $sa->is_catch_up && $sa->assignment->isPastDue(); @endphp
+                    <a href="{{ route('student.tasks') }}" class="m-row">
+                        <span class="m-row-body">
+                            <span class="m-row-title">{{ $sa->assignment->title }}</span>
+                            <span class="m-row-sub">{{ $sa->assignment->course?->subject?->name ?? $sa->assignment->type }}, {{ $sa->assignment->due_date ? 'due '.$sa->assignment->dueAt()->format('D j M, g:i A') : 'no due date' }}</span>
+                        </span>
+                        <span class="m-pill {{ $isLate ? 'm-pill--bad' : 'm-pill--warn' }}">{{ $isLate ? 'Overdue' : 'To do' }}</span>
+                    </a>
+                @empty
+                    <p class="m-empty">{{ $tasksDueCount > 0 ? 'You have '.$tasksDueCount.' '.Str::plural('task', $tasksDueCount).' waiting. Tap See all.' : 'All caught up. No tasks waiting.' }}</p>
+                @endforelse
+            </div>
+        </section>
+
+        <section class="m-only m-block">
+            <div class="flex items-center justify-between gap-3">
+                <h2 class="m-sheet-title">My subjects</h2>
+                <a href="{{ route('student.learning') }}" class="m-link">Open Learning</a>
+            </div>
+            <div class="m-list">
+                @forelse($enrollments as $e)
+                    <a href="{{ route('student.learning', ['course' => $e->course_id]) }}" class="m-row">
+                        <span class="m-row-body">
+                            <span class="flex items-baseline justify-between gap-3">
+                                <span class="m-row-title">{{ $e->course->title ?? 'Course' }}</span>
+                                <span class="m-row-sub">{{ $e->progress_pct ?? 0 }}%</span>
+                            </span>
+                            <span class="block mt-2 h-1.5 rounded-full bg-gray-200 overflow-hidden"><span class="block h-full rounded-full bg-blue-700" style="width: {{ $e->progress_pct ?? 0 }}%"></span></span>
+                        </span>
+                        <x-mobile-icon name="next" class="w-[18px] h-[18px] shrink-0 text-gray-500" />
+                    </a>
+                @empty
+                    <p class="m-empty">No subjects yet. <a href="{{ route('student.courses') }}" class="m-link">See the courses</a></p>
+                @endforelse
+            </div>
+        </section>
+
+        @if($weekClasses->isNotEmpty())
+            <section class="m-only m-block">
+                <div class="flex items-center justify-between gap-3">
+                    <h2 class="m-sheet-title">Also this week</h2>
+                    <a href="{{ route('student.timetable') }}" class="m-link">Timetable</a>
+                </div>
+                <div class="m-list">
+                    @foreach($weekClasses as $lc)
+                        <a href="{{ route('student.classes') }}" class="m-row">
+                            <span class="m-row-body">
+                                <span class="m-row-title">{{ $lc->title }}</span>
+                                <span class="m-row-sub">{{ $lc->scheduled_at->isToday() ? 'Today' : $lc->scheduled_at->format('D j M') }}, {{ $lc->scheduled_at->format('g:i A') }}</span>
+                            </span>
+                            <x-mobile-icon name="next" class="w-[18px] h-[18px] shrink-0 text-gray-500" />
+                        </a>
+                    @endforeach
+                </div>
+            </section>
+        @endif
+
         {{-- ── 4. STREAMLINED 2-COLUMN CORE GRID ── --}}
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div class="max-md:hidden grid grid-cols-1 md:grid-cols-2 gap-5">
             
             {{-- Column 1: Continue Learning --}}
             <div class="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm flex flex-col justify-between">
@@ -312,7 +391,7 @@
         </div>
 
         {{-- ── 5. MINI WEEKLY SCHEDULE STRIP ── --}}
-        <div class="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm space-y-4">
+        <div class="max-md:hidden bg-white rounded-3xl p-6 border border-gray-100 shadow-sm space-y-4">
             <div class="flex items-center justify-between">
                 <div>
                     <h3 class="font-heading font-extrabold text-base text-gray-900">Weekly Schedule at a Glance</h3>

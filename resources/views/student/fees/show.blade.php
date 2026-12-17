@@ -12,7 +12,7 @@
 
         {{-- ── Back Link ── --}}
         <a href="{{ auth()->check() && auth()->user()->isParent() ? route('parent.fees') : route('student.fees') }}"
-           class="inline-flex items-center gap-2 text-sm text-gray-500 hover:text-gray-900 font-medium transition-colors">
+           class="{{ auth()->user()->isStudent() ? 'max-md:hidden' : '' }} inline-flex items-center gap-2 text-sm text-gray-500 hover:text-gray-900 font-medium transition-colors">
             ← Back to Invoices
         </a>
 
@@ -25,7 +25,7 @@
 
         {{-- ── Invoice Header ── --}}
         <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-            <div class="bg-gradient-to-r from-indigo-900 to-indigo-600 px-8 py-6 text-white">
+            <div class="bg-gradient-to-r from-indigo-900 to-indigo-600 px-4 py-5 md:px-8 md:py-6 text-white">
                 <div class="flex items-start justify-between">
                     <div>
                         <p class="text-indigo-300 text-xs font-semibold uppercase tracking-wider mb-1">Olympia Scholars</p>
@@ -49,7 +49,7 @@
                 </div>
             </div>
 
-            <div class="px-8 py-6 grid grid-cols-2 sm:grid-cols-4 gap-6 border-b border-gray-100">
+            <div class="px-4 py-5 md:px-8 md:py-6 grid grid-cols-2 sm:grid-cols-4 gap-6 border-b border-gray-100">
                 <div>
                     <p class="text-xs text-gray-400 font-semibold uppercase tracking-wide mb-1">Student</p>
                     <p class="text-sm font-bold text-gray-900">{{ $invoice->student->user->name ?? '—' }}</p>
@@ -71,9 +71,27 @@
             </div>
 
             {{-- Items Table --}}
-            <div class="px-8 py-6">
+            <div class="px-4 py-5 md:px-8 md:py-6">
                 <h3 class="text-sm font-bold text-gray-500 uppercase tracking-wide mb-4">Invoice Items</h3>
-                <table class="w-full text-sm">
+                <div class="m-only">
+                    <dl class="m-facts">
+                        @foreach($invoice->items as $item)
+                            <div>
+                                <dt class="!flex-1 min-w-0">{{ $item->description }}@if($item->quantity > 1)<br>{{ $item->quantity }} × RM {{ number_format($item->unit_price, 2) }}@endif</dt>
+                                <dd class="shrink-0">RM {{ number_format($item->amount, 2) }}</dd>
+                            </div>
+                        @endforeach
+                        <div><dt>Subtotal</dt><dd>RM {{ number_format($invoice->subtotal, 2) }}</dd></div>
+                        @if($invoice->amount_paid > 0)
+                            <div><dt>Paid</dt><dd>- RM {{ number_format($invoice->amount_paid, 2) }}</dd></div>
+                        @endif
+                    </dl>
+                    <div class="flex items-baseline justify-between gap-3 pt-4">
+                        <span class="m-sheet-title">To pay</span>
+                        <span class="m-sheet-title">RM {{ number_format($invoice->outstanding_amount, 2) }}</span>
+                    </div>
+                </div>
+                <table class="max-md:hidden w-full text-sm">
                     <thead>
                         <tr class="border-b border-gray-200">
                             <th class="pb-3 text-left text-xs font-semibold text-gray-400 uppercase">Subject / Item</th>
@@ -115,7 +133,7 @@
 
             {{-- Payment Actions --}}
             @if($invoice->requiresPayment())
-            <div class="px-8 py-6 bg-gray-50 border-t border-gray-100">
+            <div class="px-4 py-5 md:px-8 md:py-6 bg-gray-50 border-t border-gray-100">
                 <h3 class="text-sm font-bold text-gray-700 mb-4">Make Payment</h3>
 
                 {{-- Bank Transfer Section --}}

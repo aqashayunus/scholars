@@ -6,7 +6,7 @@
     </x-slot>
 
     {{-- HEADER --}}
-    <div class="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div class="max-md:hidden mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
             <h2 class="font-heading font-bold text-2xl text-charcoal">Recorded Class Vault</h2>
             <p class="text-muted text-sm mt-0.5">Missed a class or need instant revision? Watch recorded live sessions, topic drills, and past-year paper walkthroughs anytime.</p>
@@ -14,7 +14,7 @@
     </div>
 
     {{-- SUBJECT FILTER BAR --}}
-    <div class="mb-6 flex items-center gap-2 overflow-x-auto no-scrollbar pb-2">
+    <div class="m-chips max-md:!mb-4 mb-6 flex items-center gap-2 overflow-x-auto no-scrollbar pb-2">
         <a href="{{ route('student.recordings', ['subject' => 'all']) }}" class="px-4 py-2 rounded-2xl text-xs font-bold whitespace-nowrap transition-all {{ request('subject', 'all') === 'all' ? 'bg-primary text-white shadow-md' : 'bg-white border border-gray-200 text-slate-700 hover:bg-slate-50' }}">
             All Subjects
         </a>

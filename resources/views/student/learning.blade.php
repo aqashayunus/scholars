@@ -27,18 +27,18 @@
 
 
         {{-- ── 2. SUBJECT DROPDOWN SELECTOR BAR (BEFORE DETAIL CARD) ── --}}
-        <div class="bg-white rounded-3xl p-5 border border-gray-100 shadow-sm flex items-center justify-between gap-4">
+        <div class="m-plain bg-white rounded-3xl p-5 border border-gray-100 shadow-sm flex items-center justify-between gap-4">
             <div class="flex items-center gap-3.5 flex-1">
-                <div class="w-10 h-10 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                <div class="max-md:hidden w-10 h-10 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
                 </div>
                 <div class="flex-1 max-w-md">
-                    <label for="subject-select" class="block text-[10px] font-extrabold text-gray-400 uppercase tracking-wider mb-1">Select Enrolled Subject Workspace</label>
+                    <label for="subject-select" class="max-md:sr-only block text-[10px] font-extrabold text-gray-400 uppercase tracking-wider mb-1">Select Enrolled Subject Workspace</label>
                     <div class="relative">
                         <select id="subject-select" 
                                 x-model="activeSubject" 
                                 @change="activeTab = 'overview'"
-                                class="bg-gray-50 !bg-none border border-gray-200 text-gray-900 font-heading font-extrabold text-sm sm:text-base rounded-2xl px-4 py-2.5 pr-10 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none cursor-pointer appearance-none w-full shadow-2xs transition-all">
+                                class="max-md:w-full max-md:bg-white bg-gray-50 !bg-none border border-gray-200 text-gray-900 font-heading font-extrabold text-sm sm:text-base rounded-2xl px-4 py-2.5 pr-10 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none cursor-pointer appearance-none w-full shadow-2xs transition-all">
                             <template x-for="subj in subjects" :key="subj.id">
                                 <option :value="subj.name" x-text="subj.name"></option>
                             </template>
@@ -52,10 +52,11 @@
         </div>
 
         {{-- ── 3. ACTIVE SUBJECT DETAIL WORKSPACE CARD ── --}}
-        <div id="active-subject-workspace" class="bg-white rounded-3xl border border-gray-100 shadow-md overflow-hidden space-y-0">
+        <div id="active-subject-workspace" class="m-plain bg-white rounded-3xl border border-gray-100 shadow-md md:overflow-hidden space-y-0">
             
             {{-- Subject Header Bar --}}
-            <div class="bg-gradient-to-r from-primary-950 via-primary-900 to-navy text-white p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <p class="m-only m-row-sub" x-show="subjects.length > 0" x-text="`Teacher: ${activeSubjectData.teacher}`"></p>
+            <div class="max-md:hidden bg-gradient-to-r from-primary-950 via-primary-900 to-navy text-white p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div class="flex items-center gap-3.5">
                     <div class="w-12 h-12 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 text-white flex items-center justify-center font-heading font-black text-xl shrink-0 shadow-sm">
                         <span x-text="activeSubjectData.name.substr(0, 1)"></span>
@@ -71,8 +72,8 @@
             </div>
 
             {{-- Segmented Tab Navigation Bar --}}
-            <div class="bg-gray-100/90 p-2.5 border-b border-gray-200/80">
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-black">
+            <div class="max-md:py-4 md:bg-gray-100/90 md:p-2.5 md:border-b border-gray-200/80">
+                <div class="m-chips grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-black">
                     
                     {{-- Overview Tab --}}
                     <button @click="activeTab = 'overview'" 
@@ -115,8 +116,9 @@
             {{-- Workspace Tab Content Panels --}}
 
             {{-- 1. OVERVIEW PANEL --}}
-            <div x-show="activeTab === 'overview'" class="p-6 space-y-8">
+            <div x-show="activeTab === 'overview'" class="md:p-6 space-y-8">
                 
+                <p x-show="!activeSubjectData.topics?.length" class="m-only m-list m-empty">No topics to show for this subject yet. Open Lessons &amp; Notes for your teacher's files.</p>
                 <template x-for="(topic, index) in activeSubjectData.topics" :key="index">
                     <div class="space-y-6 pb-6 border-b border-gray-100 last:border-0 last:pb-0">
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -152,7 +154,7 @@
                 </template>
 
                 {{-- Teacher Feedback --}}
-                <div class="p-5 bg-blue-50/80 rounded-2xl border border-blue-100 space-y-1">
+                <div class="max-md:hidden p-5 bg-blue-50/80 rounded-2xl border border-blue-100 space-y-1">
                     <span class="text-[10px] font-black text-blue-800 uppercase tracking-wider block">Teacher Recommendation</span>
                     <p class="text-xs text-blue-950 italic leading-relaxed">
                         "Great consistency in reviewing notes! Keep practicing structured questions before next class."
@@ -162,7 +164,7 @@
             </div>
 
             {{-- 2. LESSONS & NOTES PANEL --}}
-            <div x-show="activeTab === 'lessons'" x-cloak class="p-6 space-y-3">
+            <div x-show="activeTab === 'lessons'" x-cloak class="md:p-6 space-y-3">
                 @php
                     $renderedCount = 0;
                 @endphp
@@ -170,7 +172,7 @@
                     @php
                         $ext = strtoupper($mat->file_type ?: 'PDF');
                     @endphp
-                    <div x-show="activeSubjectData.course_id == {{ (int) $mat->course_id }}" class="p-4 bg-gray-50 rounded-2xl border border-gray-100 flex items-center justify-between gap-4 hover:bg-gray-100/70 transition-all">
+                    <div x-show="activeSubjectData.course_id == {{ (int) $mat->course_id }}" class="p-4 bg-gray-50 max-md:bg-white rounded-2xl border border-gray-100 flex max-md:flex-col max-md:items-stretch items-center justify-between gap-4 hover:bg-gray-100/70 transition-all">
                         <div class="flex items-center gap-3.5">
                             <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 border border-blue-100">
                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
@@ -190,8 +192,9 @@
                     @php $renderedCount++; @endphp
                 @endforeach
 
+                <p x-show="activeSubjectData.notesCount === 0" class="m-only m-list m-empty">Your teacher has not uploaded notes for this subject yet.</p>
                 {{-- Default sample lesson note if no uploads yet for the subject --}}
-                <div x-show="activeSubjectData.notesCount === 0 || {{ count($allMaterials ?? []) === 0 ? 'true' : 'false' }}" class="p-4 bg-gray-50 rounded-2xl border border-gray-100 flex items-center justify-between gap-4">
+                <div x-show="activeSubjectData.notesCount === 0 || {{ count($allMaterials ?? []) === 0 ? 'true' : 'false' }}" class="max-md:hidden p-4 bg-gray-50 rounded-2xl border border-gray-100 flex items-center justify-between gap-4">
                     <div class="flex items-center gap-3">
                         <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
@@ -206,7 +209,7 @@
             </div>
 
             {{-- 3. PRACTICE DRILLS PANEL --}}
-            <div x-show="activeTab === 'practice'" x-cloak class="p-6 space-y-3">
+            <div x-show="activeTab === 'practice'" x-cloak class="md:p-6 space-y-3">
                 @if(session('quiz_notice'))
                     <div class="p-4 bg-amber-50 border border-amber-200 rounded-2xl text-sm text-amber-900 font-semibold">
                         {{ session('quiz_notice') }}
@@ -247,7 +250,7 @@
             </div>
 
             {{-- 4. RECORDED CLASSES PANEL --}}
-            <div x-show="activeTab === 'recordings'" x-cloak class="p-6 space-y-3">
+            <div x-show="activeTab === 'recordings'" x-cloak class="md:p-6 space-y-3">
                 @forelse($recordings as $rec)
                     @php
                         $recSubjId = $rec->subject_id;

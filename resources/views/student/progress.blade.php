@@ -11,13 +11,13 @@
 
         {{-- ── TOP HEADER & SUBTITLE ── --}}
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
+            <div class="max-md:hidden">
                 <h2 class="font-heading font-black text-2xl text-gray-900">Academic Progress</h2>
                 <p class="text-xs text-gray-500 font-medium">Monitor your performance, weak topics, and teacher feedback.</p>
             </div>
             
             {{-- Tabs --}}
-            <div class="flex bg-gray-100 p-1.5 rounded-2xl gap-1 text-xs font-extrabold shrink-0">
+            <div class="m-chips flex bg-gray-100 p-1.5 rounded-2xl gap-1 text-xs font-extrabold shrink-0">
                 <button @click="tab = 'overview'" 
                         :class="tab === 'overview' ? 'bg-white text-blue-600 shadow-sm' : 'text-gray-600 hover:text-gray-900'"
                         class="px-4 py-2 rounded-xl transition-all">

@@ -15,7 +15,7 @@
     }" class="space-y-6">
 
         {{-- ── TOP HEADER ── --}}
-        <div>
+        <div class="max-md:hidden">
             <h2 class="font-heading font-black text-2xl text-gray-900">Achievements</h2>
             <p class="text-xs text-gray-500 font-medium">Celebrate your progress, stay motivated and achieve more!</p>
         </div>
@@ -36,7 +36,7 @@
                 </div>
 
                 {{-- Badge Category Tabs --}}
-                <div class="flex gap-2 text-xs font-bold overflow-x-auto pb-1">
+                <div class="m-chips flex gap-2 text-xs font-bold overflow-x-auto pb-1">
                     <button type="button" @click="badgeTab = 'all'" :class="badgeTab === 'all' ? 'bg-purple-600 text-white shadow-xs' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'" class="px-3 py-1.5 rounded-xl transition-all cursor-pointer">All</button>
                     <button type="button" @click="badgeTab = 'academic'" :class="badgeTab === 'academic' ? 'bg-purple-600 text-white shadow-xs' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'" class="px-3 py-1.5 rounded-xl transition-all cursor-pointer">Academic</button>
                     <button type="button" @click="badgeTab = 'habit'" :class="badgeTab === 'habit' ? 'bg-purple-600 text-white shadow-xs' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'" class="px-3 py-1.5 rounded-xl transition-all cursor-pointer">Learning Habit</button>
@@ -74,7 +74,7 @@
                                 @endif
                             </div>
 
-                            <h4 class="font-heading font-bold text-xs text-gray-900 line-clamp-1">{{ $badge['name'] }}</h4>
+                            <h4 class="font-heading font-bold text-xs text-gray-900 line-clamp-2 md:line-clamp-1">{{ $badge['name'] }}</h4>
                             
                             @if($badge['unlocked'])
                                 <span class="text-[10px] text-emerald-600 font-bold mt-1">Unlocked</span>

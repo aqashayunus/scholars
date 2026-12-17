@@ -37,7 +37,7 @@
     }" class="max-w-4xl mx-auto space-y-6">
 
         {{-- ── PAGE HEADER ── --}}
-        <div class="flex items-center justify-between">
+        <div class="max-md:hidden flex items-center justify-between">
             <div>
                 <h1 class="text-2xl font-bold text-gray-900">Profile & Settings</h1>
                 <p class="text-sm text-gray-500 mt-1">Manage your photo, personal information, school details, and preferences</p>
@@ -68,7 +68,7 @@
         @endif
 
         {{-- ── SIMPLE TABS ── --}}
-        <div class="flex gap-2 border-b border-gray-200 pb-3">
+        <div class="m-chips flex gap-2 border-b border-gray-200 pb-3">
             <button @click="tab = 'profile'" 
                 :class="tab === 'profile' ? 'bg-indigo-600 text-white font-semibold shadow-sm' : 'bg-white text-gray-600 hover:bg-gray-50 border border-gray-200'"
                 class="px-5 py-2.5 rounded-xl text-sm transition-all">

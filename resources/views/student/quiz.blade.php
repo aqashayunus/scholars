@@ -18,7 +18,7 @@
             {{-- TOP HEADER & NAV BAR --}}
             <div class="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                    <a href="{{ route('student.learning', ['tab' => 'practice', 'course' => $quiz->course_id]) }}" class="text-xs font-bold text-gray-400 hover:text-blue-600 inline-flex items-center gap-1 mb-1 transition-colors">
+                    <a href="{{ route('student.learning', ['tab' => 'practice', 'course' => $quiz->course_id]) }}" class="max-md:hidden text-xs font-bold text-gray-400 hover:text-blue-600 inline-flex items-center gap-1 mb-1 transition-colors">
                         ← Back to Practice Drills
                     </a>
                     <h2 class="font-heading font-black text-xl text-gray-900">{{ isset($quiz) ? $quiz->title : 'Smart Practice Drill' }}</h2>

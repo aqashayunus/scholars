@@ -33,6 +33,7 @@
     .m-portal main .space-y-6 > :not([hidden]) ~ :not([hidden]) { margin-top: 16px; }
     .m-portal main > div > :first-child { margin-top: 0 !important; }
     .m-portal main > div > .max-md\:hidden:first-child + *,
+    .m-portal main > div > .max-md\:hidden:first-child + style + *,
     .m-portal main > div > [style*='none']:first-child + * { margin-top: 0 !important; }
     .m-portal main .gap-6 { gap: 16px; }
 
@@ -95,6 +96,9 @@
     }
     .m-portal main .row-action { width: 44px; height: 44px; }
 
+    /* One button colour on phones; the pages mix blue and indigo */
+    .m-portal main button.bg-indigo-600, .m-portal main a.bg-indigo-600 { background: var(--m-blue); }
+
     /* ── Cards ── */
     .m-portal main .rounded-3xl { border-radius: 16px; }
     .m-portal main .p-6, .m-portal main .p-5 { padding: 16px; }
@@ -122,6 +126,7 @@
     .m-portal main .m-stats > * + * { border-left: 1px solid var(--m-line); }
     .m-portal main .m-stats > * > div:first-child { display: none; }                /* the icon tile */
     .m-portal main .m-stats > * > div:last-child { display: flex; flex-direction: column; min-width: 0; }
+    .m-portal main .m-stats h3,
     .m-portal main .m-stats p { font-size: 12px; line-height: 1.35; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--m-sub); }
     .m-portal main .m-stats p.font-black { order: -1; font-size: 20px; font-weight: 700; color: var(--m-ink); }
     .m-portal main .m-stats p.font-black.text-emerald-600,
@@ -153,14 +158,23 @@
         display: flex; flex-wrap: nowrap; gap: 8px; overflow-x: auto;
         margin: 0 -16px; padding: 0 16px; background: none; border: 0; border-radius: 0; box-shadow: none;
     }
-    .m-portal main .m-chips > button {
+    .m-portal main .m-chips > :is(button, a) {
         flex: none; min-height: 44px; margin: 0; padding: 0 15px; white-space: nowrap;
         display: inline-flex; align-items: center; justify-content: center; gap: 4px;
         border: 1px solid var(--m-line); border-radius: 999px; background: #fff; box-shadow: none;
         font-size: 14px; font-weight: 600; color: var(--m-ink);
     }
-    .m-portal main .m-chips > button.text-blue-600,
-    .m-portal main .m-chips > button.bg-blue-600 { background: var(--m-navy); border-color: var(--m-navy); color: #fff; }
+    .m-portal main .m-chips > :is(.text-blue-600, .bg-blue-600, .text-purple-600, .bg-purple-600, .bg-indigo-600, .bg-primary) { background: var(--m-navy); border-color: var(--m-navy); color: #fff; }
+
+    /* ── The next-class card ── */
+    .m-hero { padding: 18px; border-radius: 18px; background: var(--m-navy); color: #fff; display: flex; flex-direction: column; gap: 12px; }
+    .m-hero-label { font-size: 14px; font-weight: 500; color: #d7e0f7; }
+    .m-hero-time { flex: none; padding: 5px 10px; border-radius: 999px; background: #d4af37; color: #241c00; font-size: 13px; line-height: 1.3; font-weight: 700; }
+    .m-hero-title { font-size: 22px; line-height: 1.3; font-weight: 700; overflow-wrap: anywhere; }
+    .m-hero-sub { margin-top: 4px; font-size: 15px; line-height: 1.45; color: #d7e0f7; }
+    .m-hero-btn { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; padding: 0 14px; border-radius: 12px; background: rgba(255, 255, 255, 0.2); color: #fff; font-size: 16px; font-weight: 600; }
+    .m-hero-btn--go { background: #d4af37; color: #241c00; }
+    .m-hero-note { text-align: center; font-size: 14px; color: #d7e0f7; }
 
     /* ── Table rows ── */
     .m-list { overflow: hidden; background: #fff; border: 1px solid var(--m-line); border-radius: 16px; }
@@ -193,6 +207,8 @@
     .m-portal main .m-list-card { margin-top: 12px; background: #fff; border: 1px solid var(--m-line); border-radius: 16px; overflow: hidden; }
     .m-empty { padding: 28px 16px; text-align: center; font-size: 15px; line-height: 1.45; color: var(--m-sub); }
     .m-group { font-size: 14px; font-weight: 700; color: var(--m-sub); }
+    .m-portal main .m-block > * + * { margin-top: 10px; }
+    .m-link { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; font-weight: 600; color: var(--m-blue); }
     .m-count { margin-top: 10px; text-align: center; font-size: 13px; color: var(--m-sub); }
     .m-btn {
         display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px;
@@ -207,7 +223,7 @@
     /* ── Panels from the bottom: ours, and every page's own pop-ups ── */
     .m-sheet-backdrop {
         position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end;
-        margin: 0; background: rgba(18, 26, 45, 0.55);
+        margin: 0 !important; background: rgba(18, 26, 45, 0.55); /* space-y would push it down */
     }
     .m-sheet {
         width: 100%; max-height: 88dvh; overflow-y: auto; overscroll-behavior: contain;

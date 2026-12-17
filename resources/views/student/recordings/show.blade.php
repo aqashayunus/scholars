@@ -5,7 +5,7 @@
         @include('student.partials.sidebar')
     </x-slot>
 
-    <div class="mb-4 flex items-center gap-3">
+    <div class="max-md:hidden mb-4 flex items-center gap-3">
         <a href="{{ route('student.learning') }}" class="text-xs font-bold text-primary hover:underline flex items-center gap-1">
             <span>&larr; Back to My Learning</span>
         </a>

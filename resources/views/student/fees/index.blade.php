@@ -7,7 +7,7 @@
     <div class="space-y-6">
 
         {{-- ── Header ── --}}
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="max-md:hidden flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
                 <h2 class="font-heading font-black text-2xl text-gray-900">My Fees & Invoices</h2>
                 <p class="text-xs text-gray-500 font-medium mt-0.5">View and pay your tuition fee invoices.</p>
@@ -31,7 +31,20 @@
         @endif
 
         {{-- ── Summary Cards ── --}}
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <section class="m-only m-list p-4">
+            <p class="m-row-sub">To pay</p>
+            <p class="text-[28px] leading-tight font-bold {{ $summary['total_owed'] > 0 ? 'text-gray-900' : 'text-emerald-700' }}">RM {{ number_format($summary['total_owed'], 2) }}</p>
+            <p class="m-row-sub">
+                @if($summary['overdue'] > 0)
+                    {{ $summary['overdue'] }} {{ Str::plural('invoice', $summary['overdue']) }} overdue
+                @elseif($summary['outstanding'] > 0)
+                    {{ $summary['outstanding'] }} unpaid {{ Str::plural('invoice', $summary['outstanding']) }}
+                @else
+                    Nothing to pay right now
+                @endif
+            </p>
+        </section>
+        <div class="max-md:hidden grid grid-cols-2 lg:grid-cols-4 gap-4">
             <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-4">
                 <p class="text-xs text-gray-500 font-semibold uppercase tracking-wide mb-1">Total Invoices</p>
                 <p class="text-2xl font-black text-gray-900">{{ $summary['total_invoices'] }}</p>
@@ -51,8 +64,35 @@
             </div>
         </div>
 
+        {{-- ── Phone: one row per invoice ── --}}
+        <section class="m-only m-block">
+            <h2 class="m-sheet-title">Invoices</h2>
+            <div class="m-list">
+                @forelse($invoices as $invoice)
+                    @php
+                        $pill = match ($invoice->status) {
+                            \App\Enums\InvoiceStatus::Paid => 'm-pill--good',
+                            \App\Enums\InvoiceStatus::Overdue => 'm-pill--bad',
+                            \App\Enums\InvoiceStatus::PartiallyPaid => 'm-pill--warn',
+                            \App\Enums\InvoiceStatus::Cancelled => '',
+                            default => $invoice->isPastDue() ? 'm-pill--bad' : 'm-pill--info',
+                        };
+                    @endphp
+                    <a href="{{ route('student.fees.show', $invoice) }}" class="m-row">
+                        <span class="m-row-body">
+                            <span class="m-row-title">RM {{ number_format($invoice->total_amount, 2) }}</span>
+                            <span class="m-row-sub">{{ $invoice->billing_period ?? $invoice->invoice_number }}@if($invoice->due_date), due {{ $invoice->due_date->format('j M Y') }}@endif</span>
+                        </span>
+                        <span class="m-pill {{ $pill }}">{{ $invoice->status_label }}</span>
+                    </a>
+                @empty
+                    <p class="m-empty">No invoices yet. They appear here when your subject enrolment is confirmed.</p>
+                @endforelse
+            </div>
+        </section>
+
         {{-- ── Invoices Table ── --}}
-        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+        <div class="max-md:hidden bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
             <div class="px-6 py-4 border-b border-gray-100">
                 <h3 class="font-bold text-gray-900 text-base">Invoice History</h3>
             </div>
