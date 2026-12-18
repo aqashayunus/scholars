@@ -84,6 +84,9 @@
     .office-head { background: #eef1f6; color: {{ $navy }}; font-weight: bold; font-size: 9pt; letter-spacing: 1.2pt; padding: 1.6mm 2.5mm; text-transform: uppercase; border-bottom: 0.6pt solid #d1d5db; }
     .status-paid { color: #166534; font-weight: bold; }
     .keep { page-break-inside: avoid; }
+    .sign-spacer { height: 62mm; page-break-inside: avoid; }
+    .sign-block { position: absolute; left: 0; right: 0; bottom: 2mm; }
+    .fit-3 .sign-spacer { height: 54mm; }
 </style>
 </head>
 <body class="fit-{{ $fit ?? 0 }}">
@@ -246,8 +249,12 @@
     </tr>
 </table>
 
-{{-- ── Declaration + signatures: claimant, verified by and approved by on one line (18 Dec 2026, Sisi) ── --}}
-<div class="keep" style="margin-top:3.5mm;">
+{{-- ── Declaration + signatures: claimant, verified by and approved by on one line, at the
+     bottom of the page (18 Dec 2026, Sisi). dompdf can't push a block down, so the block is
+     placed at the bottom and an empty space of the same height keeps the claims above it
+     (and makes the form move to a denser step, or a second page, when they don't fit). --}}
+<div class="sign-spacer"></div>
+<div class="sign-block">
     <div class="section-title">Claimant Declaration</div>
     <p class="declaration">
         I hereby declare that the classes listed above were conducted by me on the dates stated, that this claim has not been
