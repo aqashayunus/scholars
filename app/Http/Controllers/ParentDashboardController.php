@@ -21,6 +21,7 @@ use App\Services\Student\AssignmentService;
 use App\Services\Student\ClassScheduleService;
 use App\Services\StudentAccessRestrictionService;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
@@ -198,7 +199,7 @@ class ParentDashboardController extends Controller
     }
 
     /** The bell's "Mark all as read". */
-    public function readAllNotifications()
+    public function readAllNotifications(): JsonResponse
     {
         UserNotification::where('user_id', auth()->id())
             ->whereNull('read_at')
