@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Support\RefNumber;
+use App\Support\SubjectDescription;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -354,7 +355,8 @@ class Subject extends Model
             'title' => $this->display_name,
             'level' => (string) $this->form_year,
             'track' => str_starts_with((string) $this->form_year, 'Year') ? 'Primary' : 'Secondary',
-            'description' => (string) ($this->description ?? ''),
+            'description' => SubjectDescription::summary($this->description),
+            'details' => SubjectDescription::details($this->description),
             'price' => $this->perSubjectPrice(),
             'teachers' => $teachers,
             'url' => $this->slug ? route('subject.show', $this) : route('subjects'),

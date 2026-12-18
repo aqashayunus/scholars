@@ -32,6 +32,9 @@
         </div>
 
         <div class="p-6 space-y-5">
+            {{-- The full description, formatted (App\Support\SubjectDescription::html, safe HTML) --}}
+            <div x-show="subject.details" class="subject-details text-sm text-charcoal leading-relaxed" x-html="subject.details"></div>
+
             <div x-show="subject.price" class="flex items-center justify-between gap-3 rounded-2xl bg-emerald-50 border border-emerald-100 px-4 py-3">
                 <div>
                     <p class="text-sm font-bold text-charcoal">Pay per subject</p>
@@ -82,7 +85,7 @@
     function subjectModalHandler() {
         return {
             isOpen: false,
-            subject: { name: '', track: '', level: '', description: '', price: null, teachers: [], url: '' },
+            subject: { name: '', track: '', level: '', description: '', details: '', price: null, teachers: [], url: '' },
             openModal(data) {
                 // Callers pass Subject::publicPreview(); a plain name still works.
                 const d = (typeof data === 'object' && data !== null) ? data : { name: String(data || '') };
@@ -91,6 +94,7 @@
                     track: d.track || '',
                     level: d.level || '',
                     description: d.description || '',
+                    details: d.details || '',
                     price: d.price || null,
                     teachers: Array.isArray(d.teachers) ? d.teachers : [],
                     url: d.url || '',

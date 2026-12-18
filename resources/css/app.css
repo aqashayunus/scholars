@@ -401,3 +401,14 @@ select.form-input:not([multiple]):not(.appearance-none) {
     margin-top: -0.5rem;
     margin-bottom: -0.5rem;
 }
+
+/* Subject description in the preview pop-up (App\Support\SubjectDescription::html) */
+.subject-details > * + * { margin-top: 0.75rem; }
+.subject-details strong { font-weight: 600; color: #172033; }
+.subject-details ul { list-style: disc; padding-left: 1.25rem; }
+.subject-details li + li { margin-top: 0.25rem; }
+.subject-details table { width: 100%; border-collapse: collapse; font-size: 0.8125rem; }
+.subject-details th,
+.subject-details td { border: 1px solid #e3e7ef; padding: 0.5rem 0.625rem; text-align: left; vertical-align: top; }
+.subject-details th { background: #f4f6fa; font-weight: 600; }
+.subject-details td:first-child { font-weight: 500; width: 40%; }

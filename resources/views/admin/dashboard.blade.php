@@ -1270,7 +1270,7 @@
                                                 <span class="font-semibold text-gray-900 text-xs">{{ $s->display_name }}</span>
                                             </div>
                                             @if($s->description)
-                                                <div class="text-[10px] text-gray-400 font-normal truncate max-w-sm mt-0.5">{{ $s->description }}</div>
+                                                <div class="text-[10px] text-gray-400 font-normal truncate max-w-sm mt-0.5">{{ \App\Support\SubjectDescription::text($s->description) }}</div>
                                             @endif
                                         </td>
 

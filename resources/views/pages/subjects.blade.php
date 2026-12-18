@@ -114,7 +114,7 @@
                      'form_year'      => $s->form_year,
                      'category'       => $s->category,
                      'stream_package' => $s->stream_package,
-                     'description'    => $s->description,
+                     'description'    => \App\Support\SubjectDescription::text($s->description),
                  ])) }},
                  matchesSubject(sub) {
                      if (this.searchQuery.trim() === '') return true;
@@ -224,7 +224,7 @@
                                             'form_year'      => $subject->form_year,
                                             'category'       => $subject->category,
                                             'stream_package' => $subject->stream_package,
-                                            'description'    => $subject->description,
+                                            'description'    => \App\Support\SubjectDescription::text($subject->description),
                                         ]);
 
                                         $svgD = match(true) {
@@ -277,7 +277,7 @@
 
                                             {{-- Syllabus Description --}}
                                             <p class="text-xs text-slate-500 font-normal leading-relaxed line-clamp-2">
-                                                {{ $subject->description ?? 'Structured syllabus aligned with Malaysian KPM curriculum standards.' }}
+                                                {{ \App\Support\SubjectDescription::text($subject->description) ?: 'Structured syllabus aligned with Malaysian KPM curriculum standards.' }}
                                             </p>
                                         </div>
 
