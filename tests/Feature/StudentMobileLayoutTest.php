@@ -14,7 +14,7 @@ use Tests\TestCase;
 
 /**
  * The phone layout of the student portal. The layout file is shared with the
- * parent portal, which must not get the student navigation.
+ * parent portal, which gets its own navigation.
  */
 class StudentMobileLayoutTest extends TestCase
 {
@@ -52,14 +52,15 @@ class StudentMobileLayoutTest extends TestCase
         $this->assertSame($activeTab ? [$activeTab] : [], $active[1]);
     }
 
-    public function test_the_parent_portal_keeps_its_own_navigation(): void
+    public function test_the_parent_portal_gets_its_own_navigation(): void
     {
         $user = User::factory()->create(['role' => 'parent']);
 
         $this->actingAs($user)->get(route('parent.dashboard'))
             ->assertOk()
-            ->assertDontSee('m-tabbar')
-            ->assertDontSee('m-portal');
+            ->assertSee('m-tabbar')
+            ->assertSee(route('parent.fees'), false)
+            ->assertDontSee(route('student.learning'), false);
     }
 
     public function test_the_bell_shows_unread_notifications_in_both_layouts(): void

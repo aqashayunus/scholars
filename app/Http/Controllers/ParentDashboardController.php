@@ -12,6 +12,7 @@ use App\Models\Invoice;
 use App\Models\Student;
 use App\Models\StudentAssignment;
 use App\Models\StudentAttendance;
+use App\Models\UserNotification;
 use App\Services\Parent\AcademicProgressService;
 use App\Services\Parent\BillingService;
 use App\Services\Parent\ChildAccessService;
@@ -53,6 +54,7 @@ class ParentDashboardController extends Controller
             $needsAttention = [];
             $upcomingClasses = collect();
             $nextClass = null;
+            $pendingTasks = null;
         } else {
             $childProgress = $child ? $this->academic->getChildProgress($child) : [];
             $attStats = $child ? $this->academic->getAttendanceStats($child) : ['total' => 0, 'attended' => 0, 'absent' => 0, 'late' => 0, 'pct' => 0];
@@ -62,6 +64,8 @@ class ParentDashboardController extends Controller
             $needsAttention = $this->academic->needsAttention($childProgress);
             $upcomingClasses = $child ? $this->academic->getUpcomingClasses($child, 3) : collect();
             $nextClass = $upcomingClasses->first();
+            // Same rule as the Attendance page and the student's Tasks page.
+            $pendingTasks = $child ? $this->pendingTaskCount($child) : null;
         }
 
         // Financial metric cards data
@@ -79,7 +83,7 @@ class ParentDashboardController extends Controller
             'children', 'child', 'childProgress', 'attStats', 'overallProgress',
             'needsAttention', 'upcomingClasses', 'nextClass',
             'latestPayment', 'outstanding', 'totalOutstanding', 'pendingCount',
-            'lastPaymentMade', 'nextPaymentDue', 'isChildRestricted', 'restrictionDetails'
+            'lastPaymentMade', 'nextPaymentDue', 'isChildRestricted', 'restrictionDetails', 'pendingTasks'
         ));
     }
 
@@ -171,8 +175,7 @@ class ParentDashboardController extends Controller
             $att = $this->academic->getAttendanceStats($c);
             $pgs = $c->enrollments->avg('progress_pct') ?? 0;
             // Same rule as the student's Tasks page: only tasks that still exist.
-            $pendingTasks = $c->assignments()->whereHas('assignment')
-                ->where('status', StudentAssignmentStatus::Pending)->count();
+            $pendingTasks = $this->pendingTaskCount($c);
 
             return [
                 'student' => $c,
@@ -185,6 +188,23 @@ class ParentDashboardController extends Controller
         return view('parent.attendance', compact(
             'children', 'child', 'childrenStats', 'attStats', 'attendanceLog'
         ));
+    }
+
+    /** Tasks the child still has to hand in (only tasks that still exist). */
+    private function pendingTaskCount(Student $student): int
+    {
+        return $student->assignments()->whereHas('assignment')
+            ->where('status', StudentAssignmentStatus::Pending)->count();
+    }
+
+    /** The bell's "Mark all as read". */
+    public function readAllNotifications()
+    {
+        UserNotification::where('user_id', auth()->id())
+            ->whereNull('read_at')
+            ->update(['read_at' => now()]);
+
+        return response()->json(['success' => true]);
     }
 
     // ─────────────────────────────────────────────────────────────────────────

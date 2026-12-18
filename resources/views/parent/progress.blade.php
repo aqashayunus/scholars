@@ -7,8 +7,48 @@
 
     <div class="space-y-6">
 
+        {{-- ── PHONE (one block, so the hidden phone parts do not add space on bigger screens) ── --}}
+        <div class="m-only flex flex-col gap-4">
+            @include('parent.partials.mobile-child', ['route' => 'parent.progress'])
+            <section class="m-only m-list grid grid-cols-3 py-3 text-center">
+                <div class="px-1 flex flex-col justify-center">
+                    <span class="text-[20px] leading-tight font-bold text-gray-900">{{ count($childProgress) ? $overallProgress.'%' : '–' }}</span>
+                    <span class="m-row-sub">Overall</span>
+                </div>
+                <div class="px-1 flex flex-col justify-center border-l border-[#e3e7ef]">
+                    <span class="text-[20px] leading-tight font-bold text-gray-900">{{ count($childProgress) }}</span>
+                    <span class="m-row-sub">Subjects</span>
+                </div>
+                <div class="px-1 flex flex-col justify-center border-l border-[#e3e7ef]">
+                    <span class="text-[20px] leading-tight font-bold {{ count($needsAttention) > 0 ? 'text-[#8a5a00]' : 'text-gray-900' }}">{{ count($needsAttention) }}</span>
+                    <span class="m-row-sub">Below 70%</span>
+                </div>
+            </section>
+            <section class="m-only m-block">
+                <h2 class="m-sheet-title">Subjects</h2>
+                <div class="m-list">
+                    @forelse ($childProgress as $sub)
+                        @php $flagged = in_array($sub, $needsAttention, true); @endphp
+                        <div class="m-row">
+                            <span class="m-row-body">
+                                <span class="m-row-title">{{ $sub['subject'] }}</span>
+                                <span class="m-row-sub">{{ $sub['quiz_avg'] !== null ? 'Quiz average '.$sub['quiz_avg'].'%' : 'No quiz results yet' }}</span>
+                                <span class="block mt-2 h-1.5 rounded-full bg-gray-100" aria-hidden="true"><span class="block h-1.5 rounded-full bg-[#1e40af]" style="width: {{ max(0, min(100, $sub['pct'])) }}%"></span></span>
+                            </span>
+                            <span class="m-pill {{ $flagged ? 'm-pill--warn' : 'm-pill--info' }}">{{ $sub['pct'] }}%</span>
+                        </div>
+                    @empty
+                        <p class="m-empty">No subjects yet. They appear here once your child is enrolled.</p>
+                    @endforelse
+                </div>
+                @if (count($childProgress))
+                    <p class="m-count">The percentage is the subject's progress; quiz averages come from the quizzes your child has taken.</p>
+                @endif
+            </section>
+        </div>
+
         {{-- ── HEADER SECTION ── --}}
-        <div class="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="max-md:hidden bg-white rounded-3xl p-6 border border-gray-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
                 <h1 class="font-heading font-black text-2xl text-gray-900">Progress</h1>
                 <p class="text-xs text-gray-500 font-medium mt-0.5">Monitor your child's learning progress and performance.</p>
@@ -28,7 +68,7 @@
         </div>
 
         {{-- ── 1. TOP 3 KPI SUMMARY CARDS ── --}}
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="max-md:hidden grid grid-cols-1 md:grid-cols-3 gap-4">
 
             {{-- Overall Progress --}}
             <div class="bg-white rounded-3xl p-5 border border-gray-100 shadow-sm flex items-center gap-4 hover:shadow-md transition-all">
@@ -80,7 +120,7 @@
         </div>
 
         {{-- ── 2. MIDDLE SECTION (2 COLUMNS) ── --}}
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="max-md:hidden grid grid-cols-1 lg:grid-cols-2 gap-6">
 
             {{-- Subject Progress --}}
             <div class="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm space-y-5">

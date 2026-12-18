@@ -7,8 +7,74 @@
 
     <div class="space-y-6">
 
+        {{-- ── PHONE (one block, so the hidden phone parts do not add space on bigger screens) ── --}}
+        <div class="m-only flex flex-col gap-4">
+            @include('parent.partials.mobile-child', ['route' => 'parent.attendance'])
+            @if ($child)
+                <section class="m-only m-list grid grid-cols-4 py-3 text-center" aria-label="{{ now()->format('F Y') }}">
+                    <div class="px-1 flex flex-col justify-center">
+                        <span class="text-[20px] leading-tight font-bold text-gray-900">{{ isset($attStats['pct']) ? $attStats['pct'].'%' : '–' }}</span>
+                        <span class="m-row-sub">Rate</span>
+                    </div>
+                    <div class="px-1 flex flex-col justify-center border-l border-[#e3e7ef]">
+                        <span class="text-[20px] leading-tight font-bold text-gray-900">{{ $attStats['attended'] }}/{{ $attStats['total'] }}</span>
+                        <span class="m-row-sub">Attended</span>
+                    </div>
+                    <div class="px-1 flex flex-col justify-center border-l border-[#e3e7ef]">
+                        <span class="text-[20px] leading-tight font-bold {{ $attStats['absent'] > 0 ? 'text-[#b42318]' : 'text-gray-900' }}">{{ $attStats['absent'] }}</span>
+                        <span class="m-row-sub">Absent</span>
+                    </div>
+                    <div class="px-1 flex flex-col justify-center border-l border-[#e3e7ef]">
+                        <span class="text-[20px] leading-tight font-bold text-gray-900">{{ $attStats['late'] }}</span>
+                        <span class="m-row-sub">Late</span>
+                    </div>
+                </section>
+                <p class="m-only m-count !-mt-2">{{ now()->format('F Y') }}</p>
+
+                <section class="m-only m-block">
+                    <h2 class="m-sheet-title">Attendance records</h2>
+                    <div class="m-list">
+                        @forelse ($attendanceLog as $att)
+                            @php
+                                $pill = match ($att->status) { 'attended' => 'm-pill--good', 'late' => 'm-pill--warn', 'absent' => 'm-pill--bad', default => '' };
+                            @endphp
+                            <div class="m-row">
+                                <span class="m-row-body">
+                                    <span class="m-row-title">{{ $att->liveClass->course->subject->display_name ?? $att->liveClass->course->subject->name ?? $att->liveClass->title ?? 'Class' }}</span>
+                                    <span class="m-row-sub">{{ $att->liveClass->scheduled_at->format('D j M, g:i A') }}</span>
+                                </span>
+                                <span class="m-pill {{ $pill }}">{{ ucfirst($att->status) }}</span>
+                            </div>
+                        @empty
+                            <p class="m-empty">No attendance marked yet.</p>
+                        @endforelse
+                    </div>
+                    @if ($attStats['absent'] > 0)
+                        <p class="m-count">Recordings of missed classes are on {{ $child->user->name ?? 'your child' }}'s Class recordings page.</p>
+                    @endif
+                </section>
+            @endif
+
+            @if ($childrenStats->count() > 1)
+                <section class="m-only m-block">
+                    <h2 class="m-sheet-title">All your children</h2>
+                    <div class="m-list">
+                        @foreach ($childrenStats as $cs)
+                            <a href="{{ route('parent.attendance', ['child_id' => $cs['student']->id]) }}" class="m-row">
+                                <span class="m-row-body">
+                                    <span class="m-row-title">{{ $cs['student']->user->name ?? 'Student' }}</span>
+                                    <span class="m-row-sub">Attendance {{ $cs['attPct'] === null ? '–' : $cs['attPct'].'%' }}, {{ $cs['pendingTasks'] > 0 ? $cs['pendingTasks'].' '.\Illuminate\Support\Str::plural('task', $cs['pendingTasks']).' to do' : 'no tasks to do' }}</span>
+                                </span>
+                                <x-mobile-icon name="next" class="w-[18px] h-[18px] shrink-0 text-gray-500" />
+                            </a>
+                        @endforeach
+                    </div>
+                </section>
+            @endif
+        </div>
+
         {{-- ── HEADER ── --}}
-        <div class="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="max-md:hidden bg-white rounded-3xl p-6 border border-gray-100 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
                 <h1 class="font-heading font-black text-2xl text-gray-900">Attendance & Learning Recovery</h1>
                 <p class="text-xs text-gray-500 font-medium mt-0.5">Monitor your children's attendance and catch up on missed classes.</p>
@@ -16,7 +82,7 @@
         </div>
 
         {{-- ── 1. FAMILY OVERVIEW ── --}}
-        <div class="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm space-y-5">
+        <div class="max-md:hidden bg-white rounded-3xl p-6 border border-gray-100 shadow-sm space-y-5">
             <div>
                 <h3 class="font-heading font-black text-base text-gray-900">Family Overview</h3>
                 <p class="text-xs text-gray-400 font-medium">Quick snapshot of your children – {{ now()->format('F Y') }}</p>
@@ -29,7 +95,7 @@
                             ->map(fn($w) => strtoupper($w[0]))->take(2)->join('');
                         $bgColors = ['bg-blue-900','bg-pink-500','bg-amber-500','bg-teal-600','bg-purple-700'];
                         $bg = $bgColors[$idx % count($bgColors)];
-                        $isFirst = $idx === 0;
+                        $isFirst = $child && $cs['student']->id === $child->id;
                     @endphp
                     <div class="bg-white rounded-2xl p-4 border-{{ $isFirst ? '2 border-blue-600' : 'border-gray-100' }} shadow-sm space-y-3">
                         <div class="flex items-center justify-between">
@@ -74,7 +140,7 @@
 
         {{-- ── 2. ATTENDANCE STATS FOR FIRST CHILD ── --}}
         @if ($child)
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="max-md:hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
 
             {{-- LEFT: Stats (5 cols) --}}
             <div class="lg:col-span-5 space-y-6">

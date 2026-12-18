@@ -6,8 +6,13 @@
     </x-slot>
 
     <div class="space-y-6 max-w-4xl mx-auto">
+        {{-- Phone: the child, with a way to switch --}}
+        @if(isset($children, $child))
+            @include('parent.partials.mobile-child', ['route' => 'parent.dashboard'])
+        @endif
+
         {{-- Navigation & Header --}}
-        <div class="bg-white rounded-3xl p-4 sm:p-6 border border-gray-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="max-md:hidden bg-white rounded-3xl p-4 sm:p-6 border border-gray-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div class="flex items-center gap-3">
                 <a href="{{ route('parent.dashboard') }}" class="w-10 h-10 rounded-2xl bg-gray-50 border border-gray-200 text-gray-600 hover:text-gray-900 hover:bg-gray-100 flex items-center justify-center transition">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>

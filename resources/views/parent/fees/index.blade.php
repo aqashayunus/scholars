@@ -7,7 +7,7 @@
     <div class="space-y-6" x-data="{ selectedInvoices: [], toggleInvoice(id) { if(this.selectedInvoices.includes(id)) { this.selectedInvoices = this.selectedInvoices.filter(i => i !== id) } else { this.selectedInvoices.push(id) } } }">
 
         {{-- ── Header ── --}}
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="max-md:hidden flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
                 <h2 class="font-heading font-black text-2xl text-gray-900">Children's Fees & Invoices</h2>
                 <p class="text-xs text-gray-500 font-medium mt-0.5">View and pay invoices for your registered children.</p>
@@ -37,9 +37,106 @@
             <div class="bg-blue-50 border border-blue-200 text-blue-800 rounded-xl px-4 py-3 text-sm font-medium">ⓘ {{ session('info') }}</div>
         @endif
 
+        {{-- ── Phone: what to pay, then one row per invoice ── --}}
+        @php
+            $phoneInvoices = $children->flatMap(fn ($c) => $c->invoices->each(fn ($inv) => $inv->setRelation('student', $c)))
+                ->sortByDesc('created_at')->values();
+            $phoneUnpaid = $phoneInvoices->filter(fn ($inv) => $inv->requiresPayment())->sortBy(fn ($inv) => $inv->due_date?->timestamp ?? PHP_INT_MAX)->values();
+            $phoneToPay = $phoneUnpaid->sum('outstanding_amount');
+            $phoneFirst = $phoneUnpaid->first();
+        @endphp
+        @if($children->isNotEmpty())
+        <div class="m-only flex flex-col gap-4" x-data="{ show: @js($phoneUnpaid->isNotEmpty() ? 'due' : 'all') }">
+            <section class="m-list p-4 flex flex-col gap-3" aria-label="To pay">
+                <div>
+                    <p class="m-row-sub">To pay</p>
+                    <p class="text-[28px] leading-tight font-bold {{ $phoneToPay > 0 ? 'text-gray-900' : 'text-emerald-700' }}">RM {{ number_format($phoneToPay, 2) }}</p>
+                    <p class="m-row-sub">
+                        @if($phoneUnpaid->count() === 1)
+                            {{ $phoneFirst->student->user->name ?? 'Your child' }}{{ $phoneFirst->due_date ? ', due '.$phoneFirst->due_date->format('D j M') : '' }}
+                        @elseif($phoneUnpaid->count() > 1)
+                            {{ $phoneUnpaid->count() }} unpaid invoices. Open one to pay it.
+                        @else
+                            Nothing to pay right now
+                        @endif
+                    </p>
+                </div>
+                @if($phoneUnpaid->count() === 1)
+                    <a href="{{ route('parent.fees.show', $phoneFirst) }}" class="m-btn m-btn--primary">Pay RM {{ number_format($phoneFirst->outstanding_amount, 2) }}</a>
+                @endif
+            </section>
+
+            <div class="m-chips" role="group" aria-label="Show">
+                <button type="button" @click="show = 'due'" :class="show === 'due' && 'bg-primary'" :aria-pressed="show === 'due'">To pay {{ $phoneUnpaid->count() }}</button>
+                <button type="button" @click="show = 'paid'" :class="show === 'paid' && 'bg-primary'" :aria-pressed="show === 'paid'">Paid {{ $phoneInvoices->where('status', \App\Enums\InvoiceStatus::Paid)->count() }}</button>
+                <button type="button" @click="show = 'all'" :class="show === 'all' && 'bg-primary'" :aria-pressed="show === 'all'">All</button>
+            </div>
+
+            <div class="m-list">
+                @forelse($phoneInvoices as $invoice)
+                    @php
+                        $pill = match ($invoice->status) {
+                            \App\Enums\InvoiceStatus::Paid => 'm-pill--good',
+                            \App\Enums\InvoiceStatus::Overdue => 'm-pill--bad',
+                            \App\Enums\InvoiceStatus::PartiallyPaid => 'm-pill--warn',
+                            \App\Enums\InvoiceStatus::Cancelled => '',
+                            default => $invoice->isPastDue() ? 'm-pill--bad' : 'm-pill--info',
+                        };
+                        $group = $invoice->requiresPayment() ? 'due' : ($invoice->status === \App\Enums\InvoiceStatus::Paid ? 'paid' : 'other');
+                        $amount = $invoice->requiresPayment() ? $invoice->outstanding_amount : $invoice->total_amount;
+                    @endphp
+                    <a href="{{ route('parent.fees.show', $invoice) }}" class="m-row" x-show="show === 'all' || show === @js($group)">
+                        <span class="m-row-body">
+                            <span class="m-row-title">RM {{ number_format($amount, 2) }}</span>
+                            <span class="m-row-sub">
+                                {{ collect([
+                                    $children->count() > 1 ? ($invoice->student->user->name ?? null) : null,
+                                    $invoice->billing_period ?? $invoice->invoice_number,
+                                    $invoice->due_date && $invoice->requiresPayment() ? 'due '.$invoice->due_date->format('j M Y') : null,
+                                ])->filter()->join(', ') }}
+                            </span>
+                        </span>
+                        <span class="m-pill {{ $pill }}">{{ $invoice->isPastDue() && $invoice->requiresPayment() ? 'Overdue' : $invoice->status_label }}</span>
+                    </a>
+                @empty
+                    <p class="m-empty">No invoices yet. They appear here when your child's subject enrolment is confirmed.</p>
+                @endforelse
+                @if($phoneInvoices->isNotEmpty() && $phoneUnpaid->isEmpty())
+                    <p class="m-empty" x-show="show === 'due'" x-cloak>Nothing to pay right now.</p>
+                @endif
+                @if($phoneInvoices->isNotEmpty() && $phoneInvoices->where('status', \App\Enums\InvoiceStatus::Paid)->isEmpty())
+                    <p class="m-empty" x-show="show === 'paid'" x-cloak>No paid invoices yet.</p>
+                @endif
+            </div>
+
+            <section class="m-block">
+                <h2 class="m-group">Other ways to pay or get help</h2>
+                <div class="m-list">
+                    <a href="{{ route('parent.payments') }}" class="m-row">
+                        <span class="m-avatar m-avatar--square"><x-mobile-icon name="fee" /></span>
+                        <span class="m-row-body">
+                            <span class="m-row-title">Payment history and receipts</span>
+                            <span class="m-row-sub">Bank transfer details are on each invoice</span>
+                        </span>
+                        <x-mobile-icon name="next" class="w-[18px] h-[18px] shrink-0 text-gray-500" />
+                    </a>
+                    @if(config('company.phone'))
+                        <a href="tel:{{ config('company.phone_tel') }}" class="m-row">
+                            <span class="m-avatar m-avatar--square"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg></span>
+                            <span class="m-row-body">
+                                <span class="m-row-title">Call billing</span>
+                                <span class="m-row-sub">{{ config('company.phone') }}</span>
+                            </span>
+                        </a>
+                    @endif
+                </div>
+            </section>
+        </div>
+        @endif
+
         {{-- ── Per-child Invoice Sections ── --}}
         @forelse($children as $child)
-        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+        <div class="max-md:hidden bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
             {{-- Child Header --}}
             <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between bg-gray-50">
                 <div class="flex items-center gap-3">

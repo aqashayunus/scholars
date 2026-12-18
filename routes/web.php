@@ -162,6 +162,7 @@ Route::prefix('student')->name('student.')->middleware(['auth', 'verified', 'rol
 // ──────────────────────────────────────────────────
 Route::prefix('parent')->name('parent.')->middleware(['auth', 'verified', 'role:parent'])->group(function () {
     Route::get('/dashboard', [ParentDashboardController::class, 'dashboard'])->name('dashboard');
+    Route::post('/notifications/read-all', [ParentDashboardController::class, 'readAllNotifications'])->name('notifications.readAll');
     Route::post('/children', [ParentDashboardController::class, 'storeChild'])->name('children.store');
     Route::post('/connect-child', [ParentDashboardController::class, 'connectChild'])->name('children.connect')->middleware('throttle:10,1');
 

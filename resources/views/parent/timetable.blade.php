@@ -7,7 +7,7 @@
 
     <div class="space-y-4 sm:space-y-6">
         {{-- ── PAGE HEADER ── --}}
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="max-md:hidden flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
                 <h2 class="font-heading font-black text-xl sm:text-2xl md:text-3xl text-charcoal tracking-tight">Family Academic Timetable</h2>
                 <p class="text-xs sm:text-sm text-muted font-medium mt-0.5">

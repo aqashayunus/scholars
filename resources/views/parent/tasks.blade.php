@@ -13,8 +13,11 @@
 
     <div class="space-y-6">
 
+        {{-- ── PHONE ── --}}
+        @include('parent.partials.mobile-child', ['route' => 'parent.tasks'])
+
         {{-- ── HEADER ── --}}
-        <div class="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="max-md:hidden bg-white rounded-3xl p-6 border border-gray-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
                 <h1 class="font-heading font-black text-2xl text-gray-900">Tasks</h1>
                 <p class="text-xs text-gray-500 font-medium mt-0.5">
@@ -43,7 +46,25 @@
         @else
 
         {{-- ── SUMMARY ── --}}
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <section class="m-only m-list grid grid-cols-4 py-3 text-center">
+            <div class="px-1 flex flex-col justify-center">
+                <span class="text-[20px] leading-tight font-bold text-gray-900">{{ $toDo->count() }}</span>
+                <span class="m-row-sub">To do</span>
+            </div>
+            <div class="px-1 flex flex-col justify-center border-l border-[#e3e7ef]">
+                <span class="text-[20px] leading-tight font-bold {{ $overdueCount > 0 ? 'text-[#b42318]' : 'text-gray-900' }}">{{ $overdueCount }}</span>
+                <span class="m-row-sub">Overdue</span>
+            </div>
+            <div class="px-1 flex flex-col justify-center border-l border-[#e3e7ef]">
+                <span class="text-[20px] leading-tight font-bold text-gray-900">{{ $waiting->count() }}</span>
+                <span class="m-row-sub">With teacher</span>
+            </div>
+            <div class="px-1 flex flex-col justify-center border-l border-[#e3e7ef]">
+                <span class="text-[20px] leading-tight font-bold text-gray-900">{{ $graded->count() }}</span>
+                <span class="m-row-sub">Graded</span>
+            </div>
+        </section>
+        <div class="max-md:hidden grid grid-cols-2 md:grid-cols-4 gap-4">
             <div class="bg-white rounded-3xl p-5 border border-gray-100 shadow-sm">
                 <p class="text-xs font-bold text-gray-400 uppercase tracking-wider">To Do</p>
                 <p class="text-2xl font-black text-gray-900">{{ $toDo->count() }}</p>

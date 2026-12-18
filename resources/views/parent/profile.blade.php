@@ -12,7 +12,7 @@
     @endphp
 
     <div x-data="{ tab: @js($activeTab) }" class="max-w-4xl mx-auto space-y-6">
-        <div>
+        <div class="max-md:hidden">
             <h1 class="text-2xl font-bold text-gray-900">Profile & Settings</h1>
             <p class="text-sm text-gray-500 mt-1">Manage your details, password and your children's subscriptions</p>
         </div>
@@ -26,7 +26,7 @@
             @endif
         @endforeach
 
-        <div class="tab-scroll flex flex-wrap gap-2 border-b border-gray-200 pb-3">
+        <div class="m-chips tab-scroll flex flex-wrap gap-2 border-b border-gray-200 pb-3">
             <button type="button" @click="tab = 'profile'" :class="tab === 'profile' ? @js($on) : @js($off)" class="{{ $tabBtn }}">Parent Details</button>
             <button type="button" @click="tab = 'security'" :class="tab === 'security' ? @js($on) : @js($off)" class="{{ $tabBtn }}">Password</button>
             <button type="button" @click="tab = 'subscription'" :class="tab === 'subscription' ? @js($on) : @js($off)" class="{{ $tabBtn }}">Subscription</button>
@@ -138,10 +138,10 @@
                 </div>
             @else
                 @if($children->count() > 1)
-                    <div class="flex flex-wrap gap-2" role="tablist" aria-label="Choose a child">
+                    <div class="m-chips flex flex-wrap gap-2" role="tablist" aria-label="Choose a child">
                         @foreach($children as $c)
                             <a href="{{ route('parent.profile', ['tab' => 'subscription', 'child' => $c->id]) }}"
-                               class="px-4 py-2 rounded-xl text-sm font-semibold border {{ $child && $child->id === $c->id ? 'bg-indigo-50 border-indigo-300 text-indigo-700' : 'bg-white border-gray-200 text-gray-600 hover:bg-gray-50' }}">
+                               @if($child && $child->id === $c->id) aria-current="true" @endif class="px-4 py-2 rounded-xl text-sm font-semibold border {{ $child && $child->id === $c->id ? 'bg-indigo-50 border-indigo-300 text-indigo-700' : 'bg-white border-gray-200 text-gray-600 hover:bg-gray-50' }}">
                                 {{ $c->user->name ?? 'Student #'.$c->id }}
                             </a>
                         @endforeach

@@ -7,8 +7,27 @@
 
     <div x-data="{ activeTab: 'upcoming', showModal: false, selectedClass: null }" class="space-y-6">
 
+        {{-- ── PHONE (one block, so the hidden phone parts do not add space on bigger screens) ── --}}
+        <div class="m-only flex flex-col gap-4">
+            @include('parent.partials.mobile-child', ['route' => 'parent.classes'])
+            <section class="m-only m-list grid grid-cols-3 py-3 text-center">
+                <div class="px-1 flex flex-col justify-center">
+                    <span class="text-[20px] leading-tight font-bold text-gray-900">{{ $classesThisWeek }}</span>
+                    <span class="m-row-sub">This week</span>
+                </div>
+                <div class="px-1 flex flex-col justify-center border-l border-[#e3e7ef]">
+                    <span class="text-[20px] leading-tight font-bold text-gray-900">{{ isset($attStats['pct']) ? $attStats['pct'].'%' : '–' }}</span>
+                    <span class="m-row-sub">Attendance</span>
+                </div>
+                <div class="px-1 flex flex-col justify-center border-l border-[#e3e7ef]">
+                    <span class="text-[20px] leading-tight font-bold {{ $attStats['absent'] > 0 ? 'text-[#b42318]' : 'text-gray-900' }}">{{ $attStats['absent'] }}</span>
+                    <span class="m-row-sub">Missed</span>
+                </div>
+            </section>
+        </div>
+
         {{-- ── HEADER BAR ── --}}
-        <div class="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="max-md:hidden bg-white rounded-3xl p-6 border border-gray-100 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
                 <h1 class="font-heading font-black text-2xl text-gray-900">Classes & Schedule</h1>
                 <p class="text-xs text-gray-500 font-medium mt-0.5">{{ now()->format('l, j F Y') }}</p>
@@ -28,7 +47,7 @@
         </div>
 
         {{-- ── 1. TOP 3 KPI CARDS ── --}}
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="max-md:hidden grid grid-cols-1 md:grid-cols-3 gap-4">
 
             {{-- Next Class --}}
             <div class="bg-white rounded-3xl p-5 border border-gray-100 shadow-sm flex items-center gap-4 hover:shadow-md transition-all">
@@ -73,7 +92,7 @@
         </div>
 
         {{-- ── 2. SUB-TABS SWITCHER ── --}}
-        <div class="bg-white rounded-2xl p-1.5 border border-gray-100 shadow-sm flex flex-wrap gap-1">
+        <div class="m-chips bg-white rounded-2xl p-1.5 border border-gray-100 shadow-sm flex flex-wrap gap-1">
             <button @click="activeTab = 'upcoming'"
                     :class="activeTab === 'upcoming' ? 'bg-blue-600 text-white shadow-sm font-extrabold' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50 font-bold'"
                     class="px-5 py-2.5 rounded-xl text-xs transition-all cursor-pointer">
@@ -92,7 +111,26 @@
         </div>
 
         {{-- ── 3. UPCOMING TAB ── --}}
-        <div x-show="activeTab === 'upcoming'" x-cloak class="space-y-4">
+        <div x-show="activeTab === 'upcoming'" x-cloak class="m-only m-list">
+            @forelse ($upcomingClasses as $lc)
+                @php $start = $lc->scheduled_at; $teacher = $lc->teacherName(); @endphp
+                <div class="m-row">
+                    <span class="m-avatar m-avatar--square flex-col leading-none"><span class="text-[15px]">{{ $start->format('j') }}</span><span class="text-[11px] font-semibold">{{ $start->format('M') }}</span></span>
+                    <span class="m-row-body">
+                        <span class="m-row-title">{{ $lc->course?->subject?->display_name ?? $lc->title ?? ($lc->course?->subject?->name ?? 'Class') }}</span>
+                        <span class="m-row-sub">{{ $start->format('D, g:i A') }}{{ $teacher ? ', '.$teacher : '' }}</span>
+                    </span>
+                    @if ($start->isToday())
+                        <span class="m-pill m-pill--info">Today</span>
+                    @elseif ($start->isTomorrow())
+                        <span class="m-pill m-pill--warn">Tomorrow</span>
+                    @endif
+                </div>
+            @empty
+                <p class="m-empty">No classes coming up.</p>
+            @endforelse
+        </div>
+        <div x-show="activeTab === 'upcoming'" x-cloak class="max-md:hidden space-y-4">
             @forelse ($upcomingClasses as $lc)
                 @php
                     $isToday = $lc->scheduled_at->isToday();
@@ -129,7 +167,23 @@
         </div>
 
         {{-- ── 4. ATTENDANCE TAB ── --}}
-        <div x-show="activeTab === 'attendance'" x-cloak class="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm space-y-4">
+        <div x-show="activeTab === 'attendance'" x-cloak class="m-only m-list">
+            @forelse ($attendanceLog as $att)
+                @php
+                    $pill = match ($att->status) { 'attended' => 'm-pill--good', 'late' => 'm-pill--warn', 'absent' => 'm-pill--bad', default => '' };
+                @endphp
+                <div class="m-row">
+                    <span class="m-row-body">
+                        <span class="m-row-title">{{ $att->liveClass->course->subject->display_name ?? $att->liveClass->course->subject->name ?? $att->liveClass->title ?? 'Class' }}</span>
+                        <span class="m-row-sub">{{ $att->liveClass->scheduled_at->format('D j M, g:i A') }}</span>
+                    </span>
+                    <span class="m-pill {{ $pill }}">{{ ucfirst($att->status) }}</span>
+                </div>
+            @empty
+                <p class="m-empty">No attendance marked this month yet.</p>
+            @endforelse
+        </div>
+        <div x-show="activeTab === 'attendance'" x-cloak class="max-md:hidden bg-white rounded-3xl p-6 border border-gray-100 shadow-sm space-y-4">
             <div class="flex items-center justify-between">
                 <h3 class="font-heading font-extrabold text-lg text-gray-900">Attendance Log – {{ now()->format('F Y') }}</h3>
                 <div class="flex items-center gap-4 text-xs font-bold">
@@ -173,7 +227,21 @@
         </div>
 
         {{-- ── 5. PAST CLASSES TAB ── --}}
-        <div x-show="activeTab === 'past'" x-cloak class="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm space-y-4">
+        <div x-show="activeTab === 'past'" x-cloak class="m-only m-list">
+            @forelse ($pastClasses as $lc)
+                @php $attended = $lc->attendances->where('student_id', optional($child)->id)->where('status', 'attended')->count(); @endphp
+                <div class="m-row">
+                    <span class="m-row-body">
+                        <span class="m-row-title">{{ $lc->course?->subject?->display_name ?? $lc->title ?? ($lc->course?->subject?->name ?? 'Class') }}</span>
+                        <span class="m-row-sub">{{ $lc->scheduled_at->format('D j M Y') }}{{ $lc->duration_minutes ? ', '.$lc->duration_minutes.' min' : '' }}</span>
+                    </span>
+                    <span class="m-pill {{ $attended ? 'm-pill--good' : 'm-pill--bad' }}">{{ $attended ? 'Attended' : 'Absent' }}</span>
+                </div>
+            @empty
+                <p class="m-empty">No past classes yet.</p>
+            @endforelse
+        </div>
+        <div x-show="activeTab === 'past'" x-cloak class="max-md:hidden bg-white rounded-3xl p-6 border border-gray-100 shadow-sm space-y-4">
             <h3 class="font-heading font-extrabold text-lg text-gray-900">Past Classes</h3>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 @forelse ($pastClasses as $lc)

@@ -32,8 +32,11 @@
             </div>
         @endif
 
+        {{-- ── PHONE: the child this page is about ── --}}
+        @include('parent.partials.mobile-child', ['route' => 'parent.dashboard', 'addChild' => true])
+
         {{-- ── TOP BAR ── --}}
-        <div class="bg-white rounded-3xl p-4 sm:p-6 border border-gray-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="max-md:hidden bg-white rounded-3xl p-4 sm:p-6 border border-gray-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
                 <h1 class="font-heading font-black text-xl sm:text-2xl text-gray-900">Parent Dashboard</h1>
                 <p class="text-xs text-gray-500 font-medium mt-0.5"><span class="font-mono font-semibold text-blue-700">{{ auth()->user()->parent_code }}</span> • {{ now()->format('l, j F Y') }}</p>
@@ -142,8 +145,94 @@
                 </div>
             </div>
         @else
+        {{-- ── PHONE: fees due, this month in figures, coming up, needs attention ── --}}
+        @if($totalOutstanding > 0)
+            @php
+                $phoneDue = $nextPaymentDue?->due_date;
+                $phoneDueLine = match (true) {
+                    (bool) ($nextPaymentDue?->is_overdue ?? false) => 'Fees overdue',
+                    (bool) ($nextPaymentDue?->is_today ?? false) => 'Fees due today',
+                    $phoneDue !== null => 'Fees due '.$phoneDue->format('D j M'),
+                    default => 'Fees to pay',
+                };
+            @endphp
+            <section class="m-only m-list p-4 flex flex-col gap-3" aria-label="Fees">
+                <div>
+                    <p class="m-row-sub {{ ($nextPaymentDue?->is_overdue ?? false) ? 'text-[#b42318] font-semibold' : '' }}">{{ $phoneDueLine }}</p>
+                    <p class="text-[28px] leading-tight font-bold text-gray-900">RM {{ number_format($totalOutstanding, 2) }}</p>
+                    <p class="m-row-sub">{{ $pendingCount }} unpaid {{ \Illuminate\Support\Str::plural('invoice', $pendingCount) }}</p>
+                </div>
+                <a href="{{ route('parent.fees') }}" class="m-btn m-btn--primary">Pay now</a>
+            </section>
+        @endif
+
+        <nav class="m-only m-list grid grid-cols-3 py-3 text-center" aria-label="This month">
+            <a href="{{ route('parent.attendance', ['child_id' => $child?->id]) }}" class="px-1 flex flex-col justify-center min-h-[48px]">
+                <span class="text-[20px] leading-tight font-bold text-gray-900">{{ isset($attStats['pct']) ? $attStats['pct'].'%' : '–' }}</span>
+                <span class="m-row-sub">Attendance</span>
+            </a>
+            <a href="{{ route('parent.attendance', ['child_id' => $child?->id]) }}" class="px-1 flex flex-col justify-center min-h-[48px] border-l border-[#e3e7ef]">
+                <span class="text-[20px] leading-tight font-bold {{ $attStats['absent'] > 0 ? 'text-[#b42318]' : 'text-gray-900' }}">{{ $attStats['absent'] }}</span>
+                <span class="m-row-sub">Missed</span>
+            </a>
+            <a href="{{ route('parent.tasks', ['child_id' => $child?->id]) }}" class="px-1 flex flex-col justify-center min-h-[48px] border-l border-[#e3e7ef]">
+                <span class="text-[20px] leading-tight font-bold text-gray-900">{{ $pendingTasks ?? '–' }}</span>
+                <span class="m-row-sub">Tasks to do</span>
+            </a>
+        </nav>
+
+        <section class="m-only m-block">
+            <div class="flex items-center justify-between gap-3">
+                <h2 class="m-sheet-title">Coming up</h2>
+                <a href="{{ route('parent.timetable') }}" class="m-link">Timetable</a>
+            </div>
+            <div class="m-list">
+                @forelse ($upcomingClasses as $lc)
+                    @php $start = $lc->scheduled_at; @endphp
+                    <a href="{{ route('parent.classes', ['child_id' => $child?->id]) }}" class="m-row">
+                        <span class="m-avatar m-avatar--square"><x-mobile-icon name="calendar" /></span>
+                        <span class="m-row-body">
+                            <span class="m-row-title">{{ $lc->course?->subject?->display_name ?? $lc->course?->subject?->name ?? $lc->title }}</span>
+                            <span class="m-row-sub">{{ $start->isToday() ? 'Today' : ($start->isTomorrow() ? 'Tomorrow' : $start->format('D j M')) }}, {{ $start->format('g:i A') }}</span>
+                        </span>
+                        @if ($start->isToday())
+                            <span class="m-pill m-pill--info">Today</span>
+                        @endif
+                    </a>
+                @empty
+                    <p class="m-empty">No classes coming up.</p>
+                @endforelse
+            </div>
+        </section>
+
+        @if (count($needsAttention) > 0 || $attStats['absent'] > 0)
+            <section class="m-only m-block">
+                <h2 class="m-sheet-title">Needs your attention</h2>
+                <div class="m-list">
+                    @if ($attStats['absent'] > 0)
+                        <a href="{{ route('parent.attendance', ['child_id' => $child?->id]) }}" class="m-row">
+                            <span class="m-row-body">
+                                <span class="m-row-title">Missed {{ $attStats['absent'] }} {{ \Illuminate\Support\Str::plural('class', $attStats['absent']) }} this month</span>
+                                <span class="m-row-sub">See which classes</span>
+                            </span>
+                            <x-mobile-icon name="next" class="w-[18px] h-[18px] shrink-0 text-gray-500" />
+                        </a>
+                    @endif
+                    @foreach ($needsAttention as $sub)
+                        <a href="{{ route('parent.progress', ['child_id' => $child?->id]) }}" class="m-row">
+                            <span class="m-row-body">
+                                <span class="m-row-title">{{ $sub['subject'] }}</span>
+                                <span class="m-row-sub">{{ $sub['quiz_avg'] !== null ? 'Quiz average '.$sub['quiz_avg'].'%' : 'Progress '.$sub['pct'].'%' }}, below 70%</span>
+                            </span>
+                            <x-mobile-icon name="next" class="w-[18px] h-[18px] shrink-0 text-gray-500" />
+                        </a>
+                    @endforeach
+                </div>
+            </section>
+        @endif
+
         {{-- ── 1. FINANCIAL SUMMARY CARDS ── --}}
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div class="max-md:hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
 
             {{-- 1. Outstanding --}}
             <a href="{{ route('parent.payments') }}" class="bg-white rounded-3xl p-5 border border-gray-100 shadow-sm flex items-center gap-3.5 hover:shadow-md hover:border-amber-200 transition-all cursor-pointer group">
@@ -277,7 +366,7 @@
         </div>
 
         {{-- ── 2. MIDDLE ROW: Academic + Needs Attention side-by-side on mobile, 3-col on desktop ── --}}
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 lg:gap-5">
+        <div class="max-md:hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 lg:gap-5">
 
             {{-- Academic Performance --}}
             <div class="bg-white rounded-3xl p-3 lg:p-6 border border-gray-100 shadow-sm flex flex-col justify-between space-y-3 lg:space-y-4">
@@ -393,7 +482,7 @@
         </div>
 
         {{-- ── 3. BOTTOM 2-COLUMN ROW ── --}}
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="max-md:hidden grid grid-cols-1 lg:grid-cols-2 gap-5">
 
             {{-- Monthly Attendance Summary --}}
             <div class="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm flex flex-col justify-between space-y-4">

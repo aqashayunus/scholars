@@ -77,8 +77,20 @@
             </div>
         @endif
 
+        {{-- ── PHONE: what is still to pay ── --}}
+        <section class="m-only m-list p-4 flex flex-col gap-3" aria-label="To pay">
+            <div>
+                <p class="m-row-sub">To pay{{ $child ? ' for '.($child->user->name ?? 'your child') : '' }}</p>
+                <p class="text-[28px] leading-tight font-bold {{ $totalOutstanding > 0 ? 'text-gray-900' : 'text-emerald-700' }}">RM {{ number_format($totalOutstanding, 2) }}</p>
+                <p class="m-row-sub">{{ $totalOutstanding > 0 ? $pendingCount.' unpaid '.\Illuminate\Support\Str::plural('invoice', $pendingCount) : 'Nothing to pay right now' }}</p>
+            </div>
+            @if ($totalOutstanding > 0)
+                <a href="{{ route('parent.fees') }}" class="m-btn m-btn--primary">Pay on the Fees page</a>
+            @endif
+        </section>
+
         {{-- ── TOP HEADER SECTION ── --}}
-        <div class="bg-white rounded-3xl p-4 sm:p-6 border border-gray-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="max-md:hidden bg-white rounded-3xl p-4 sm:p-6 border border-gray-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
                 <h1 class="font-heading font-black text-xl sm:text-2xl text-gray-900">Payments & Invoices</h1>
                 <p class="text-xs text-gray-500 font-medium mt-0.5">Manage monthly tuition fee payments, download official receipts, and track billing.</p>
@@ -100,16 +112,16 @@
                 @endif
 
                 @if ($totalOutstanding > 0)
-                    <button @click="openPayAllModal()" class="py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl text-xs font-extrabold shadow-sm transition-all cursor-pointer inline-flex items-center justify-center gap-1.5 shrink-0 w-full sm:w-auto">
+                    <a href="{{ route('parent.fees') }}" class="py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl text-xs font-extrabold shadow-sm transition-all cursor-pointer inline-flex items-center justify-center gap-1.5 shrink-0 w-full sm:w-auto">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
                         <span>Pay Outstanding (RM {{ number_format($totalOutstanding, 2) }})</span>
-                    </button>
+                    </a>
                 @endif
             </div>
         </div>
 
         {{-- ── 1. FINANCIAL METRIC CARDS ── --}}
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 lg:gap-4">
+        <div class="max-md:hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 lg:gap-4">
 
             {{-- 1. Outstanding --}}
             <div class="bg-white rounded-3xl p-4 sm:p-5 border border-gray-100 shadow-sm flex items-center gap-3.5 hover:shadow-md transition-all">
@@ -235,7 +247,7 @@
 
         {{-- ── OUTSTANDING INVOICES BANNER (IF ANY) ── --}}
         @if ($totalOutstanding > 0)
-            <div class="p-5 bg-gradient-to-r from-amber-500/10 via-amber-50 to-orange-50 border border-amber-200/80 rounded-3xl shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div class="max-md:hidden p-5 bg-gradient-to-r from-amber-500/10 via-amber-50 to-orange-50 border border-amber-200/80 rounded-3xl shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div class="flex items-start gap-3.5">
                     <div class="w-10 h-10 rounded-2xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-md shadow-amber-500/20 mt-0.5">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
@@ -246,10 +258,10 @@
                     </div>
                 </div>
                 <div class="flex items-center gap-2.5 shrink-0">
-                    <button @click="openPayAllModal()" class="py-2.5 px-5 bg-amber-600 hover:bg-amber-700 text-white rounded-2xl text-xs font-black shadow-md shadow-amber-600/20 transition-all cursor-pointer inline-flex items-center gap-1.5">
+                    <a href="{{ route('parent.fees') }}" class="py-2.5 px-5 bg-amber-600 hover:bg-amber-700 text-white rounded-2xl text-xs font-black shadow-md shadow-amber-600/20 transition-all cursor-pointer inline-flex items-center gap-1.5">
                         <span>Pay Total (RM {{ number_format($totalOutstanding, 2) }})</span>
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
-                    </button>
+                    </a>
                 </div>
             </div>
         @endif
@@ -260,14 +272,14 @@
             {{-- Toolbar: Tabs & Search Filter --}}
             <div class="p-4 sm:p-6 border-b border-gray-100 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 {{-- Filter Tabs --}}
-                <div class="flex items-center gap-1.5 p-1.5 bg-gray-100/80 rounded-2xl w-fit">
-                    <button @click="activeTab = 'all'" :class="activeTab === 'all' ? 'bg-white text-gray-900 shadow-xs font-extrabold' : 'text-gray-500 hover:text-gray-700 font-bold'" class="py-1.5 px-3.5 rounded-xl text-xs transition-all cursor-pointer">
+                <div class="m-chips flex items-center gap-1.5 p-1.5 bg-gray-100/80 rounded-2xl w-fit">
+                    <button @click="activeTab = 'all'" :aria-pressed="activeTab === 'all'" :class="activeTab === 'all' ? 'bg-white text-gray-900 shadow-xs font-extrabold' : 'text-gray-500 hover:text-gray-700 font-bold'" class="py-1.5 px-3.5 rounded-xl text-xs transition-all cursor-pointer">
                         All ({{ count($payments) }})
                     </button>
-                    <button @click="activeTab = 'pending'" :class="activeTab === 'pending' ? 'bg-white text-amber-700 shadow-xs font-extrabold' : 'text-gray-500 hover:text-gray-700 font-bold'" class="py-1.5 px-3.5 rounded-xl text-xs transition-all cursor-pointer">
+                    <button @click="activeTab = 'pending'" :aria-pressed="activeTab === 'pending'" :class="activeTab === 'pending' ? 'bg-white text-amber-700 shadow-xs font-extrabold' : 'text-gray-500 hover:text-gray-700 font-bold'" class="py-1.5 px-3.5 rounded-xl text-xs transition-all cursor-pointer">
                         Pending / Due ({{ $pendingCount }})
                     </button>
-                    <button @click="activeTab = 'paid'" :class="activeTab === 'paid' ? 'bg-white text-emerald-700 shadow-xs font-extrabold' : 'text-gray-500 hover:text-gray-700 font-bold'" class="py-1.5 px-3.5 rounded-xl text-xs transition-all cursor-pointer">
+                    <button @click="activeTab = 'paid'" :aria-pressed="activeTab === 'paid'" :class="activeTab === 'paid' ? 'bg-white text-emerald-700 shadow-xs font-extrabold' : 'text-gray-500 hover:text-gray-700 font-bold'" class="py-1.5 px-3.5 rounded-xl text-xs transition-all cursor-pointer">
                         Paid / Receipts ({{ $paidCount }})
                     </button>
                 </div>

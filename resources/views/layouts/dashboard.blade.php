@@ -1,5 +1,5 @@
-{{-- The phone layout is on for the student portal; the parent portal follows. --}}
-@php $phoneLayout = request()->routeIs('student.*'); @endphp
+{{-- The phone layout is on for the student and parent portals. --}}
+@php $phoneLayout = request()->routeIs('student.*', 'parent.*'); $phonePortal = request()->routeIs('parent.*') ? 'parent' : 'student'; @endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="scroll-smooth">
 <head>
@@ -90,7 +90,7 @@
 
         {{-- Phone top bar (the bar below it is for tablets and computers) --}}
         @if($phoneLayout)
-            @include('student.partials.mobile-topbar')
+            @include($phonePortal.'.partials.mobile-topbar')
         @endif
 
         {{-- Top bar --}}
@@ -197,7 +197,7 @@
 </div>
 
 @if($phoneLayout)
-    @include('student.partials.mobile-tabbar')
+    @include($phonePortal.'.partials.mobile-tabbar')
 @endif
 
 @auth
@@ -207,7 +207,7 @@
 @stack('scripts')
     <script>
         function markAllNotificationsAsRead() {
-            fetch('{{ route('student.notifications.readAll') }}', {
+            fetch('{{ route(auth()->user()?->isParent() ? 'parent.notifications.readAll' : 'student.notifications.readAll') }}', {
                 method: 'POST',
                 headers: {
                     'X-CSRF-TOKEN': '{{ csrf_token() }}',
