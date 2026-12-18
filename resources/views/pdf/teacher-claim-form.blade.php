@@ -14,62 +14,79 @@
 <meta charset="utf-8">
 <title>Teacher Claim Form {{ $formNumber }}</title>
 <style>
-    @page { margin: 16mm 15mm 20mm 15mm; }
+    /* Fits on one page (18 Dec 2026, Sisi): tight spacing, one line per claim. */
+    @page { margin: 11mm 13mm 15mm 13mm; }
     * { box-sizing: border-box; }
     /* Times throughout for a formal document (14 Dec 2026, Sisi). */
-    body { font-family: 'Times', 'Times New Roman', serif; font-size: 10pt; color: #1f2937; line-height: 1.3; }
+    body { font-family: 'Times', 'Times New Roman', serif; font-size: 9.5pt; color: #1f2937; line-height: 1.25; }
     table { border-collapse: collapse; width: 100%; }
     td, th { vertical-align: top; }
 
-    .footer { position: fixed; bottom: -12mm; left: 0; right: 0; font-size: 8pt; color: #6b7280; border-top: 0.6pt solid #d1d5db; padding-top: 2mm; font-style: italic; }
+    .footer { position: fixed; bottom: -9mm; left: 0; right: 0; font-size: 8pt; color: #6b7280; border-top: 0.6pt solid #d1d5db; padding-top: 2mm; font-style: italic; }
 
-    .company-name { font-size: 13pt; font-weight: bold; color: {{ $navy }}; letter-spacing: 0.6pt; }
-    .company-line { font-size: 9pt; color: #4b5563; }
-    .rule-navy { height: 2.2pt; background: {{ $navy }}; margin-top: 4mm; }
+    .company-name { font-size: 12pt; font-weight: bold; color: {{ $navy }}; letter-spacing: 0.6pt; }
+    .company-line { font-size: 8pt; color: #4b5563; line-height: 1.2; }
+    .rule-navy { height: 2pt; background: {{ $navy }}; margin-top: 2.5mm; }
     .rule-gold { height: 0.9pt; background: {{ $gold }}; margin-top: 0.8mm; }
 
-    .title { font-size: 19pt; font-weight: bold; color: {{ $navy }}; letter-spacing: 1.2pt; }
+    .title { font-size: 16pt; font-weight: bold; color: {{ $navy }}; letter-spacing: 1.2pt; }
     .subtitle { font-size: 9pt; color: {{ $gold }}; letter-spacing: 2pt; font-weight: bold; }
 
-    .meta td { padding: 1.2mm 2.5mm; font-size: 9.5pt; border-bottom: 0.5pt solid #e5e7eb; }
+    .meta td { padding: 0.7mm 2.5mm; font-size: 9pt; border-bottom: 0.5pt solid #e5e7eb; }
     .meta td.k { color: #6b7280; width: 40%; }
     .meta td.v { font-weight: bold; color: #111827; text-align: right; }
 
-    .panel-head { background: {{ $navy }}; color: #fff; font-weight: bold; font-size: 9pt; letter-spacing: 1.2pt; padding: 1.7mm 2.5mm; text-transform: uppercase; }
-    .panel td.k { color: #6b7280; padding: 1.3mm 2.5mm; width: 34%; white-space: nowrap; border-bottom: 0.5pt solid #eef0f3; font-size: 9.5pt; }
-    .panel td.v { color: #111827; padding: 1.3mm 2.5mm; border-bottom: 0.5pt solid #eef0f3; font-weight: bold; font-size: 9.5pt; }
+    .panel-head { background: {{ $navy }}; color: #fff; font-weight: bold; font-size: 8.5pt; letter-spacing: 1.2pt; padding: 1.1mm 2.5mm; text-transform: uppercase; }
+    .panel td.k { color: #6b7280; padding: 0.7mm 2.5mm; width: 34%; white-space: nowrap; border-bottom: 0.5pt solid #eef0f3; font-size: 9pt; }
+    .panel td.v { color: #111827; padding: 0.7mm 2.5mm; border-bottom: 0.5pt solid #eef0f3; font-weight: bold; font-size: 9pt; }
     .panel { border: 0.6pt solid #d1d5db; }
 
-    .items th { background: {{ $navy }}; color: #fff; font-size: 8.6pt; font-weight: bold; text-transform: uppercase; letter-spacing: 0.6pt; padding: 1.9mm 2mm; text-align: left; }
-    .items td { padding: 1.3mm 2mm; border-bottom: 0.5pt solid #e5e7eb; font-size: 9.5pt; line-height: 1.2; }
+    .items th { background: {{ $navy }}; color: #fff; font-size: 8pt; font-weight: bold; text-transform: uppercase; letter-spacing: 0.5pt; padding: 1.3mm 2mm; text-align: left; white-space: nowrap; }
+    .items td { padding: 1mm 2mm; border-bottom: 0.5pt solid #e5e7eb; font-size: 9pt; line-height: 1.15; }
+    /* Long months: TeacherClaimFormService renders again a step denser
+       (fit-1 … fit-3) until the form fits on one page. */
+    .fit-1 .items td { padding: 0.55mm 2mm; font-size: 8.4pt; }
+    .fit-2 .items td, .fit-3 .items td { padding: 0.25mm 1.6mm; font-size: 7.8pt; line-height: 1.1; }
+    .fit-2 .panel td.k, .fit-2 .panel td.v, .fit-3 .panel td.k, .fit-3 .panel td.v,
+    .fit-2 .meta td, .fit-3 .meta td, .fit-2 .totals td, .fit-3 .totals td { padding-top: 0.4mm; padding-bottom: 0.4mm; }
+    .fit-3 .items td { padding: 0.1mm 1.4mm; font-size: 7.3pt; }
+    .fit-3 .items th { padding: 0.8mm 1.4mm; }
+    .fit-3 .sign-line { height: 9mm; }
+    .fit-3 .lead-in { display: none; }
+    .fit-3 .declaration { font-size: 8pt; line-height: 1.15; }
+    .fit-3 .sign-field { padding-top: 0.6mm; }
+    .fit-3 .rule-navy { margin-top: 1.5mm; }
+    .fit-3 .section-title { margin-bottom: 1mm; }
+    .fit-3 .words { padding: 1.2mm 3mm; }
     .items tr.alt td { background: #f5f7fb; }
     .items .num { text-align: right; white-space: nowrap; }
+    .items td.nw { white-space: nowrap; }
     .items .c { text-align: center; }
     .muted { color: #6b7280; font-size: 8.6pt; font-style: italic; }
     .code { letter-spacing: 0.3pt; }
 
-    .totals td { padding: 1.6mm 2.5mm; font-size: 9.6pt; border-bottom: 0.5pt solid #e5e7eb; }
-    .totals td.k { color: #4b5563; }
-    .totals td.v { text-align: right; font-weight: bold; }
-    .totals tr.grand td { background: {{ $navy }}; color: #fff; font-size: 11.5pt; font-weight: bold; border-bottom: none; }
+    .totals td { padding: 0.8mm 2.5mm; font-size: 9pt; border-bottom: 0.5pt solid #e5e7eb; }
+    .totals td.k { color: #4b5563; white-space: nowrap; }
+    .totals td.v { text-align: right; font-weight: bold; white-space: nowrap; }
+    .totals tr.grand td { background: {{ $navy }}; color: #fff; font-size: 10.5pt; font-weight: bold; border-bottom: none; }
     .totals tr.grand td.v { color: #fff; }
 
-    .words { border-left: 2.2pt solid {{ $gold }}; background: #fbf7ef; padding: 2.5mm 3mm; font-size: 9.6pt; }
+    .words { border-left: 2.2pt solid {{ $gold }}; background: #fbf7ef; padding: 2mm 3mm; font-size: 9pt; }
     .words .lbl { color: {{ $gold }}; font-size: 8pt; font-weight: bold; letter-spacing: 1.4pt; text-transform: uppercase; }
 
-    .section-title { font-size: 10pt; font-weight: bold; color: {{ $navy }}; letter-spacing: 1.4pt; text-transform: uppercase; border-bottom: 0.8pt solid {{ $gold }}; padding-bottom: 1mm; margin-bottom: 2mm; }
-    .declaration { font-size: 9.6pt; color: #374151; text-align: justify; }
+    .section-title { font-size: 9.5pt; font-weight: bold; color: {{ $navy }}; letter-spacing: 1.4pt; text-transform: uppercase; border-bottom: 0.8pt solid {{ $gold }}; padding-bottom: 0.8mm; margin-bottom: 1.5mm; }
+    .declaration { font-size: 8.8pt; color: #374151; text-align: justify; margin: 0; }
     .sign-box td { padding: 0 3mm 0 0; }
-    .sign-line { border-bottom: 0.6pt solid #374151; height: 13mm; }
+    .sign-line { border-bottom: 0.6pt solid #374151; height: 11mm; position: relative; }
     .sign-cap { font-size: 8.6pt; color: #6b7280; padding-top: 1mm; font-style: italic; }
-    .sign-field { font-size: 9pt; color: #374151; padding-top: 1.6mm; }
+    .sign-field { font-size: 8.8pt; color: #374151; padding-top: 1.2mm; }
     .office { border: 0.6pt solid #d1d5db; background: #fafafa; }
     .office-head { background: #eef1f6; color: {{ $navy }}; font-weight: bold; font-size: 9pt; letter-spacing: 1.2pt; padding: 1.6mm 2.5mm; text-transform: uppercase; border-bottom: 0.6pt solid #d1d5db; }
     .status-paid { color: #166534; font-weight: bold; }
     .keep { page-break-inside: avoid; }
 </style>
 </head>
-<body>
+<body class="fit-{{ $fit ?? 0 }}">
 
 <div class="footer">
     <table>
@@ -83,14 +100,14 @@
 {{-- ── Letterhead ── --}}
 <table>
     <tr>
-        <td style="width:46%; vertical-align:middle;">
+        <td style="width:36%; vertical-align:middle;">
             @if($logo)
-                <img src="{{ $logo }}" alt="{{ $company['name'] }}" style="width:72mm;">
+                <img src="{{ $logo }}" alt="{{ $company['name'] }}" style="width:50mm;">
             @else
                 <div class="company-name">{{ $company['name'] }}</div>
             @endif
         </td>
-        <td style="width:54%; text-align:right; vertical-align:middle;">
+        <td style="width:64%; text-align:right; vertical-align:middle;">
             <div class="company-name">{{ strtoupper($company['name']) }}</div>
             <div class="company-line">Tuition &amp; Learning Centre by Olympia Education</div>
             @php
@@ -115,12 +132,12 @@
 <div class="rule-gold"></div>
 
 {{-- ── Title + form details ── --}}
-<table style="margin-top:4mm;">
+<table style="margin-top:2.5mm;">
     <tr>
         <td style="width:55%; vertical-align:bottom;">
             <div class="subtitle">TEACHER PAYMENT</div>
             <div class="title">CLASS FEE CLAIM FORM</div>
-            <div class="muted" style="margin-top:1mm;">Monthly statement of approved and paid class fee claims</div>
+            <div class="muted lead-in" style="margin-top:1mm;">Monthly statement of approved and paid class fee claims</div>
         </td>
         <td style="width:45%;">
             <table class="meta">
@@ -134,7 +151,7 @@
 </table>
 
 {{-- ── Claimant + payment details ── --}}
-<table style="margin-top:4mm;">
+<table style="margin-top:3mm;">
     <tr>
         <td style="width:50%; padding-right:2.5mm;">
             <table class="panel">
@@ -142,17 +159,15 @@
                 <tr><td class="k">Teacher Name</td><td class="v">{{ $teacher->user?->name ?? $dash }}</td></tr>
                 <tr><td class="k">IC No.</td><td class="v code">{{ $teacherIc ?: $dash }}</td></tr>
                 <tr><td class="k">Teacher Code</td><td class="v code">{{ $teacher->code }}</td></tr>
-                <tr><td class="k">Email</td><td class="v" style="font-weight:normal;">{{ $teacher->user?->email ?? $dash }}</td></tr>
-                <tr><td class="k">Phone</td><td class="v" style="font-weight:normal;">{{ $teacher->user?->phone ?: $dash }}</td></tr>
+                <tr><td class="k">Contact</td><td class="v" style="font-weight:normal;">{{ collect([$teacher->user?->email, $teacher->user?->phone])->filter()->implode(' · ') ?: $dash }}</td></tr>
             </table>
         </td>
         <td style="width:50%; padding-left:2.5mm;">
             <table class="panel">
-                <tr><td colspan="2" class="panel-head">Payment Details</td></tr>
+                <tr><td colspan="2" class="panel-head">Payment Details &middot; Bank Transfer</td></tr>
                 <tr><td class="k">Bank</td><td class="v">{{ $bank['name'] ?: $dash }}</td></tr>
                 <tr><td class="k">Account No.</td><td class="v code">{{ $bank['number'] ?: $dash }}</td></tr>
                 <tr><td class="k">Account Holder</td><td class="v">{{ $bank['holder'] ?: $dash }}</td></tr>
-                <tr><td class="k">Payment Method</td><td class="v" style="font-weight:normal;">Bank Transfer</td></tr>
                 <tr><td class="k">Paid / Total</td><td class="v" style="font-weight:normal;">{{ $claims->where('status', 'paid')->count() }} of {{ $claims->count() }} {{ \Illuminate\Support\Str::plural('claim', $claims->count()) }} paid</td></tr>
             </table>
         </td>
@@ -160,17 +175,17 @@
 </table>
 
 {{-- ── Claim lines ── --}}
-<div class="section-title" style="margin-top:5mm;">Claim Details</div>
+<div class="section-title" style="margin-top:3.5mm;">Claim Details</div>
 <table class="items">
     <thead>
         <tr>
             <th class="c" style="width:5%;">No.</th>
-            <th style="width:13%;">Class Date</th>
-            <th style="width:16%;">Claim Ref.</th>
+            <th style="width:16%;">Class Date</th>
+            <th style="width:14%;">Claim Ref.</th>
             <th>Course / Class</th>
-            <th class="c" style="width:9%;">Duration</th>
-            <th style="width:13%;">Status</th>
-            <th class="num" style="width:12%;">Amount (RM)</th>
+            <th class="c" style="width:8%;">Time</th>
+            <th style="width:17%;">Status</th>
+            <th class="num" style="width:8%;">RM</th>
         </tr>
     </thead>
     <tbody>
@@ -181,16 +196,20 @@
             @endphp
             <tr class="{{ $loop->even ? 'alt' : '' }}">
                 <td class="c">{{ $loop->iteration }}</td>
-                <td style="white-space:nowrap;">{{ $claim->class_date?->format('d M Y') ?? $dash }}<br><span class="muted">{{ $claim->class_date?->format('l') }}</span></td>
+                <td style="white-space:nowrap;">{{ $claim->class_date?->format('D, d M Y') ?? $dash }}</td>
                 <td class="code" style="white-space:nowrap;">{{ $claim->claim_number }}</td>
                 <td>
-                    <strong>{{ $claim->class_title ?: ($claim->liveClass?->title ?? 'Class Session') }}</strong><br>
-                    <span class="muted">{{ trim(($code ? $code.' · ' : '').$subject, ' ·') ?: $dash }}</span>
+                    @php
+                        $title = $claim->class_title ?: ($claim->liveClass?->title ?? 'Class Session');
+                        // The subject only when the title doesn't already name it
+                        $detail = trim(($code ? $code.' · ' : '').($subject !== '' && ! str_contains($title, $subject) ? $subject : ''), ' ·');
+                    @endphp
+                    <strong>{{ $title }}</strong>@if($detail !== '')<span class="muted"> &middot; {{ $detail }}</span>@endif
                 </td>
-                <td class="c">{{ trim($duration($claim->duration_minutes ?: 60)) }}</td>
-                <td>
+                <td class="c nw">{{ trim($duration($claim->duration_minutes ?: 60)) }}</td>
+                <td class="nw">
                     @if($claim->status === 'paid')
-                        <span class="status-paid">Paid</span>@if($claim->paid_at)<br><span class="muted">{{ $claim->paid_at->format('d M Y') }}</span>@endif
+                        <span class="status-paid">Paid</span>@if($claim->paid_at)<span class="muted"> {{ $claim->paid_at->format('d M Y') }}</span>@endif
                     @else
                         Approved
                     @endif
@@ -202,19 +221,18 @@
 </table>
 
 {{-- ── Totals ── --}}
-<table class="keep" style="margin-top:4mm;">
+<table class="keep" style="margin-top:3mm;">
     <tr>
-        <td style="width:55%; padding-right:5mm; vertical-align:bottom;">
+        <td style="width:52%; padding-right:5mm; vertical-align:bottom;">
             <div class="words">
                 <div class="lbl">{{ $paidTotal > 0 ? 'Total Claimed in Words' : 'Amount in Words' }}</div>
                 <div style="margin-top:0.8mm; font-weight:bold; color:#111827;">{{ $totalInWords }}</div>
+                <div class="muted" style="margin-top:0.8mm;">Rate: RM {{ number_format($rate, 2) }} per class</div>
             </div>
         </td>
-        <td style="width:45%;">
+        <td style="width:48%;">
             <table class="totals">
-                <tr><td class="k">Number of Classes</td><td class="v">{{ $claims->count() }}</td></tr>
-                <tr><td class="k">Total Teaching Time</td><td class="v">{{ $hours }}h {{ str_pad((string) $mins, 2, '0', STR_PAD_LEFT) }}m</td></tr>
-                <tr><td class="k">Rate</td><td class="v" style="font-weight:normal;">RM {{ number_format($rate, 2) }} per class</td></tr>
+                <tr><td class="k">Classes &middot; Teaching Time</td><td class="v">{{ $claims->count() }} &middot; {{ $hours }}h {{ str_pad((string) $mins, 2, '0', STR_PAD_LEFT) }}m</td></tr>
                 @if($paidTotal > 0)
                     {{-- Some claims are already paid: show what's left to pay. --}}
                     <tr><td class="k">Total Claimed</td><td class="v">RM {{ number_format($total, 2) }}</td></tr>
@@ -228,58 +246,46 @@
     </tr>
 </table>
 
-{{-- ── Declaration + signatures ── --}}
-<div class="keep" style="margin-top:8mm;">
+{{-- ── Declaration + signatures: claimant, verified by and approved by on one line (18 Dec 2026, Sisi) ── --}}
+<div class="keep" style="margin-top:3.5mm;">
     <div class="section-title">Claimant Declaration</div>
     <p class="declaration">
         I hereby declare that the classes listed above were conducted by me on the dates stated, that this claim has not been
         submitted before, and that the information given in this form is true and correct. I understand that any false
         claim may result in the claim being withdrawn and further action being taken by {{ $company['name'] }}.
     </p>
-    <table class="sign-box" style="margin-top:3mm; width:60%;">
+
+    <table class="sign-box" style="margin-top:1.5mm;">
         <tr>
-            <td style="width:100%;">
-                @if($signature)
-                    {{-- Drawn once by the teacher in Scholars and applied when each claim was submitted --}}
-                    <div class="sign-line" style="height:16mm; position:relative;">
-                        <img src="{{ $signature['image'] }}" alt="Signature" style="position:absolute; left:2mm; bottom:0.5mm; height:15mm; max-width:70mm;">
-                    </div>
-                    <div class="sign-cap">Claimant's Signature &middot; digitally signed in {{ $company['name'] }}</div>
-                    <div class="sign-field">Name: <strong>{{ $teacher->user?->name ?? '' }}</strong></div>
-                    <div class="sign-field">Date: <strong>{{ $signature['signed_at']->format('d M Y, g:i A') }}</strong>
-                        @if($signature['signed'] < $claims->count())
-                            <span class="muted">({{ $signature['signed'] }} of {{ $claims->count() }} claims signed digitally)</span>
-                        @endif
-                    </div>
-                @else
-                    <div class="sign-line"></div>
-                    <div class="sign-cap">Claimant's Signature</div>
-                    <div class="sign-field">Name: <strong>{{ $teacher->user?->name ?? '' }}</strong></div>
-                    <div class="sign-field">Date: ______________________</div>
+            <td style="width:33.3%; padding-right:4mm;">
+                <div class="sign-line">
+                    @if($signature)
+                        {{-- Drawn once by the teacher in Scholars and applied when each claim was submitted --}}
+                        <img src="{{ $signature['image'] }}" alt="Signature" style="position:absolute; left:1mm; bottom:0.5mm; height:10.5mm; max-width:52mm;">
+                    @endif
+                </div>
+                <div class="sign-cap">Claimant{{ $signature ? ' · digitally signed' : '' }}</div>
+                <div class="sign-field">Name: <strong>{{ $teacher->user?->name ?? '' }}</strong></div>
+                <div class="sign-field">Date: {!! $signature ? '<strong>'.e($signature['signed_at']->format('d M Y, g:i A')).'</strong>' : '____________________' !!}</div>
+                @if($signature && $signature['signed'] < $claims->count())
+                    <div class="muted">({{ $signature['signed'] }} of {{ $claims->count() }} claims signed digitally)</div>
                 @endif
             </td>
-        </tr>
-    </table>
-</div>
-
-<div class="keep office" style="margin-top:7mm;">
-    <div class="office-head">For Office Use Only</div>
-    <table style="margin:3mm 0 3mm 0;">
-        <tr>
-            @foreach(['Prepared by', 'Verified by', 'Approved by'] as $role)
-                <td style="width:33.3%; padding:0 3mm;">
-                    <div class="sign-line" style="height:11mm;"></div>
+            @foreach(['Verified by', 'Approved by'] as $role)
+                <td style="width:33.3%; padding:0 2mm 0 4mm;">
+                    <div class="sign-line"></div>
                     <div class="sign-cap">{{ $role }}</div>
-                    <div class="sign-field">Name: {!! $role === 'Prepared by' && $preparedBy ? '<strong>'.e($preparedBy).'</strong>' : '____________________' !!}</div>
+                    <div class="sign-field">Name: ____________________</div>
                     <div class="sign-field">Date: ____________________</div>
                 </td>
             @endforeach
         </tr>
     </table>
-    <table style="border-top:0.6pt solid #d1d5db;">
+
+    <table class="office" style="margin-top:2.5mm;">
         <tr>
-            <td style="padding:2mm 3mm; font-size:9pt; width:50%;">Payment Reference: ________________________</td>
-            <td style="padding:2mm 3mm; font-size:9pt; width:50%;">Date Paid: ________________________</td>
+            <td style="padding:1.5mm 3mm; font-size:8.8pt; width:50%;"><strong style="color:{{ $navy }};">Office use</strong> &middot; Payment Reference: ____________________</td>
+            <td style="padding:1.5mm 3mm; font-size:8.8pt; width:50%;">Date Paid: ____________________</td>
         </tr>
     </table>
 </div>

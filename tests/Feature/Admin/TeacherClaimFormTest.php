@@ -95,8 +95,24 @@ class TeacherClaimFormTest extends TestCase
         $this->assertStringContainsString('(RM 30.00)', $text); // less: already paid
         $this->assertMatchesRegularExpression('/BALANCE PAYABLE\s+RM 60\.00/', $text);
         $this->assertStringContainsString('TCF-202612-'.$this->teacher->code, $text);
-        $this->assertStringContainsString('Page 1 of', $text);
-        $this->assertStringContainsString('OFFICE ADMIN', $text); // "Prepared by"
+        $this->assertStringContainsString('Page 1 of 1', $text);
+    }
+
+    public function test_the_signatures_are_on_one_line_and_a_full_month_fits_on_one_page(): void
+    {
+        // 18 Dec 2026 (Sisi): claimant, verified by and approved by side by side; one page
+        foreach (range(1, 28) as $day) {
+            $this->claim('CLM-'.$day, sprintf('2026-12-%02d', $day));
+        }
+
+        $response = $this->actingAs($this->admin)
+            ->get(route('admin.teacher-claims.form', ['teacher_id' => $this->teacher->id, 'month' => '2026-12']));
+        $text = $this->pdfText($response->getContent());
+
+        $this->assertStringContainsString('Page 1 of 1', $text);
+        $this->assertMatchesRegularExpression('/Claimant[\s\S]*Verified by[\s\S]*Approved by/', $text);
+        $this->assertStringNotContainsString('Prepared by', $text);
+        $this->assertSame(1, (new Parser)->parseContent($response->getContent())->getDetails()['Pages']);
     }
 
     public function test_the_form_shows_the_teacher_ic_and_the_company_registration(): void

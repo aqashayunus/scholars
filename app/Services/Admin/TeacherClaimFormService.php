@@ -22,6 +22,9 @@ use Illuminate\Support\Facades\Crypt;
  */
 class TeacherClaimFormService
 {
+    /** The densest layout tried to fit the form on one page (pdf.teacher-claim-form, fit-0 … fit-3). */
+    private const MAX_FIT = 3;
+
     /** Claim statuses that go on the form. */
     public const STATUSES = ['approved', 'paid'];
 
@@ -115,7 +118,6 @@ class TeacherClaimFormService
             'periodTo' => $month->copy()->endOfMonth(),
             'formNumber' => $this->formNumber($teacher, $month),
             'issuedAt' => now(),
-            'preparedBy' => auth()->user()?->name,
             'total' => $total,
             'paidTotal' => (float) $claims->where('status', 'paid')->sum('amount'),
             'totalInWords' => AmountInWords::ringgit($total),
@@ -131,14 +133,23 @@ class TeacherClaimFormService
             'signature' => $this->signature($claims),
         ];
 
-        $pdf = Pdf::loadView('pdf.teacher-claim-form', $data)
-            ->setPaper('a4', 'portrait')
-            // Embed only the glyphs used: ~1.4 MB -> well under 200 KB.
-            ->setOption('isFontSubsettingEnabled', true);
+        // One page (18 Dec 2026, Sisi): when the claims don't fit, render again
+        // a step denser (fit-1 … fit-3 in the view). A very long month can
+        // still need a second page.
+        foreach (range(0, self::MAX_FIT) as $fit) {
+            $pdf = Pdf::loadView('pdf.teacher-claim-form', $data + ['fit' => $fit])
+                ->setPaper('a4', 'portrait')
+                // Embed only the glyphs used: ~1.4 MB -> well under 200 KB.
+                ->setOption('isFontSubsettingEnabled', true);
+            $pdf->render();
+
+            if ($pdf->getDomPDF()->getCanvas()->get_page_count() === 1) {
+                break;
+            }
+        }
 
         // dompdf can't do CSS counter(pages), so draw "Page X of Y" once the
         // page count is known.
-        $pdf->render();
         $canvas = $pdf->getDomPDF()->getCanvas();
         $font = $pdf->getDomPDF()->getFontMetrics()->getFont('Times');
         $canvas->page_text($canvas->get_width() - 92, $canvas->get_height() - 35, 'Page {PAGE_NUM} of {PAGE_COUNT}', $font, 8, [0.42, 0.45, 0.5]);
