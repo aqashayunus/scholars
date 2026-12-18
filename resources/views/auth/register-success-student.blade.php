@@ -6,7 +6,7 @@
     <title>Welcome to Olympian Scholars!</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="bg-surface min-h-screen flex items-center justify-center py-12 px-4">
+<body class="m-form bg-surface min-h-screen flex items-center justify-center py-12 px-4">
     <div class="w-full max-w-md text-center">
         {{-- Celebration --}}
         <div class="w-16 h-16 bg-primary rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-md">

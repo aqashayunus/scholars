@@ -7,7 +7,7 @@
     <meta name="description" content="Apply to become a teacher with Olympian Scholars and make a difference in students' lives.">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="bg-surface min-h-screen py-10 px-4"
+<body class="m-form bg-surface min-h-screen py-10 px-4"
       x-data="{
           step: {{ $errors->hasAny(['resume', 'certificate', 'transcript', 'additional_document']) ? 4 : ($errors->hasAny(['qualification', 'experience_years']) ? 3 : ($errors->hasAny(['preferred_subjects', 'teaching_level']) ? 2 : 1)) }},
           nextStep() { if (this.step < 4) this.step++; },

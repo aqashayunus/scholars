@@ -137,7 +137,7 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
 
             {{-- ── YEAR PARTITION SELECTOR BAR (CLEAN, MINIMAL & PROFESSIONAL) ── --}}
-            <div class="sticky top-20 z-20 bg-white/95 backdrop-blur-md rounded-2xl p-3 sm:p-4 border border-blue-100 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div class="sticky top-20 max-sm:top-16 z-20 bg-white/95 backdrop-blur-md rounded-2xl p-3 sm:p-4 border border-blue-100 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3">
                 
                 {{-- Year Partition Pills --}}
                 <div class="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
@@ -191,7 +191,7 @@
                                     </div>
                                     <div>
                                         <div class="flex items-center gap-2">
-                                            <h2 class="font-heading font-bold text-base sm:text-lg text-slate-900 leading-none">
+                                            <h2 class="font-heading font-bold text-base sm:text-lg text-slate-900 leading-none whitespace-nowrap">
                                                 {{ $yearKey }}
                                             </h2>
                                             <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold {{ $yearMeta['badgeColor'] }}">
@@ -212,7 +212,7 @@
                             </div>
 
                             {{-- Partition Subject Cards Grid --}}
-                            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 {{ $yearSubjects->count() > 5 ? 'lg:grid-cols-4' : 'lg:grid-cols-5' }} gap-4">
+                            <div class="m-subject-list grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 {{ $yearSubjects->count() > 5 ? 'lg:grid-cols-4' : 'lg:grid-cols-5' }} gap-4">
                                 @foreach($yearSubjects as $subject)
                                     @php
                                         $jsonSubject = json_encode([
@@ -241,8 +241,11 @@
                                     @endphp
 
                                     <div x-show="matchesSubject({{ $jsonSubject }})" 
-                                         class="bg-white rounded-2xl p-4 sm:p-5 border border-blue-100 shadow-2xs hover:shadow-md hover:border-blue-300 hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between group">
+                                         class="m-subject relative bg-white rounded-2xl p-4 sm:p-5 border border-blue-100 shadow-2xs hover:shadow-md hover:border-blue-300 hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between group">
                                         
+                                        {{-- Phone: the whole row opens the preview --}}
+                                        <button type="button" class="m-only absolute inset-0 z-10" @click="openSubjectModal(@js($subject->publicPreview()))" aria-label="Preview {{ $subject->display_name ?? $subject->name }}"></button>
+
                                         {{-- Top Content Area --}}
                                         <div class="space-y-3">
                                             {{-- Top Metadata Row --}}

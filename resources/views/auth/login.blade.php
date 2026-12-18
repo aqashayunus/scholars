@@ -13,7 +13,7 @@
     <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}?v={{ time() }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="bg-surface min-h-screen flex items-center justify-center py-12" x-data="{ role: 'student' }">
+<body class="m-form bg-surface min-h-screen flex items-center justify-center py-12" x-data="{ role: 'student' }">
     <div class="w-full max-w-md px-4">
         {{-- Logo --}}
         <div class="text-center mb-8">

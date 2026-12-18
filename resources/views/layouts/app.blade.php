@@ -19,7 +19,8 @@
     </style>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="bg-white text-charcoal overflow-x-hidden antialiased relative">
+{{-- m-site: phone layout of the public pages (resources/css/mobile-site.css); has-cta: the Register bar below --}}
+<body class="m-site @guest has-cta @endguest bg-white text-charcoal overflow-x-hidden antialiased relative">
 
     @if (request()->routeIs('home'))
         <x-announcement-bar />
@@ -39,6 +40,13 @@
     @if (request()->routeIs('home'))
         <x-intake-popup />
     @endif
+
+    {{-- ── PHONE: Register bar fixed to the bottom, for visitors ── --}}
+    @guest
+        <div class="m-only m-cta">
+            <a href="{{ route('register') }}">Register for 2027 intake</a>
+        </div>
+    @endguest
 
     {{-- ── GLOBAL SUBJECT PREVIEW POPUP MODAL ── --}}
     <x-subject-modal />

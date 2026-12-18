@@ -6,7 +6,7 @@
     <title>Teacher Application Pending | Olympian Scholars</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="bg-surface min-h-screen flex items-center justify-center py-12 px-4">
+<body class="m-form bg-surface min-h-screen flex items-center justify-center py-12 px-4">
     <div class="w-full max-w-lg text-center">
         {{-- Logo --}}
         <div class="text-center mb-8">

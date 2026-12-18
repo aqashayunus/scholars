@@ -1,0 +1,102 @@
+/* ─────────────────────────────────────────────────────────────────────────
+   Phone layout for the public website and the sign-in / register pages
+   (18 Dec 2026, after the portals).
+
+   Everything here applies only below 768px, and only inside
+     <body class="m-site">  the public pages (layouts/app)
+     <body class="m-form">  login, register, password and teacher application
+   so tablets and computers stay exactly as they are.
+
+     m-scroll    a grid of cards → one row you swipe sideways
+     m-cta       the Register bar fixed to the bottom of the screen
+     m-only      shown on phones only (from mobile-portal.css)
+   ───────────────────────────────────────────────────────────────────────── */
+@media (max-width: 767.98px) {
+    /* ── Readable text ── */
+    .m-site main .text-\[9px\],
+    .m-site main .text-\[10px\],
+    .m-site main .text-\[11px\],
+    .m-form :is(.text-\[9px\], .text-\[10px\], .text-\[11px\]) { font-size: 12px; line-height: 1.4; }
+    .m-site main .text-xs { font-size: 13px; line-height: 1.45; }
+
+    /* ── Fields: 16px or iPhones zoom in on focus ── */
+    :is(.m-site, .m-form) input:not([type='checkbox']):not([type='radio']):not([type='hidden']):not([type='range']):not([type='color']),
+    :is(.m-site, .m-form) select,
+    :is(.m-site, .m-form) textarea { font-size: 16px; }
+    :is(.m-site, .m-form) input:not([type='checkbox']):not([type='radio']):not([type='hidden']):not([type='range']):not([type='color']):not([type='file']),
+    :is(.m-site, .m-form) select { min-height: 48px; }
+
+    /* Text links inside a sentence get a taller tap area without moving the text */
+    .m-form a:not([class*='py-']):not([class*='btn']) { display: inline-block; padding-block: 12px; margin-block: -12px; }
+
+    /* ── Buttons and filter chips: at least 44px high ── */
+    .m-site main button[class*='py-'],
+    .m-site main a[class*='py-'][class*='rounded'],
+    .m-site main a[class*='btn'] { min-height: 44px; }
+    .m-site main a[class*='btn']:not(.hidden) { align-items: center; }
+
+    /* Links inside a sentence, and small text links, get a taller tap area without moving the text */
+    .m-site main :is(p, li) > a:not([class*='py-']):not([class*='btn']),
+    .m-site main a.text-xs:not([class*='py-']) { display: inline-block; padding-block: 12px; margin-block: -12px; }
+    .m-site main a.inline-flex[class*='py-'],
+    .m-site main button.inline-flex[class*='py-'] { align-items: center; }
+
+    /* ── Sections: less empty space between them ── */
+    .m-site main .py-20 { padding-top: 48px; padding-bottom: 48px; }
+    .m-site main .py-16 { padding-top: 40px; padding-bottom: 40px; }
+    .m-site main .mb-14 { margin-bottom: 28px; }
+
+    /* ── A row of cards you swipe sideways ── */
+    .m-site .m-scroll {
+        display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain;
+        margin-left: -16px; margin-right: -16px; padding: 4px 16px 12px; scroll-padding-left: 16px;
+        scrollbar-width: none;
+    }
+    .m-site .m-scroll::-webkit-scrollbar { display: none; }
+    .m-site .m-scroll > * { flex: 0 0 82%; min-width: 0; scroll-snap-align: start; }
+    .m-site .m-scroll--narrow > * { flex-basis: 62%; }
+    .m-site .m-swipe-hint { margin-top: 4px; text-align: center; font-size: 13px; color: #566074; }
+
+    /* ── Subjects page: each subject is one row that opens its preview ── */
+    .m-site .m-subject-list { display: block; overflow: hidden; background: #fff; border: 1px solid #e3e7ef; border-radius: 16px; }
+    .m-site .m-subject-list > .m-subject {
+        display: flex; flex-direction: row; align-items: center; min-height: 64px; padding: 10px 40px 10px 14px;
+        border: 0; border-radius: 0; box-shadow: none; transform: none;
+    }
+    .m-site .m-subject-list > .m-subject + .m-subject { border-top: 1px solid #e3e7ef; }
+    .m-site .m-subject > div:not(:last-child) > :not(:nth-child(2)) { display: none; }  /* category, code, description */
+    .m-site .m-subject > div:not(:last-child) { flex: 1 1 auto; min-width: 0; }
+    .m-site .m-subject > div:not(:last-child) > :nth-child(2) { margin-top: 0; padding-top: 0; align-items: center; }
+    .m-site .m-subject > div:last-child { display: none; }                              /* chapters + Preview button */
+    .m-site .m-subject::after {
+        content: ''; position: absolute; right: 18px; top: 50%; width: 8px; height: 8px; margin-top: -4px;
+        border-right: 2px solid #8a93a6; border-top: 2px solid #8a93a6; transform: rotate(45deg);
+    }
+    .m-site .m-subject h3 { font-size: 15px; }
+
+    /* ── Footer: two link columns, comfortable taps ── */
+    .m-site footer .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; row-gap: 28px; }
+    .m-site footer .grid > :first-child,
+    .m-site footer .grid > :last-child { grid-column: 1 / -1; }
+    .m-site footer ul.space-y-2\.5 > * + * { margin-top: 0; }
+    .m-site footer ul a { display: flex; align-items: center; min-height: 44px; font-size: 15px; }
+    .m-site footer [aria-label] { width: 44px; height: 44px; }
+    .m-site footer .py-16 { padding-top: 40px; padding-bottom: 40px; }
+
+    /* ── Register bar fixed to the bottom ── */
+    .m-cta {
+        position: fixed; inset: auto 0 0; z-index: 45;
+        padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+        background: #fff; border-top: 1px solid #e3e7ef;
+    }
+    .m-cta a {
+        display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px;
+        border-radius: 12px; background: #d4af37; color: #241c00; font-size: 16px; font-weight: 600;
+    }
+    .m-site.has-cta { padding-bottom: calc(73px + env(safe-area-inset-bottom, 0px)); }
+    .m-site.has-cta #chat-fab { bottom: calc(85px + env(safe-area-inset-bottom, 0px)); }
+
+    /* ── Announcement bar: one compact line ── */
+    .m-site [aria-label='Announcement'] > div { min-height: 44px; padding-top: 6px; padding-bottom: 6px; }
+    .m-site [aria-label='Announcement'] a { display: inline-flex; align-items: center; min-height: 36px; }
+}

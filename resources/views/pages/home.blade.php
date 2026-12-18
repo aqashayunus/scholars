@@ -4,7 +4,7 @@
     {{-- ══════════════════════════════════════════════
          SECTION 1: HERO
     ══════════════════════════════════════════════ --}}
-    <section class="relative bg-gradient-to-br from-primary-950 via-primary-900 to-navy text-white overflow-hidden min-h-[90vh] flex items-center">
+    <section class="relative bg-gradient-to-br from-primary-950 via-primary-900 to-navy text-white overflow-hidden min-h-[90vh] max-md:min-h-0 flex items-center">
         {{-- Background decorative elements --}}
         <div class="absolute inset-0 overflow-hidden">
             <div class="absolute -top-40 -right-40 w-96 h-96 bg-white/5 rounded-full blur-3xl"></div>
@@ -20,24 +20,25 @@
             <div class="absolute inset-0 bg-gradient-to-r from-primary-950 via-primary-950/90 to-primary-950/75 lg:bg-gradient-to-t lg:from-primary-950/80 lg:via-transparent lg:to-primary-950/30"></div>
         </div>
 
-        <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24">
+        <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24 max-md:pt-10 max-md:pb-24">
             <div class="grid lg:grid-cols-2 gap-12 items-center">
                 {{-- Left: Copy --}}
                 <div>
                     
 
-                    <h1 class="font-heading font-bold text-4xl sm:text-5xl lg:text-6xl text-white leading-tight mb-6">
+                    <h1 class="font-heading font-bold text-4xl sm:text-5xl lg:text-6xl max-md:text-[30px] text-white leading-tight mb-6 max-md:mb-4">
                         Empowering Every<br>
                         <span class="text-accent">Learner to Learn,</span><br>
                         Excel & Achieve.
                     </h1>
 
-                    <p class="text-white/85 text-lg leading-relaxed mb-8 max-w-xl">
+                    <p class="text-white/85 text-lg max-md:text-base leading-relaxed mb-8 max-md:mb-6 max-w-xl">
                         Learn from subject specialist educators through personalised digital learning, premium learning resources, and examination focused programmes designed to unlock every student's full potential.
                     </p>
 
-                    <div class="flex flex-wrap gap-4 mb-10">
-                        <a href="{{ route('register') }}" class="btn-accent text-base px-8 py-4 shadow-lg shadow-accent/20 hover:scale-105 transition-all">
+                    <div class="flex flex-wrap gap-4 mb-10 max-md:mb-4">
+                        {{-- On phones visitors get the Register bar at the bottom instead --}}
+                        <a href="{{ route('register') }}" class="@guest max-md:hidden @endguest btn-accent text-base px-8 py-4 shadow-lg shadow-accent/20 hover:scale-105 transition-all">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
                             </svg>
@@ -210,6 +211,29 @@
     </section>
 
     {{-- ══════════════════════════════════════════════
+         PHONE: CHOOSE A LEVEL (same prices as the Pricing page, config/pricing.php)
+    ══════════════════════════════════════════════ --}}
+    @php $pricing = config('pricing'); @endphp
+    @if (! empty($pricing['packages']))
+    <section class="m-only px-4 pt-6" aria-labelledby="choose-level">
+        <div class="flex items-center justify-between gap-3">
+            <h2 id="choose-level" class="font-heading font-bold text-lg text-charcoal">Choose a level</h2>
+            <a href="{{ route('pricing') }}" class="inline-flex items-center min-h-[44px] text-sm font-semibold text-primary">See pricing</a>
+        </div>
+        <div class="m-scroll m-scroll--narrow mt-2">
+            @foreach ($pricing['packages'] as $pkg)
+                <a href="{{ route('pricing') }}" class="block bg-white border border-gray-200 rounded-2xl p-4">
+                    <span class="block text-[15px] font-semibold text-charcoal">{{ $pkg['name'] }}</span>
+                    <span class="block text-[13px] text-gray-600">{{ $pkg['levels'] }}</span>
+                    <span class="block mt-2 text-2xl font-bold text-primary">{{ $pricing['currency'] }}{{ $pkg['early_bird'] }}<span class="text-sm font-medium text-gray-600"> first month</span></span>
+                    <span class="block text-sm text-gray-600">Then {{ $pricing['currency'] }}{{ $pkg['standard'] }} a month</span>
+                </a>
+            @endforeach
+        </div>
+    </section>
+    @endif
+
+    {{-- ══════════════════════════════════════════════
          SECTION 3: WHY OLYMPIAN SCHOLARS (WHY CHOOSE US)
     ══════════════════════════════════════════════ --}}
     <section class="py-16 bg-white">
@@ -221,7 +245,7 @@
                 <p class="section-subtitle mt-1">Learn Today. Excel Tomorrow.</p>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div class="m-scroll grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                 @php
                     $whys = [
                         [
@@ -337,7 +361,7 @@
             </div>
 
             @if ($testimonials->isNotEmpty())
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="m-scroll grid grid-cols-1 md:grid-cols-3 gap-6">
                 @foreach ($testimonials as $t)
                 <div class="card relative overflow-hidden">
                     {{-- Quote mark --}}
@@ -394,7 +418,7 @@
                 <p class="section-subtitle mt-4">Study tips, exam strategies, and education insights for Malaysian students.</p>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="m-scroll grid grid-cols-1 md:grid-cols-3 gap-6">
                 @foreach ($posts as $post)
                 <a href="{{ route('blog.show', $post->slug) }}" class="card group hover:-translate-y-1 cursor-pointer block">
                     @if ($post->thumbnail && file_exists(public_path($post->thumbnail)))

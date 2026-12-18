@@ -14,7 +14,7 @@
     <style>[x-cloak]{display:none !important}</style>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="bg-surface min-h-screen flex items-center justify-center py-12">
+<body class="m-form bg-surface min-h-screen flex items-center justify-center py-12">
     <div class="w-full max-w-md px-4">
         <div class="text-center mb-8">
             {{-- Logo: same seal as the login page, so first login reads as one flow.

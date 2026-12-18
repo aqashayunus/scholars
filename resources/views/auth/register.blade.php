@@ -7,7 +7,7 @@
     <meta name="description" content="Join Olympian Scholars — choose your registration type to get started.">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="bg-surface min-h-screen flex items-center justify-center py-12 px-4">
+<body class="m-form bg-surface min-h-screen flex items-center justify-center py-12 px-4">
     <div class="w-full max-w-2xl">
         {{-- Logo --}}
         <div class="text-center mb-10">

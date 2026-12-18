@@ -16,7 +16,7 @@
         $initialStep = 1;
     }
 @endphp
-<body class="bg-surface min-h-screen py-10 px-4" x-data="parentRegData()">
+<body class="m-form bg-surface min-h-screen py-10 px-4" x-data="parentRegData()">
 
 <script>
 function parentRegData() {

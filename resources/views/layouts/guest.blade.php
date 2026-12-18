@@ -17,7 +17,7 @@
         <!-- Fonts & Scripts -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
-    <body class="bg-surface font-sans text-charcoal antialiased min-h-screen flex items-center justify-center py-12 px-4 selection:bg-primary-100 selection:text-primary">
+    <body class="m-form bg-surface font-sans text-charcoal antialiased min-h-screen flex items-center justify-center py-12 px-4 selection:bg-primary-100 selection:text-primary">
         <div class="w-full max-w-md">
             <div class="text-center mb-8">
                 <a href="{{ route('home') }}" class="inline-flex flex-col items-center gap-3 group">

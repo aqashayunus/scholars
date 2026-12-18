@@ -32,7 +32,7 @@
         $oldLevels = ($selectedProgramme ?? 'secondary') === 'primary' ? ['Year 4'] : ['Form 1'];
     }
 @endphp
-<body class="bg-surface min-h-screen py-10 px-4" x-data="studentRegData()">
+<body class="m-form bg-surface min-h-screen py-10 px-4" x-data="studentRegData()">
 
 <script>
 function studentRegData() {
