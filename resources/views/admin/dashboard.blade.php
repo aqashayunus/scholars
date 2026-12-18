@@ -312,7 +312,7 @@
              @hashchange.window="if (location.hash === '#teachers-applications') view = 'applications'; else if (location.hash === '#teachers') view = 'teachers'">
 
             {{-- Sub-tabs: Teachers | Applications --}}
-            <div class="flex flex-wrap items-center gap-1.5 border-b border-gray-200/80 pb-3">
+            <div class="m-chips flex flex-wrap items-center gap-1.5 border-b border-gray-200/80 pb-3">
                 <button type="button" @click="show('teachers')" id="subnav-teachers-directory"
                         :class="view === 'teachers' ? 'bg-blue-600 text-white shadow-sm' : 'bg-gray-50 text-gray-500 hover:bg-gray-100 hover:text-gray-900'"
                         class="px-4 py-2 rounded-xl text-xs font-semibold transition">
@@ -1085,7 +1085,7 @@
         <div id="tab-courses" class="admin-tab-content hidden space-y-6">
             
             {{-- Nested Sub-navigation pills --}}
-            <div class="flex flex-wrap items-center gap-1.5 border-b border-gray-200/80 pb-3">
+            <div class="m-chips flex flex-wrap items-center gap-1.5 border-b border-gray-200/80 pb-3">
                 <button onclick="switchSubTab('courses-catalog')" id="subnav-courses-catalog" class="px-4 py-2 rounded-xl text-xs font-semibold bg-blue-600 text-white shadow-sm hover:scale-95 transition subtab-link">
                     Courses Catalog
                 </button>
@@ -2634,7 +2634,7 @@
 
             {{-- Finance Sub-Navigation Bar --}}
             <div class="bg-white rounded-2xl border border-gray-200/80 p-2 shadow-xs flex flex-wrap items-center justify-between gap-3">
-                <div class="flex items-center gap-1.5 overflow-x-auto text-xs font-semibold">
+                <div class="max-md:w-full max-md:[&>button]:whitespace-nowrap max-md:[&>button]:shrink-0 flex items-center gap-1.5 overflow-x-auto text-xs font-semibold">
                     <button type="button" @click="finSubtab = 'invoices'" :class="finSubtab === 'invoices' ? 'bg-blue-600 text-white shadow-xs' : 'text-gray-600 hover:bg-gray-100'" class="px-3.5 py-2 rounded-xl transition cursor-pointer flex items-center gap-1.5">
                         <span>Student Invoices</span>
                         <span class="px-1.5 py-0.2 rounded-full text-[10px] font-bold" :class="finSubtab === 'invoices' ? 'bg-white/20 text-white' : 'bg-gray-200 text-gray-700'">{{ $allInvoices->count() }}</span>
@@ -4422,15 +4422,15 @@
         {{-- TAB 7: USERS DIRECTORY TABLE WITH FULL CRUD ACTIONS                --}}
         {{-- ══════════════════════════════════════════════════════════════════ --}}
         <div id="tab-users" class="admin-tab-content hidden space-y-6">
-            <div class="bg-white rounded-2xl border border-gray-200/80 shadow-xs p-5 overflow-hidden">
+            <div class="m-people bg-white rounded-2xl border border-gray-200/80 shadow-xs p-5 overflow-hidden">
                 <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
-                    <div>
+                    <div class="max-md:hidden">
                         <h2 class="font-semibold text-lg text-gray-900">Platform Users &amp; Accounts Directory</h2>
                         <p class="text-xs text-gray-400 font-normal">Manage all system users, credentials, roles, and profiles</p>
                     </div>
                     <div class="flex flex-wrap items-center gap-2.5">
-                        {{-- Role Filter --}}
-                        <div class="relative inline-flex items-center">
+                        {{-- Role Filter (phones: the chips below) --}}
+                        <div class="relative inline-flex items-center max-md:hidden">
                             <select id="userRoleFilter" onchange="handleUsersRoleFilter(this.value)" class="appearance-none !bg-none bg-gray-50 hover:bg-gray-100/70 border border-gray-200 rounded-xl pl-3 pr-7 py-1.5 text-xs text-gray-700 font-medium outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition cursor-pointer">
                                 <option value="">All Roles</option>
                                 <option value="admin">Admins</option>
@@ -4447,12 +4447,23 @@
                             <svg class="w-3.5 h-3.5 text-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                         </div>
 
-                        {{-- Add User Button --}}
-                        <button onclick="openCreateUserModal()" class="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 active:scale-95 text-white font-medium text-xs rounded-xl shadow-xs transition flex items-center gap-1.5 shrink-0 cursor-pointer">
+                        {{-- Add User Button (phones: + in the top bar) --}}
+                        <button onclick="openCreateUserModal()" class="max-md:hidden px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 active:scale-95 text-white font-medium text-xs rounded-xl shadow-xs transition flex items-center gap-1.5 shrink-0 cursor-pointer">
                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
                             <span>Add New User</span>
                         </button>
                     </div>
+                </div>
+
+                {{-- Phones: role chips, same filter as the dropdown --}}
+                @php $roleCounts = $allUsers->countBy(fn ($u) => strtolower($u->role)); @endphp
+                <div class="m-only m-chips mb-3" x-data="{ role: '' }">
+                    @foreach (['' => 'All', 'student' => 'Students', 'teacher' => 'Teachers', 'parent' => 'Parents', 'admin' => 'Admins'] as $roleKey => $roleLabel)
+                        <button type="button" :aria-pressed="role === '{{ $roleKey }}'"
+                                @click="role = '{{ $roleKey }}'; document.getElementById('userRoleFilter').value = role; handleUsersRoleFilter(role)">
+                            {{ $roleLabel }} {{ $roleKey === '' ? $allUsers->count() : ($roleCounts[$roleKey] ?? 0) }}
+                        </button>
+                    @endforeach
                 </div>
 
                 <div class="overflow-x-auto admin-scrollbar">
@@ -7766,6 +7777,9 @@
             if (updateHash && !window.location.hash.includes('courses-')) {
                 history.replaceState(null, '', '#' + cleanId);
             }
+
+            // The phone top bar and tabs (admin/partials/mobile-nav) follow the open section
+            window.dispatchEvent(new CustomEvent('admin-tab', { detail: cleanId }));
 
             if (tabId === 'tab-users' && typeof renderUsersPagination === 'function') {
                 renderUsersPagination();

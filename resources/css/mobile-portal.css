@@ -261,3 +261,43 @@
     .m-only { display: none !important; }
     .m-only:first-child + * { margin-top: 0 !important; } /* space-y counts the hidden phone block as a first item */
 }
+
+/* ── Admin portal (body.m-admin, 18 Dec 2026) ──────────────────────────────
+   Phones get the top bar and tabs of admin/partials/mobile-nav instead of the
+   dark header and the sidebar. People: each user is one row. */
+@media (max-width: 767.98px) {
+    .m-admin .admin-main { margin: 0; width: 100%; min-height: 0; }
+    .m-admin .admin-sidebar { display: none; }   /* the layout's own CSS would beat max-md:hidden */
+    .m-admin .m-tab .m-dot { top: -3px; right: 10px; }
+    .m-admin .m-list .m-pill--bad { margin-right: 4px; }
+
+    /* A search box and its buttons: the box takes the full width, the buttons go below */
+    .m-admin main .flex:not(.flex-col):has(> input[type='text'], > .relative > input[type='text']) { flex-wrap: wrap; }
+    .m-admin main .flex:not(.flex-col) > input[type='text'],
+    .m-admin main .flex:not(.flex-col) > .relative:has(> input[type='text']) { flex: 1 1 100%; width: 100%; }
+    .m-admin main .flex:not(.flex-col) > .relative > input[type='text'] { width: 100%; }
+
+    /* People: name, role and actions in one row */
+    .m-admin .m-people { padding: 16px; }
+    .m-admin .m-people #userSearchInput { width: 100%; }
+    .m-admin .m-people .relative:has(> #userSearchInput) { width: 100%; }
+    .m-admin #usersTable thead { display: none; }
+    .m-admin #usersTable, .m-admin #usersTable tbody { display: block; }
+    .m-admin #usersTable tr.user-table-row {
+        display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+        column-gap: 8px; padding: 10px 0; min-height: 64px;
+    }
+    .m-admin #usersTable tr.user-table-row > td { padding: 0; }
+    .m-admin #usersTable tr.user-table-row > td:nth-child(1),
+    .m-admin #usersTable tr.user-table-row > td:nth-child(5),
+    .m-admin #usersTable tr.user-table-row > td:nth-child(6) { display: none; }
+    .m-admin #usersTable tr.user-table-row > td:nth-child(2) { grid-column: 1; grid-row: 1; font-size: 15px; font-weight: 600; gap: 12px; }
+    .m-admin #usersTable tr.user-table-row > td:nth-child(2) > div:first-child {
+        width: 40px; height: 40px; border-radius: 999px; background: #e8eefc; color: #1e40af; font-size: 14px; font-weight: 700;
+    }
+    .m-admin #usersTable tr.user-table-row > td:nth-child(3) { grid-column: 1; grid-row: 2; padding-left: 52px; margin-top: -14px; }
+    .m-admin #usersTable tr.user-table-row > td:nth-child(3) > span { padding: 0; background: none; text-transform: capitalize; font-size: 13px; font-weight: 400; color: #566074; }
+    .m-admin #usersTable tr.user-table-row > td:nth-child(4) { grid-column: 1; grid-row: 3; padding-left: 52px; font-size: 13px; color: #566074; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .m-admin #usersTable tr.user-table-row > td:last-child { grid-column: 2; grid-row: 1 / span 3; }
+    .m-admin #usersTable tr#usersNoResultsRow:not(.hidden) { display: block; }
+}

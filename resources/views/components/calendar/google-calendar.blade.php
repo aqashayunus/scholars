@@ -107,9 +107,9 @@ class="olympia-timetable-wrapper space-y-6">
         {{-- If Admin: Teacher & Course Filter Bar --}}
         @if($role === 'admin')
         <div class="pt-3 border-t border-gray-100 flex flex-wrap items-center gap-3 text-xs">
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2 max-md:w-full">
                 <span class="font-medium text-gray-500 text-xs shrink-0">Teacher:</span>
-                <select x-model="selectedTeacherId" @change="fetchEvents()" class="rounded-xl border-gray-200 text-xs py-1.5 pl-3 pr-8 bg-white focus:ring-gray-900 focus:border-gray-900 font-normal text-gray-700 shadow-2xs min-w-[140px]">
+                <select x-model="selectedTeacherId" @change="fetchEvents()" class="max-md:flex-1 max-md:min-w-0 rounded-xl border-gray-200 text-xs py-1.5 pl-3 pr-8 bg-white focus:ring-gray-900 focus:border-gray-900 font-normal text-gray-700 shadow-2xs min-w-[140px]">
                     <option value="">All Teachers</option>
                     @foreach($teachers as $t)
                         <option value="{{ $t->id }}">{{ $t->user->name ?? 'Teacher #' . $t->id }}</option>
@@ -117,9 +117,9 @@ class="olympia-timetable-wrapper space-y-6">
                 </select>
             </div>
 
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2 max-md:w-full">
                 <span class="font-medium text-gray-500 text-xs shrink-0">Course:</span>
-                <select x-model="selectedCourseId" @change="fetchEvents()" class="rounded-xl border-gray-200 text-xs py-1.5 pl-3 pr-8 bg-white focus:ring-gray-900 focus:border-gray-900 font-normal text-gray-700 shadow-2xs min-w-[140px]">
+                <select x-model="selectedCourseId" @change="fetchEvents()" class="max-md:flex-1 max-md:min-w-0 rounded-xl border-gray-200 text-xs py-1.5 pl-3 pr-8 bg-white focus:ring-gray-900 focus:border-gray-900 font-normal text-gray-700 shadow-2xs min-w-[140px]">
                     <option value="">All Courses</option>
                     @foreach($courses as $c)
                         <option value="{{ $c->id }}">{{ $c->title }} ({{ $c->subject->display_name ?? $c->subject->name ?? '' }})</option>

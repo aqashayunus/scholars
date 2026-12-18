@@ -34,7 +34,7 @@
         </div>
         
         {{-- Internal Subtab Switcher (No Emojis) --}}
-        <div class="inline-flex rounded-xl bg-gray-100 p-1 text-xs font-semibold text-gray-600">
+        <div class="inline-flex rounded-xl bg-gray-100 p-1 text-xs font-semibold text-gray-600 max-md:flex max-md:max-w-full max-md:overflow-x-auto max-md:[&>button]:shrink-0 max-md:[&>button]:whitespace-nowrap">
             <button type="button" 
                     @click="contentSubTab = 'popup'" 
                     :class="contentSubTab === 'popup' ? 'bg-white text-blue-700 shadow-xs' : 'text-gray-600 hover:text-gray-900'"

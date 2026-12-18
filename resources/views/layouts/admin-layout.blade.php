@@ -264,10 +264,11 @@
         }
     </style>
 </head>
-<body class="bg-[#f8fafc] text-[#1e293b] antialiased" x-data="{ mobileMenuOpen: false }">
+{{-- m-portal m-admin: phone layout below 768px (resources/css/mobile-portal.css, admin/partials/mobile-nav) --}}
+<body class="m-portal m-admin bg-[#f8fafc] text-[#1e293b] antialiased" x-data="{ mobileMenuOpen: false }">
 
     {{-- ── 1. TOP HEADER BAR ── --}}
-    <header class="admin-header">
+    <header class="admin-header max-md:hidden">
         <div class="flex items-center justify-between px-3 sm:px-6 h-full">
             
             {{-- Left: Admin Portal Title + Mobile Toggle + Quick Tabs --}}
@@ -338,7 +339,10 @@
                     ->count();
             $failedEmailsCount = \App\Models\EmailLog::where('status', \App\Models\EmailLog::STATUS_FAILED)->where('created_at', '>=', now()->subDays(7))->count();
         @endphp
-        <aside :class="{ 'mobile-open': mobileMenuOpen }" class="admin-sidebar" aria-label="Admin navigation">
+        {{-- Phones: top bar and tabs instead of the header and the sidebar --}}
+        @include('admin.partials.mobile-nav')
+
+        <aside :class="{ 'mobile-open': mobileMenuOpen }" class="admin-sidebar max-md:hidden" aria-label="Admin navigation">
 
             <div class="nav-head">
                 <span class="nav-head-title">Company Admin</span>
