@@ -345,4 +345,39 @@ class PaymentRestrictionTest extends TestCase
             ->get(route('parent.children.progress', $this->childPaid->id))
             ->assertStatus(403);
     }
+
+    /** Any overdue invoice used to say "1 day overdue", however old it was. */
+    public function test_days_overdue_counts_the_days_since_the_due_date(): void
+    {
+        Invoice::where('student_id', $this->childOverdue->id)->delete();
+        $invoice = Invoice::factory()->create([
+            'student_id' => $this->childOverdue->id,
+            'status' => InvoiceStatus::Issued,
+            'due_date' => now()->subDays(63)->toDateString(),
+        ]);
+
+        $details = app(StudentAccessRestrictionService::class)->getRestrictionDetails($this->childOverdue);
+        $this->assertSame(63, $details['days_overdue']);
+
+        $this->actingAs($this->parent)->get(route('parent.dashboard', ['child_id' => $this->childOverdue->id]))
+            ->assertOk()
+            ->assertSeeText('63 days overdue');
+
+        $admin = User::factory()->create(['role' => 'admin']);
+        $listed = $this->actingAs($admin)->get(route('admin.dashboard'))->assertOk()->viewData('allInvoices')->firstWhere('id', $invoice->id);
+        $this->assertSame(63, $listed->days_overdue);
+    }
+
+    public function test_an_invoice_due_yesterday_is_one_day_overdue(): void
+    {
+        Invoice::where('student_id', $this->childOverdue->id)->delete();
+        Invoice::factory()->create([
+            'student_id' => $this->childOverdue->id,
+            'status' => InvoiceStatus::Issued,
+            'due_date' => now()->subDay()->toDateString(),
+        ]);
+
+        $details = app(StudentAccessRestrictionService::class)->getRestrictionDetails($this->childOverdue);
+        $this->assertSame(1, $details['days_overdue']);
+    }
 }

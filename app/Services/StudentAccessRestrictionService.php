@@ -58,7 +58,7 @@ class StudentAccessRestrictionService
         $earliestInvoice = $overdueInvoices->first();
         $earliestDueDate = $earliestInvoice->due_date ? Carbon::parse($earliestInvoice->due_date) : now();
 
-        $daysOverdue = max(1, (int) now()->startOfDay()->diffInDays($earliestDueDate->copy()->startOfDay()));
+        $daysOverdue = max(1, (int) $earliestDueDate->copy()->startOfDay()->diffInDays(now()->startOfDay()));
         $totalOutstanding = (float) $overdueInvoices->sum(fn ($inv) => $inv->outstanding_amount);
 
         // Restriction date is when the earliest invoice became overdue (the day after due_date)

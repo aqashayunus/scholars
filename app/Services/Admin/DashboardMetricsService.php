@@ -140,7 +140,7 @@ class DashboardMetricsService
             $isOverdue = $inv->status === InvoiceStatus::Overdue || ($inv->isPastDue() && $inv->requiresPayment());
             $inv->is_overdue = $isOverdue;
             if ($isOverdue && $inv->due_date) {
-                $inv->days_overdue = max(1, (int) now()->startOfDay()->diffInDays(Carbon::parse($inv->due_date)->startOfDay()));
+                $inv->days_overdue = max(1, (int) Carbon::parse($inv->due_date)->startOfDay()->diffInDays(now()->startOfDay()));
                 $inv->restriction_date = Carbon::parse($inv->due_date)->addDay();
                 $inv->restriction_status = 'Restricted';
             } else {
