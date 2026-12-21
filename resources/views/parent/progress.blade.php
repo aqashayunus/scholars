@@ -11,7 +11,7 @@
         <div class="m-only flex flex-col gap-4">
             @include('parent.partials.mobile-child', ['route' => 'parent.progress'])
             <section class="m-only m-figs">
-                <div><b>{{ count($childProgress) ? $overallProgress.'%' : '–' }}</b><span>Overall</span></div>
+                <div><b>{{ $overallProgress === null ? '–' : $overallProgress.'%' }}</b><span>Overall</span></div>
                 <div><b>{{ count($childProgress) }}</b><span>Subjects</span></div>
                 <div><b>{{ count($needsAttention) }}</b><span>Below 70%</span></div>
             </section>
@@ -24,17 +24,19 @@
                             <x-mobile-tile :subject="$sub['subject']" />
                             <span class="m-row-body">
                                 <span class="m-row-title">{{ $sub['subject'] }}</span>
-                                <span class="m-row-sub">{{ $sub['quiz_avg'] !== null ? 'Quiz average '.$sub['quiz_avg'].'%' : 'No quiz results yet' }}</span>
+                                <span class="m-row-sub">{{ $sub['quiz_avg'] !== null ? 'Quiz average '.$sub['quiz_avg'].'%' : ($sub['pct'] === null ? 'No quizzes yet' : 'No quiz results yet') }}</span>
                                 <span class="m-row-bar" aria-hidden="true"><span style="width: {{ max(0, min(100, $sub['pct'])) }}%"></span></span>
                             </span>
-                            <span class="m-pill {{ $flagged ? 'm-pill--warn' : 'm-pill--info' }}">{{ $sub['pct'] }}%</span>
+                            @if ($sub['pct'] !== null)
+                                <span class="m-pill {{ $flagged ? 'm-pill--warn' : 'm-pill--info' }}">{{ $sub['pct'] }}%</span>
+                            @endif
                         </div>
                     @empty
                         <p class="m-empty">No subjects yet. They appear here once your child is enrolled.</p>
                     @endforelse
                 </div>
                 @if (count($childProgress))
-                    <p class="m-count">The percentage is the subject's progress; quiz averages come from the quizzes your child has taken.</p>
+                    <p class="m-count">The percentage is the subject's progress. Overall counts only subjects that have quizzes. Quiz averages come from the quizzes your child has taken.</p>
                 @endif
             </section>
         </div>
@@ -69,8 +71,8 @@
                 </div>
                 <div>
                     <p class="text-xs font-bold text-gray-400 uppercase tracking-wider">Overall Progress</p>
-                    <p class="text-2xl font-black text-gray-900">{{ $overallProgress }}%</p>
-                    <p class="text-xs text-gray-500 font-medium mt-0.5">Across {{ count($childProgress) }} subject(s)</p>
+                    <p class="text-2xl font-black text-gray-900">{{ $overallProgress === null ? '–' : $overallProgress.'%' }}</p>
+                    <p class="text-xs text-gray-500 font-medium mt-0.5">{{ $overallProgress === null ? 'No quizzes yet' : 'Across subjects that have quizzes' }}</p>
                 </div>
             </div>
 
@@ -163,10 +165,14 @@
                                     </div>
                                     <span class="font-bold text-gray-900">{{ $sub['subject'] }}</span>
                                 </div>
-                                <span class="font-black {{ $textColor }}">{{ $sub['pct'] }}%</span>
+                                @if ($sub['pct'] === null)
+                                    <span class="shrink-0 text-gray-500 font-medium">No quizzes yet</span>
+                                @else
+                                    <span class="font-black {{ $textColor }}">{{ $sub['pct'] }}%</span>
+                                @endif
                             </div>
                             <div class="w-full bg-gray-100 rounded-full h-2">
-                                <div class="{{ $barColor }} h-2 rounded-full transition-all duration-700" style="width: {{ $sub['pct'] }}%"></div>
+                                <div class="{{ $barColor }} h-2 rounded-full transition-all duration-700" style="width: {{ $sub['pct'] ?? 0 }}%"></div>
                             </div>
                         </div>
                     @empty
@@ -186,7 +192,7 @@
                                 <svg class="w-5 h-5 text-amber-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
                                 <span>{{ $sub['subject'] }} needs improvement</span>
                             </div>
-                            <span class="text-xs font-black text-amber-600 bg-amber-100 px-2.5 py-0.5 rounded-lg">{{ $sub['pct'] }}%</span>
+                            <span class="text-xs font-black text-amber-600 bg-amber-100 px-2.5 py-0.5 rounded-lg">{{ $sub['pct'] === null ? '–' : $sub['pct'].'%' }}</span>
                         </div>
                     @empty
                         <div class="flex items-center gap-3 p-3 bg-white/90 rounded-2xl border border-emerald-200/60">

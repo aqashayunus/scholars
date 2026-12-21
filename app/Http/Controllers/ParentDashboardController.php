@@ -13,6 +13,7 @@ use App\Models\Student;
 use App\Models\StudentAssignment;
 use App\Models\StudentAttendance;
 use App\Models\UserNotification;
+use App\Services\CourseProgressService;
 use App\Services\Parent\AcademicProgressService;
 use App\Services\Parent\BillingService;
 use App\Services\Parent\ChildAccessService;
@@ -33,6 +34,7 @@ class ParentDashboardController extends Controller
         private ChildAccessService $access,
         private AcademicProgressService $academic,
         private BillingService $billing,
+        private CourseProgressService $courseProgress,
     ) {}
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -51,7 +53,7 @@ class ParentDashboardController extends Controller
         if ($isChildRestricted) {
             $childProgress = [];
             $attStats = ['total' => 0, 'attended' => 0, 'absent' => 0, 'late' => 0, 'pct' => 0];
-            $overallProgress = 0;
+            $overallProgress = null;
             $needsAttention = [];
             $upcomingClasses = collect();
             $nextClass = null;
@@ -59,9 +61,7 @@ class ParentDashboardController extends Controller
         } else {
             $childProgress = $child ? $this->academic->getChildProgress($child) : [];
             $attStats = $child ? $this->academic->getAttendanceStats($child) : ['total' => 0, 'attended' => 0, 'absent' => 0, 'late' => 0, 'pct' => 0];
-            $overallProgress = count($childProgress) > 0
-                ? (int) round(collect($childProgress)->avg('pct'))
-                : 0;
+            $overallProgress = $this->academic->overallProgress($childProgress);
             $needsAttention = $this->academic->needsAttention($childProgress);
             $upcomingClasses = $child ? $this->academic->getUpcomingClasses($child, 3) : collect();
             $nextClass = $upcomingClasses->first();
@@ -101,9 +101,7 @@ class ParentDashboardController extends Controller
         }
 
         $childProgress = $child ? $this->academic->getChildProgress($child) : [];
-        $overallProgress = count($childProgress) > 0
-            ? (int) round(collect($childProgress)->avg('pct'))
-            : 0;
+        $overallProgress = $this->academic->overallProgress($childProgress);
         $needsAttention = $this->academic->needsAttention($childProgress);
 
         return view('parent.progress', compact(
@@ -174,14 +172,13 @@ class ParentDashboardController extends Controller
 
         $childrenStats = $children->map(function (Student $c) {
             $att = $this->academic->getAttendanceStats($c);
-            $pgs = $c->enrollments->avg('progress_pct') ?? 0;
             // Same rule as the student's Tasks page: only tasks that still exist.
             $pendingTasks = $this->pendingTaskCount($c);
 
             return [
                 'student' => $c,
                 'attPct' => $att['pct'],
-                'progressPct' => (int) round($pgs),
+                'progressPct' => $this->courseProgress->overall($c->enrollments),
                 'pendingTasks' => $pendingTasks,
             ];
         });

@@ -4,6 +4,7 @@ namespace App\Services\Parent;
 
 use App\Models\Student;
 use App\Services\AttendanceService;
+use App\Services\CourseProgressService;
 use App\Services\Student\ClassScheduleService;
 use Illuminate\Support\Collection;
 
@@ -21,6 +22,7 @@ class AcademicProgressService
     /**
      * Return per-subject progress for a student from their enrollments.
      * [['subject'=>'Mathematics','emoji'=>'🧮','color'=>'blue','pct'=>78], ...]
+     * 'pct' is null for a subject without quizzes: there is nothing to measure yet.
      */
     public function getChildProgress(Student $student): array
     {
@@ -48,12 +50,15 @@ class AcademicProgressService
             ->get()
             ->groupBy(fn ($sq) => $sq->quiz->course_id);
 
+        $enrollments = $student->enrollments;
+        $withQuizzes = app(CourseProgressService::class)->coursesWithQuizzes($enrollments->pluck('course_id'));
+
         $progress = [];
-        foreach ($student->enrollments as $en) {
+        foreach ($enrollments as $en) {
             $rawName = $en->course->subject->name ?? 'N/A';
             $displayName = $en->course->subject->display_name ?? $rawName;
             $color = $colorMap[$rawName] ?? 'blue';
-            $pct = (int) ($en->progress_pct ?? 0);
+            $pct = $withQuizzes->has($en->course_id) ? (int) ($en->progress_pct ?? 0) : null;
 
             // Check if student has taken quizzes in this course
             $quizzes = $quizzesByCourseId->get($en->course_id, collect());
@@ -73,6 +78,19 @@ class AcademicProgressService
     }
 
     /**
+     * Average over the subjects that have quizzes (same rule as CourseProgressService::overall()),
+     * or null when none has.
+     *
+     * @param  array<int, array<string, mixed>>  $childProgress  from getChildProgress()
+     */
+    public function overallProgress(array $childProgress): ?int
+    {
+        $measured = array_filter(array_column($childProgress, 'pct'), fn ($pct) => $pct !== null);
+
+        return $measured === [] ? null : (int) round(array_sum($measured) / count($measured));
+    }
+
+    /**
      * Subjects that need attention: only flag if quizzes indicate struggle
      * (< 70%) or active progress is lagging (< 70% after starting).
      */
@@ -83,7 +101,7 @@ class AcademicProgressService
                 return $s['quiz_avg'] < 70;
             }
 
-            return $s['pct'] > 0 && $s['pct'] < 70;
+            return $s['pct'] !== null && $s['pct'] > 0 && $s['pct'] < 70;
         });
     }
 

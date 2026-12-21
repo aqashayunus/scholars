@@ -10,11 +10,11 @@ use App\Http\Requests\Student\UpdateStudentPasswordRequest;
 use App\Http\Requests\Student\UpdateStudentProfileRequest;
 use App\Models\Assignment;
 use App\Models\LiveClass;
-use App\Models\Quiz;
 use App\Models\Student;
 use App\Models\StudentTopicMastery;
 use App\Models\UserNotification;
 use App\Services\AttendanceService;
+use App\Services\CourseProgressService;
 use App\Services\RenewalService;
 use App\Services\Student\AchievementService;
 use App\Services\Student\AssignmentService;
@@ -126,12 +126,11 @@ class StudentDashboardController extends Controller
         $enrollments = $student->enrollments()->with('course.subject.topics.subtopics', 'course.teacher.user')->get();
         $topicMasteries = StudentTopicMastery::where('student_id', $student->id)->get();
 
-        $overallProgress = $enrollments->count() > 0 ? (int) round($enrollments->avg('progress_pct') ?? 0) : 0;
-        $attStats = app(ClassScheduleService::class)->attendanceStats($student);
-
         // Progress comes from quizzes, so a subject with none has nothing to show yet.
-        $coursesWithQuizzes = Quiz::whereIn('course_id', $enrollments->pluck('course_id'))
-            ->has('questions')->distinct()->pluck('course_id')->flip();
+        $progress = app(CourseProgressService::class);
+        $coursesWithQuizzes = $progress->coursesWithQuizzes($enrollments->pluck('course_id'));
+        $overallProgress = $progress->overall($enrollments, $coursesWithQuizzes);
+        $attStats = app(ClassScheduleService::class)->attendanceStats($student);
 
         // Personal performance trajectory chart from actual student quiz records
         ['performanceLabels' => $performanceLabels, 'performanceData' => $performanceData] =

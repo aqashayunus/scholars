@@ -105,7 +105,7 @@
                         <div class="grid grid-cols-3 gap-2 text-center text-xs pt-1 border-t border-gray-50">
                             <div>
                                 <span class="text-[10px] text-gray-400 font-bold block">Progress</span>
-                                <span class="font-black text-blue-600">{{ $cs['progressPct'] }}%</span>
+                                <span class="font-black text-blue-600">{{ $cs['progressPct'] === null ? '–' : $cs['progressPct'].'%' }}</span>
                             </div>
                             <div class="border-x border-gray-100">
                                 <span class="text-[10px] text-gray-400 font-bold block">Attendance</span>

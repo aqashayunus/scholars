@@ -161,7 +161,7 @@
             <div class="m-only">
                 <x-mobile-rings :items="[
                     [$attStats['pct'] ?? null, 'Attendance this month', route('parent.attendance', ['child_id' => $child->id])],
-                    [count($childProgress) ? $overallProgress : null, 'Overall progress', route('parent.progress', ['child_id' => $child->id])],
+                    [$overallProgress, 'Overall progress', route('parent.progress', ['child_id' => $child->id])],
                     [null, 'Tasks to do', route('parent.tasks', ['child_id' => $child->id]), (string) ($pendingTasks ?? '–')],
                 ]" />
             </div>
@@ -401,12 +401,16 @@
                                 <div class="flex justify-between items-center mb-1">
                                     <span class="text-gray-800 font-bold">{{ $sub['subject'] }}</span>
                                     <div class="flex items-center gap-1.5">
-                                        <span class="text-gray-900 font-extrabold">{{ $sub['pct'] }}%</span>
-                                        <span class="w-2 h-2 rounded-full {{ $dot }}"></span>
+                                        @if ($sub['pct'] === null)
+                                            <span class="shrink-0 text-gray-500 font-medium">No quizzes yet</span>
+                                        @else
+                                            <span class="text-gray-900 font-extrabold">{{ $sub['pct'] }}%</span>
+                                            <span class="w-2 h-2 rounded-full {{ $dot }}"></span>
+                                        @endif
                                     </div>
                                 </div>
                                 <div class="w-full bg-gray-100 rounded-full h-1.5">
-                                    <div class="bg-blue-600 h-1.5 rounded-full" style="width: {{ $sub['pct'] }}%"></div>
+                                    <div class="bg-blue-600 h-1.5 rounded-full" style="width: {{ $sub['pct'] ?? 0 }}%"></div>
                                 </div>
                             </div>
                         @empty
@@ -442,7 +446,7 @@
                                     <h4 class="text-xs font-extrabold text-gray-900">{{ $sub['subject'] }}</h4>
                                     <p class="text-[11px] text-amber-700 font-semibold mt-0.5">Low score alert</p>
                                 </div>
-                                <span class="text-xs font-black text-amber-600 bg-amber-50 px-2.5 py-1 rounded-xl border border-amber-200/60">{{ $sub['pct'] }}%</span>
+                                <span class="text-xs font-black text-amber-600 bg-amber-50 px-2.5 py-1 rounded-xl border border-amber-200/60">{{ $sub['pct'] === null ? '–' : $sub['pct'].'%' }}</span>
                             </div>
                         @empty
                             <div class="p-3.5 bg-white rounded-2xl border border-emerald-200/60 flex items-center gap-2.5">

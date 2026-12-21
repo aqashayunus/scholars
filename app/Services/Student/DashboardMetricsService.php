@@ -11,6 +11,7 @@ use App\Models\StudentQuiz;
 use App\Models\StudentTopicMastery;
 use App\Models\User;
 use App\Models\UserNotification;
+use App\Services\CourseProgressService;
 use App\Services\StudentAccessRestrictionService;
 use Carbon\Carbon;
 
@@ -20,6 +21,7 @@ class DashboardMetricsService
         private readonly AssignmentService $assignmentService,
         private readonly ClassScheduleService $classSchedule,
         private readonly QuizPerformanceService $quizPerformance,
+        private readonly CourseProgressService $courseProgress,
     ) {}
 
     /**
@@ -81,7 +83,8 @@ class DashboardMetricsService
         $student->recordLoginStreak();
 
         // Dynamic Top Metrics Calculation
-        $overallProgress = $enrollments->count() > 0 ? (int) round($enrollments->avg('progress_pct') ?? 0) : 0;
+        $coursesWithQuizzes = $this->courseProgress->coursesWithQuizzes($enrollments->pluck('course_id'));
+        $overallProgress = $this->courseProgress->overall($enrollments, $coursesWithQuizzes);
 
         $enrollmentsMap = $enrollments->pluck('enrolled_at', 'course_id')->toArray();
         $tasksDueCount = StudentAssignment::where('student_id', $student->id)
@@ -152,7 +155,7 @@ class DashboardMetricsService
             'recordedCount', 'topicMasteries', 'quizResults', 'assignments',
             'upcomingClass', 'studyStreakDays', 'totalQuestionsPracticed',
             'performanceLabels', 'performanceData',
-            'overallProgress', 'attendanceRate', 'tasksDueCount', 'weekSchedule',
+            'overallProgress', 'coursesWithQuizzes', 'attendanceRate', 'tasksDueCount', 'weekSchedule',
             'isRestricted', 'restrictionDetails', 'pendingDiagnostic'
         );
     }

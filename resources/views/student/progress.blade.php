@@ -48,12 +48,14 @@
                     <div class="relative w-24 h-24 flex items-center justify-center">
                         <svg class="w-24 h-24 transform -rotate-90" viewBox="0 0 36 36">
                             <path class="text-gray-100" stroke-width="3.5" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 1 1 0 31.831 a 15.9155 15.9155 0 1 1 0 -31.831" />
-                            <path class="text-blue-600" stroke-dasharray="{{ $overallProgress }}, 100" stroke-width="3.5" stroke-linecap="round" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 1 1 0 31.831 a 15.9155 15.9155 0 1 1 0 -31.831" />
+                            <path class="text-blue-600" stroke-dasharray="{{ $overallProgress ?? 0 }}, 100" stroke-width="3.5" stroke-linecap="round" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 1 1 0 31.831 a 15.9155 15.9155 0 1 1 0 -31.831" />
                         </svg>
-                        <span class="absolute text-xl font-black text-blue-900">{{ $overallProgress }}%</span>
+                        <span class="absolute text-xl font-black text-blue-900">{{ $overallProgress === null ? '–' : $overallProgress.'%' }}</span>
                     </div>
                     <p class="text-xs text-gray-500 font-bold">
-                        @if($overallProgress >= 80)
+                        @if($overallProgress === null)
+                            This fills in once your subjects have quizzes.
+                        @elseif($overallProgress >= 80)
                             Excellent progress! Keep it up.
                         @elseif($overallProgress >= 40)
                             Good progress! Keep learning.

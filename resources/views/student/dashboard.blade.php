@@ -90,14 +90,14 @@
                 <div class="relative w-16 h-16 shrink-0 flex items-center justify-center">
                     <svg class="w-16 h-16 transform -rotate-90" viewBox="0 0 36 36">
                         <path class="text-blue-100" stroke-width="3.5" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 1 1 0 31.831 a 15.9155 15.9155 0 1 1 0 -31.831" />
-                        <path class="text-blue-600" stroke-dasharray="{{ $overallProgress }}, 100" stroke-width="3.5" stroke-linecap="round" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 1 1 0 31.831 a 15.9155 15.9155 0 1 1 0 -31.831" />
+                        <path class="text-blue-600" stroke-dasharray="{{ $overallProgress ?? 0 }}, 100" stroke-width="3.5" stroke-linecap="round" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 1 1 0 31.831 a 15.9155 15.9155 0 1 1 0 -31.831" />
                     </svg>
-                    <span class="absolute text-xs font-black text-blue-950">{{ $overallProgress }}%</span>
+                    <span class="absolute text-xs font-black text-blue-950">{{ $overallProgress === null ? '–' : $overallProgress.'%' }}</span>
                 </div>
                 <div>
                     <h3 class="font-heading font-bold text-gray-900 text-sm">Overall Progress</h3>
-                    <p class="text-2xl font-black text-blue-900">{{ $overallProgress }}%</p>
-                    <p class="text-xs text-gray-500 font-medium">Overall Completion</p>
+                    <p class="text-2xl font-black text-blue-900">{{ $overallProgress === null ? '–' : $overallProgress.'%' }}</p>
+                    <p class="text-xs text-gray-500 font-medium">{{ $overallProgress === null ? 'No quizzes yet' : 'Across subjects that have quizzes' }}</p>
                 </div>
             </div>
 
@@ -260,7 +260,7 @@
             </div>
             {{-- Rings for the first four subjects, rows for any others --}}
             @if($enrollments->isNotEmpty())
-                <x-mobile-rings :items="$enrollments->take(4)->values()->map(fn ($e) => [(int) $e->progress_pct, $e->course->title ?? 'Course', route('student.learning', ['course' => $e->course_id])])->all()" />
+                <x-mobile-rings :items="$enrollments->take(4)->values()->map(fn ($e) => [$coursesWithQuizzes->has($e->course_id) ? (int) $e->progress_pct : null, $e->course->title ?? 'Course', route('student.learning', ['course' => $e->course_id])])->all()" />
             @endif
             @if($enrollments->isEmpty() || $enrollments->count() > 4)
             <div class="m-list">
@@ -268,7 +268,7 @@
                     <a href="{{ route('student.learning', ['course' => $e->course_id]) }}" class="m-row">
                         <x-mobile-tile :subject="$e->course->title ?? 'Course'" />
                         <span class="m-row-body m-row-title">{{ $e->course->title ?? 'Course' }}</span>
-                        <span class="m-row-end"><b>{{ (int) $e->progress_pct }}%</b></span>
+                        <span class="m-row-end"><b>{{ $coursesWithQuizzes->has($e->course_id) ? (int) $e->progress_pct.'%' : '–' }}</b></span>
                     </a>
                 @empty
                     <p class="m-empty">No subjects yet. <a href="{{ route('student.courses') }}" class="m-link">See the courses</a></p>
@@ -320,16 +320,16 @@
                         @if($enrollments->count() > 0)
                             @foreach($enrollments->take(3) as $e)
                                 @php
-                                    $pct = $e->progress_pct ?? 0;
+                                    $pct = $coursesWithQuizzes->has($e->course_id) ? (int) ($e->progress_pct ?? 0) : null;
                                     $topic = $topicMasteries->where('course_id', $e->course_id)->first()?->topic_name;
                                 @endphp
                                 <div class="p-3 bg-gray-50 rounded-2xl border border-gray-100 hover:border-blue-200 transition-all cursor-pointer" @click="window.location.href='{{ route('student.learning') }}'">
                                     <div class="flex justify-between items-center text-xs font-bold mb-1.5">
                                         <span class="text-gray-900">{{ $e->course->title ?? 'Course' }}</span>
-                                        <span class="text-blue-600 font-black">{{ $pct }}%</span>
+                                        <span class="shrink-0 {{ $pct === null ? 'text-gray-500 font-medium' : 'text-blue-600 font-black' }}">{{ $pct === null ? 'No quizzes yet' : $pct.'%' }}</span>
                                     </div>
                                     <div class="w-full bg-gray-200 rounded-full h-1.5">
-                                        <div class="bg-blue-600 h-1.5 rounded-full" style="width: {{ $pct }}%"></div>
+                                        <div class="bg-blue-600 h-1.5 rounded-full" style="width: {{ $pct ?? 0 }}%"></div>
                                     </div>
                                     @if($topic)
                                         <span class="text-[10px] text-gray-400 font-semibold mt-1 block">Topic: {{ $topic }}</span>
