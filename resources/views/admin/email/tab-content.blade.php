@@ -29,7 +29,7 @@
         </div>
 
         {{-- Row 2: Sub-Navigation Tabs (Neat, balanced spacing, no awkward wrap) --}}
-        <div class="flex items-center gap-2 overflow-x-auto py-0.5" style="scrollbar-width: none; -ms-overflow-style: none;">
+        <div class="m-chips flex items-center gap-2 overflow-x-auto py-0.5" style="scrollbar-width: none; -ms-overflow-style: none;">
             {{-- Tab 1: Email Settings --}}
             <button type="button"
                     @click="switchSubTab('settings')"

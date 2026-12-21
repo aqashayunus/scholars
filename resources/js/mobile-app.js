@@ -39,6 +39,10 @@ export function registerSheetDrag() {
         panel.style.transform = '';
         if (event.type === 'touchend' && moved > CLOSE_AFTER) {
             layer.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+            // Some admin pop-ups only close with their ✕
+            setTimeout(() => {
+                if (layer.offsetHeight) panel.querySelector('.justify-between > button:last-child:not([class*="py-"])')?.click();
+            }, 50);
         }
     };
     document.addEventListener('touchend', release);

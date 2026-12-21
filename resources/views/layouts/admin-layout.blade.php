@@ -2,7 +2,7 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="scroll-smooth">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $title ?? 'Admin Portal' }} | {{ \App\Models\Setting::get('platform_name', config('app.name')) }}</title>
     
@@ -13,14 +13,18 @@
     <link rel="shortcut icon" href="{{ asset('favicon.ico') }}?v={{ time() }}">
     <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}?v={{ time() }}">
 
-    <style>[x-cloak] { display: none !important; }</style>
+    <style>
+        [x-cloak] { display: none !important; }
+        /* Phones: the next page fades in while the tab bar stays in place */
+        @media (max-width: 767.98px) and (prefers-reduced-motion: no-preference) { @@view-transition { navigation: auto; } }
+    </style>
     
     {{-- Google Font: Inter --}}
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @vite(['resources/css/app.css', 'resources/css/mobile-app.css', 'resources/js/app.js'])
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
     <script>
         // Sidebar collapsed/expanded, remembered per browser. Runs before the
@@ -222,6 +226,7 @@
             }
             .admin-header,
             .admin-sidebar,
+            .m-only,
             .screen-only,
             button,
             .no-print,
@@ -264,8 +269,8 @@
         }
     </style>
 </head>
-{{-- m-portal m-admin: phone layout below 768px (resources/css/mobile-portal.css, admin/partials/mobile-nav) --}}
-<body class="m-portal m-admin bg-[#f8fafc] text-[#1e293b] antialiased" x-data="{ mobileMenuOpen: false }">
+{{-- m-portal m-app m-admin: phone layout below 768px (mobile-portal.css, mobile-app.css, admin/partials/mobile-nav) --}}
+<body class="m-portal m-app m-admin bg-[#f8fafc] text-[#1e293b] antialiased" x-data="{ mobileMenuOpen: false }">
 
     {{-- ── 1. TOP HEADER BAR ── --}}
     <header class="admin-header max-md:hidden">

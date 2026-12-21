@@ -1,4 +1,4 @@
-{{-- Phone navigation of the admin portal (below 768px; resources/css/mobile-portal.css).
+{{-- Phone navigation of the admin portal (below 768px; resources/css/mobile-portal.css, mobile-app.css).
      The dashboard is one page with sections ("tabs") switched by switchTab(), which
      announces the open section with the "admin-tab" event; the top bar title and the
      active tab follow it. Counts come from the layout, the same ones as the sidebar. --}}
@@ -12,7 +12,7 @@
         'timetable' => ['Master timetable', 'calendar', 0],
         'attendance' => ['Attendance', 'check', $pendingAttendanceCorrectionsCount],
         'class-requests' => ['Class requests', 'calendar', $pendingClassRequestsNavCount],
-        'teachers' => ['Teachers and applications', 'students', $pendingTeachersCount],
+        'teachers' => ['Teachers', 'students', $pendingTeachersCount],
         'student' => ['Students', 'user', 0],
         'students' => ['Engagement', 'chart', 0],
         'parent-accounts' => ['Parent accounts', 'students', 0],
@@ -42,26 +42,65 @@
 @endphp
 
 <div class="contents"
-     x-data="{ tab: {{ $onDashboard ? "'overview'" : "''" }}, more: false, titles: @js($titles) }"
+     x-data="{ tab: {{ $onDashboard ? "'overview'" : "''" }}, more: false, unreadChats: 0, titles: @js($titles) }"
      x-init="$nextTick(() => { const open = document.querySelector('.admin-tab-content:not(.hidden)'); if (open) tab = open.id.replace('tab-', ''); })"
-     @admin-tab.window="tab = $event.detail">
+     @admin-tab.window="tab = $event.detail" @chat-unread.window="unreadChats = $event.detail">
 
-    <header class="m-only m-topbar">
-        @unless($onDashboard)
-            <a href="{{ route('admin.dashboard') }}" class="m-icon-btn -ml-3" aria-label="Back to the dashboard"><x-mobile-icon name="back" /></a>
-        @endunless
-        <div class="flex-1 min-w-0 py-2">
-            <h1 class="font-heading truncate" @if($onDashboard) x-text="titles[tab] ?? 'Admin'" @endif>{{ $pageTitle }}</h1>
-        </div>
+    <header class="m-only m-topbar" x-data="{ scrolled: false }" x-init="scrolled = window.scrollY > 44" @scroll.window.passive="scrolled = window.scrollY > 44" :class="{ 'is-scrolled': scrolled }">
+        @if($onDashboard)
+            <a href="{{ route('admin.settings') }}" class="m-me" x-show="tab === 'overview'" aria-label="Settings">{{ strtoupper(substr(trim((string) auth()->user()->name), 0, 1)) }}</a>
+        @else
+            <a href="{{ route('admin.dashboard') }}" class="m-back" aria-label="Back to the dashboard"><x-mobile-icon name="back" /> Home</a>
+        @endif
+        <p class="m-bar-title" aria-hidden="true" @if($onDashboard) x-text="titles[tab] ?? 'Admin'" @endif>{{ $pageTitle }}</p>
+        <div class="flex-1"></div>
         @if($onDashboard)
             <button type="button" class="m-icon-btn" x-show="tab === 'users'" x-cloak onclick="openCreateUserModal()" aria-label="Add user">
                 <x-mobile-icon name="plus" />
             </button>
         @endif
-        <button type="button" class="m-icon-btn" onclick="document.getElementById('chat-fab')?.click()" aria-label="Messages">
+        <button type="button" class="m-icon-btn" onclick="document.getElementById('chat-fab')?.click()" aria-label="Messages"
+                :aria-label="unreadChats > 0 ? 'Messages, ' + unreadChats + ' unread' : 'Messages'">
             <x-mobile-icon name="chat" />
+            <span x-show="unreadChats > 0" x-cloak class="m-badge" x-text="unreadChats > 99 ? '99+' : unreadChats"></span>
         </button>
     </header>
+    <div class="m-only m-large">
+        @if($onDashboard)
+            <p x-show="tab === 'overview'">{{ now()->format('l j F') }}</p>
+        @endif
+        <h1 @if($onDashboard) x-text="titles[tab] ?? 'Admin'" @endif>{{ $pageTitle }}</h1>
+    </div>
+
+    @if($onDashboard)
+        {{-- Home starts with what is waiting for the admin; the figures are in admin/dashboard --}}
+        @php
+            $toDo = collect([
+                ['financials', 'fee', $pendingVerificationsCount, 'Payments to verify'],
+                ['teachers', 'students', $pendingTeachersCount, 'Teacher applications'],
+                ['class-requests', 'calendar', $pendingClassRequestsNavCount, 'Class change requests'],
+                ['attendance', 'check', $pendingAttendanceCorrectionsCount, 'Attendance appeals'],
+                ['courses', 'tasks', $pendingTasksToGrade, 'Tasks waiting to be marked'],
+                ['courses', 'book', $missingSubjectDiagCount, 'Subjects without a diagnostic test'],
+                ['emailsettings', 'mail', $failedEmailsCount, 'Emails that failed this week'],
+            ])->filter(fn ($item) => $item[2] > 0);
+        @endphp
+        <section class="m-only m-todo" x-show="tab === 'overview'" aria-label="To do">
+            <h2 class="m-sheet-title">To do</h2>
+            <div class="m-list">
+                @forelse($toDo as [$key, $icon, $count, $label])
+                    <a href="#{{ $key }}" class="m-row" onclick="switchTab('tab-{{ $key }}'); window.scrollTo(0, 0)">
+                        <span class="m-avatar m-avatar--square"><x-mobile-icon :name="$icon" /></span>
+                        <span class="m-row-body m-row-title">{{ $label }}</span>
+                        <b class="m-count">{{ $count }}</b>
+                        <x-mobile-icon name="next" class="w-[18px] h-[18px] shrink-0 text-gray-500" />
+                    </a>
+                @empty
+                    <p class="m-row m-row-sub">Nothing is waiting for you.</p>
+                @endforelse
+            </div>
+        </section>
+    @endif
 
     <nav class="m-only m-tabbar" aria-label="Main menu">
         @foreach(['overview', 'users', 'courses', 'financials'] as $key)

@@ -4,7 +4,7 @@
     <div class="space-y-6">
 
         {{-- ── TOP TITLE & SUBTITLE ── --}}
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-5 rounded-2xl border border-gray-200/80 shadow-xs">
+        <div class="max-md:hidden flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-5 rounded-2xl border border-gray-200/80 shadow-xs">
             <div>
                 <h1 class="text-xl sm:text-2xl font-semibold text-gray-900 tracking-tight">System &amp; Admin Settings</h1>
                 <p class="text-xs text-gray-400 font-normal mt-0.5">Enterprise controls, admin credentials, platform parameters, and system maintenance</p>

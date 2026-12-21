@@ -1,9 +1,9 @@
 /* ─────────────────────────────────────────────────────────────────────────
-   Student, parent and teacher portals on phones: the iOS-style look (21 Dec 2026).
+   The four portals on phones: the iOS-style look (21 Dec 2026).
 
    Sits on top of mobile-portal.css and applies only below 768px AND inside
-   <body class="m-portal m-app">, so tablets, computers and the other
-   portals keep their own look. m-student / m-parent / m-teacher only set the colour.
+   <body class="m-portal m-app">, so tablets, computers and printed
+   reports (A4 is narrower than 768px) keep their own look. m-student / m-parent / m-teacher / m-admin only set the colour.
 
    Loaded on its own (vite.config.js), not from app.css: @apply there would
    copy every rule that names a class it applies.
@@ -12,7 +12,7 @@
             14-16 secondary, 12 smallest. Weights 400 and 600 only.
    Colour:  one colour for everything you can tap; flat cards, no shadows.
    ───────────────────────────────────────────────────────────────────────── */
-@media (max-width: 767.98px) {
+@media screen and (max-width: 767.98px) {
     body.m-app {
         --m-ink: #1d1d1f;
         --m-sub: #66666c;
@@ -32,6 +32,8 @@
     }
     body.m-parent { --m-blue: #1e3a8a; --m-navy: #1e3a8a; --m-tint: #e6ebf8; }
     body.m-teacher { --m-blue: #0b6170; --m-navy: #0b6170; --m-tint: #e2f0f2; }
+    body.m-admin { --m-blue: #1d1d1f; --m-navy: #1d1d1f; --m-tint: #ececf0; }
+    .m-admin *:not(svg *) { font-family: var(--m-font) !important; } /* the admin layout sets Inter on everything */
     .m-app :is(h1, h2, h3, h4, h5, h6, .font-heading, .font-stats, button, input, select, textarea),
     .m-app .olympia-timetable-wrapper,
     .m-app .olympia-timetable-wrapper * { font-family: var(--m-font) !important; }
@@ -340,12 +342,12 @@
     .m-app .chat-compose textarea { min-height: 44px; padding: 10px 17px; border-color: var(--m-line); border-radius: 22px; background: #fff; }
 }
 
-@media (max-width: 767.98px) and (prefers-reduced-motion: reduce) {
+@media screen and (max-width: 767.98px) and (prefers-reduced-motion: reduce) {
     .m-app *, .m-app *::before { animation: none !important; transition: none !important; }
 }
 
 /* ── Recordings, invoice and timetable details ── */
-@media (max-width: 767.98px) {
+@media screen and (max-width: 767.98px) {
     .m-app main .h-44 .text-indigo-300 { display: none; } /* the topic is on the label; here it sits behind the play button */
     .m-app main .h-44 > .absolute:not(.inset-0) span { background: rgb(0 0 0 / .6); color: #fff; }
     .m-app .olympia-timetable-wrapper a[target='_blank'] { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 20px; border-radius: 50px; font-weight: 600; }
@@ -356,7 +358,7 @@
 }
 
 /* ── Parent portal ── */
-@media (max-width: 767.98px) {
+@media screen and (max-width: 767.98px) {
     .m-seg > a { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; }
     .m-flag { flex: none; width: 8px; height: 8px; border-radius: 999px; background: var(--m-bad); }
     .m-switch { display: flex; align-items: center; gap: 8px; }
@@ -414,7 +416,7 @@
 }
 
 /* ── Teacher portal ── */
-@media (max-width: 767.98px) {
+@media screen and (max-width: 767.98px) {
     .m-teacher main .m-stats:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
     .m-teacher main .m-stats:has(> :nth-child(3):last-child) > * { padding: 14px 13px; }
     .m-teacher main .m-stats:has(> :nth-child(3):last-child) p:last-child:not(.font-black) { display: none; }
@@ -462,4 +464,123 @@
     .m-teacher main div.bg-gray-50.rounded-2xl input[type='text'] { background-color: #fff !important; }
     .m-teacher main .fixed.inset-0 .rounded-full:is(.bg-blue-900, .bg-primary-900) { background: #6d6d74; }
     .m-teacher main .olympia-timetable-wrapper .fixed.inset-0 button[type='submit'] { border-radius: 999px; }
+}
+
+/* ── Admin portal: neutral on purpose, colour only for a status ── */
+@media screen and (max-width: 767.98px) {
+    .m-admin, .m-admin .admin-main { background: var(--m-page); }
+    .m-admin main .admin-tab-content { padding-bottom: 8px; }
+    .m-admin main :is(.bg-slate-800, .bg-slate-900, .bg-gray-900) { background-color: var(--m-blue); }
+    .m-admin main :is([class*='text-blue-'], [class*='text-indigo-'], [class*='text-purple-'], [class*='text-violet-'], [class*='text-cyan-'], [class*='text-sky-']):not(.text-white) { color: var(--m-ink); }
+    .m-admin main :is([class*='bg-blue-50'], [class*='bg-blue-100'], [class*='bg-indigo-50'], [class*='bg-indigo-100'], [class*='bg-purple-50'], [class*='bg-purple-100'], [class*='bg-violet-'], [class*='bg-sky-'], [class*='bg-cyan-']) { background-color: var(--m-tint); border-color: transparent; }
+    .m-admin main .admin-kpi-card { min-height: 0; border: 0; border-radius: 18px; box-shadow: none; }
+    .m-admin main .admin-kpi-card svg { color: var(--m-sub); }
+    .m-admin main .peer:checked + div,
+    .m-admin main label > input[type='checkbox']:checked { background-color: var(--m-blue) !important; }
+    .m-admin #usersTable tr.user-table-row > td:nth-child(2) > div:first-child { background: var(--m-tint); color: var(--m-ink); }
+
+    .m-todo { display: flex; flex-direction: column; gap: 10px; padding: 0 16px 16px; }
+    .m-todo > h2 { padding: 0 4px; }
+    .m-count { align-self: center; line-height: 1; font-size: 17px; font-weight: 600; color: var(--m-ink); }
+
+    /* Button texts stay on one line; the buttons wrap instead */
+    .m-admin main :is(button, a)[class*='py-'][class*=' bg-'] { white-space: nowrap; justify-content: center; }
+    .m-admin main .flex:not(.flex-col, .m-chips, .m-seg, [class*='overflow-x']):has(> :is(button, a)[class*='py-'][class*=' bg-']) { flex-wrap: wrap; }
+    .m-admin main .flex.justify-between:not(.flex-col, .m-row):has(> :nth-child(2):last-child :is(button, a)[class*='py-'][class*=' bg-']) { flex-wrap: wrap; }
+    .m-admin main span[class*='rounded-full'][class*='px-'] { white-space: nowrap; flex: none; }
+    .m-admin main .flex.justify-between:has(> span[class*='rounded-full'][class*='px-']) { flex-wrap: wrap; }
+    .m-admin main .flex.justify-between:has(> span[class*='rounded-full'][class*='px-']) > div:first-child:has(h2, h3) { flex: 1 1 220px; }
+
+    /* Tables as lists (phone-tables.js) */
+    .m-admin .m-stack { display: block; min-width: 0 !important; width: 100%; }
+    .m-admin .m-stack > thead { display: none; }
+    .m-admin .m-stack > tbody { display: block; }
+    .m-admin .m-stack > tbody > tr:not([data-phone-row], .hidden) { display: block; }
+    .m-admin .m-stack > tbody > tr:not([data-phone-row], .hidden) > td { display: block; }
+    .m-admin .m-stack tr[data-phone-row]:not(.hidden) {
+        position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 10px;
+        min-height: 64px; padding: 12px 42px 12px 16px;
+    }
+    .m-admin .m-stack tr[data-phone-row] > td { display: block; min-width: 0; padding: 0; text-align: left; white-space: normal; overflow-wrap: anywhere; border: 0; }
+    .m-admin .m-stack tr[data-phone-row] > td[data-cell='title'] { grid-column: 1; grid-row: 1; font-size: 16px; font-weight: 600; color: var(--m-ink); line-height: 1.3; }
+    .m-admin .m-stack tr[data-phone-row] > td[data-cell='detail'] { grid-column: 1; grid-row: 2; margin-top: 2px; font-size: 14px; color: var(--m-sub); }
+    .m-admin .m-stack tr[data-phone-row] > td[data-cell='side'] { grid-column: 2; grid-row: 1 / span 2; max-width: 130px; text-align: right; font-size: 14px; }
+    .m-admin .m-stack tr[data-phone-row='closed'] > td:is([data-cell='more'], [data-cell='actions']) { display: none; }
+    .m-admin .m-stack tr[data-phone-row] > td[data-cell='title'] [class*='font-'] { font-weight: 600; }
+    .m-admin .m-stack tr[data-phone-row] > td[data-cell='title'] :is(.text-gray-400, .text-gray-500, .text-slate-400, .text-slate-500, [class*='text-[1']) { font-size: 13px; font-weight: 400; }
+    .m-admin .m-stack tr[data-phone-row='closed'] > td[data-cell='title'] :is(p, div, span):not(:has(*)):is(.text-gray-400, .text-gray-500) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .m-admin .m-stack tr[data-phone-row] > td[data-cell='detail'] * { font-size: 14px; font-weight: 400; color: var(--m-sub); }
+    .m-admin .m-stack tr[data-phone-row] > td[data-cell='side'] { text-transform: capitalize; }
+    .m-admin .m-stack tr[data-phone-row='open'] > td:is([data-cell='title'], [data-cell='detail'], [data-cell='side']) { padding-bottom: 8px; }
+    .m-admin .m-stack tr[data-phone-row='open']:has(> [data-cell='detail']) > td[data-cell='title'] { padding-bottom: 0; }
+    .m-admin .m-stack tr[data-phone-row='open'] > td[data-cell='more'] {
+        position: relative; grid-column: 1 / -1; display: flow-root; max-width: none; min-height: 44px; margin-right: -26px; padding: 11px 0 11px 122px; font-size: 14px; border-top: 1px solid var(--m-line);
+    }
+    .m-admin .m-stack tr[data-phone-row='open'] > td[data-cell='more']::before { content: attr(data-label); float: left; margin-left: -122px; width: 112px; color: var(--m-sub); font-weight: 400; line-height: 1.3; text-transform: none; }
+    .m-admin .m-stack tr[data-phone-row='open'] > td[data-cell='actions'] { grid-column: 1 / -1; margin-right: -26px; padding-top: 12px; border-top: 1px solid var(--m-line); }
+    .m-admin .m-stack td[data-cell='actions'] :is(.flex, .inline-flex):not(button, a) { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 8px; }
+    .m-admin .m-stack td[data-cell='actions'] :is(button, a) { min-height: 44px; min-width: 44px; justify-content: center; }
+    .m-row-toggle { position: absolute; top: 10px; right: 4px; width: 40px; height: 44px; }
+    .m-row-toggle::after { content: ''; position: absolute; inset: 0; margin: auto; width: 9px; height: 9px; border: solid var(--m-sub); border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); transition: transform 0.2s; }
+    [data-phone-row='open'] .m-row-toggle::after { transform: translateY(2px) rotate(225deg); }
+
+    /* Inside a padded card the rows line up with the card's heading */
+    .m-admin main .p-5 .m-stack tr[data-phone-row]:not(.hidden) { padding-left: 0; padding-right: 32px; }
+    .m-admin main .p-5 .m-stack .m-row-toggle { right: -10px; }
+    .m-admin main .m-stack td[data-cell='actions'] :is(button, a):not([class*='px-'], .hidden) { display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; background: var(--m-page); }
+
+    .m-admin main .m-stack td[data-cell='actions'] a:not([class*='px-']):not(:has(svg)) { padding: 0 16px; }
+    .m-admin main .m-stack td[data-cell='side'] button { min-height: 40px !important; padding: 0 12px !important; font-size: 14px !important; }
+    .m-admin .m-stack td[data-cell='detail'] > span:only-child { padding: 0; background: none; border: 0; }
+
+    .m-admin main :has(> .m-stack) { overflow: visible; }
+    .m-admin .row-menu { width: 240px; border-radius: 16px; }
+    .m-admin .row-menu-item { min-height: 46px; font-size: 16px; font-weight: 400; }
+
+    /* Messages */
+    .m-admin .m-chat-seg button { padding: 0 2px; font-size: 14px; }
+    .m-admin #chat-widget .m-chat-admin { padding: 0 16px 12px; border: 0; background: none; }
+    .m-admin #chat-widget select { min-height: 44px; border: 0; border-radius: 999px; background-color: var(--m-fill); color: var(--m-ink); font-size: 15px; }
+    .m-admin #chat-widget .m-chat-status { grid-column: 1 / -1; justify-content: center; gap: 8px; margin-top: 8px; }
+    .m-admin #chat-widget .m-chat-status button { min-width: 44px; min-height: 44px; display: grid; place-items: center; border-radius: 999px; background: var(--m-fill); color: var(--m-ink); }
+    .m-admin #chat-widget .m-chat-drawer { border-color: var(--m-line); background: var(--m-page); }
+    .m-admin #chat-widget .m-chat-drawer :is(span, div, button, p, strong, b) { font-size: 14px; color: var(--m-ink); background: none; }
+
+    /* Pop-ups */
+    .m-admin main .fixed .flex.justify-between > button:last-child:not([class*='py-']) { flex: none; min-width: 44px; min-height: 44px; display: grid; place-items: center; }
+    .m-admin main .fixed table[data-phone-table='off'] :is(th, td):nth-child(4) { display: none; }
+    .m-admin main .fixed [class*='bg-emerald-50'][class*='rounded-'] { background: var(--m-page); border-color: transparent; }
+    .m-admin main :is(button, a)[class*='py-']:is(.bg-amber-500, .bg-amber-600, .bg-emerald-600) { background: var(--m-blue); color: #fff; }
+    .m-admin main :is(.bg-purple-600, .bg-violet-600) { background-color: var(--m-blue); }
+
+    /* Neutral also on dark blocks, dots and outlines */
+    .m-admin main :is(.bg-slate-800, .bg-slate-900, .bg-gray-900, .bg-blue-600) :is(svg, [class*='text-blue-'], [class*='text-indigo-'], [class*='text-emerald-']) { color: #fff; }
+    .m-admin main :is(.bg-blue-500, .bg-indigo-500, .bg-purple-500) { background-color: var(--m-blue); }
+    .m-admin main :is([class*='border-blue-'], [class*='border-indigo-'], [class*='border-purple-']):not(input, select, textarea) { border-color: var(--m-line); }
+    .m-admin main :is(.border-blue-500, .border-blue-600, .border-indigo-500, .border-indigo-600) { border-color: var(--m-blue); }
+    .m-admin main [class*='ring-blue-'] { --tw-ring-color: var(--m-blue); }
+    .m-admin .m-avatar--square { background: var(--m-tint); color: var(--m-ink); }
+    .m-admin main .relative:has(> input) > svg.absolute { top: 50%; transform: translateY(-50%); }
+
+    /* Page numbers under a table */
+    .m-admin main button.w-7.h-7 { width: 40px; height: 40px; border-radius: 999px; }
+    .m-admin main .flex:has(> button.w-7.h-7) > button:not(.w-7),
+    .m-admin main .flex:has(> div > button.w-7.h-7, > span > button.w-7.h-7) > button:not(.w-7) { min-height: 44px; padding: 0 12px; font-size: 15px; background: none; }
+
+    /* Calm blocks: figures on grey or white, a careful colour only in the text */
+    .m-admin main .grid > :is([class*='bg-emerald-50'], [class*='bg-amber-50'], [class*='bg-rose-50'], [class*='bg-indigo-50'], [class*='bg-blue-50'], [class*='bg-slate-50'], [class*='bg-gray-50']):not(button) { background: var(--m-page); border: 0; }
+    .m-admin main .grid > :is([class*='bg-emerald-50'], [class*='bg-amber-50']) p { color: var(--m-ink); }
+    .m-admin main .admin-kpi-card :is(h3, span, p) { color: var(--m-ink); }
+    .m-admin main .admin-kpi-card :is(span, p) { color: var(--m-sub); }
+    .m-admin main :is(button, a)[class*='py-']:is(.bg-rose-600, .bg-red-600) { background: var(--m-fill); color: var(--m-bad); }
+    .m-admin main .fixed :is(button, a)[class*='py-']:is(.bg-rose-600, .bg-red-600) { background: var(--m-bad); color: #fff; }
+    .m-admin #tab-class-requests > .grid:first-of-type { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .m-admin main .inactive-role-filter { min-height: 40px !important; padding: 0 14px !important; border: 0; border-radius: 999px; font-size: 15px !important; font-weight: 400 !important; background: var(--m-page); }
+    .m-admin main .inactive-role-filter.bg-gray-900 { background: var(--m-blue); color: #fff; }
+    .m-admin main .m-chips { width: auto; max-width: none; background: none; }
+    .m-admin main .m-plain:has(> .m-chips) { display: block; padding: 0; }
+    .m-admin main .m-plain > .m-chips + div { margin-top: 12px; padding: 0; }
+    .m-admin main .m-chips > button[aria-pressed='true'] { background: var(--m-blue); color: #fff; }
+    .m-admin main .m-chips > button { min-height: 44px; }
+    .m-admin main .bg-white:not(.m-plain) .m-chips > button:not([aria-pressed='true'], .bg-blue-600) { background: var(--m-page); }
 }

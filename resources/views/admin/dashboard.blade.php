@@ -50,8 +50,31 @@
         {{-- ══════════════════════════════════════════════════════════════════ --}}
         <div id="tab-overview" class="admin-tab-content space-y-6">
 
+            {{-- ── PHONE: figures and shortcuts (what is waiting comes first, in admin/partials/mobile-nav) ── --}}
+            @php $rm = fn ($amount) => $currencySymbol.' '.number_format($amount, 2); @endphp
+            <div class="m-only flex flex-col gap-4">
+                <section class="m-hero" aria-label="Payments">
+                    <p class="m-hero-label">Payments received</p>
+                    <h2 class="m-hero-title font-heading">{{ $rm($totalRevenue) }}</h2>
+                    <p class="m-hero-meta"><span>{{ $paidInvoicesCount }} {{ \Illuminate\Support\Str::plural('payment', $paidInvoicesCount) }}</span><span>{{ $rm($teacherPayout['owed']) }} to pay teachers</span></p>
+                    <button type="button" class="m-hero-btn" onclick="switchTab('tab-financials'); window.scrollTo(0, 0)">Open finance</button>
+                </section>
+
+                <div class="m-figs">
+                    <button type="button" class="text-left" onclick="switchTab('tab-student'); window.scrollTo(0, 0)"><b>{{ $totalStudents }}</b><span>{{ \Illuminate\Support\Str::plural('Student', $totalStudents) }}</span></button>
+                    <button type="button" class="text-left" onclick="switchTab('tab-teachers'); window.scrollTo(0, 0)"><b>{{ $totalTeachers }}</b><span>{{ \Illuminate\Support\Str::plural('Teacher', $totalTeachers) }}</span></button>
+                    <button type="button" class="text-left" onclick="switchTab('tab-timetable'); window.scrollTo(0, 0)"><b>{{ $classesToday }}</b><span>{{ \Illuminate\Support\Str::plural('Class', $classesToday) }} today</span></button>
+                </div>
+
+                <nav class="m-shortcuts" aria-label="Shortcuts">
+                    @foreach(['timetable' => ['Timetable', 'calendar'], 'attendance' => ['Attendance', 'check'], 'teacher-claims' => ['Claims', 'fee'], 'reports' => ['Reports', 'chart']] as $section => [$name, $icon])
+                        <button type="button" onclick="switchTab('tab-{{ $section }}'); window.scrollTo(0, 0)"><span><x-mobile-icon :name="$icon" /></span>{{ $name }}</button>
+                    @endforeach
+                </nav>
+            </div>
+
             {{-- ── 1. FILTER CONTROLS & DATE SELECTOR ── --}}
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="max-md:hidden flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div class="flex flex-wrap items-center gap-3">
                     {{-- Range Selector Pills --}}
                     <div class="inline-flex rounded-xl bg-white border border-gray-200/80 p-1 text-xs font-medium text-gray-500 shadow-2xs">
@@ -86,7 +109,7 @@
             </div>
 
             {{-- ── 2. SIX HIGHLY ALIGNED METRIC CARDS ── --}}
-            <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3.5">
+            <div class="max-md:hidden grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3.5">
                 
                 {{-- Card 1: Total Users --}}
                 <div class="admin-kpi-card">
@@ -190,7 +213,7 @@
                             <h3 class="font-semibold text-base text-gray-900">Revenue Breakdown by Stream</h3>
                             <p class="text-xs text-gray-400 font-normal">Actual tuition payments recorded in database</p>
                         </div>
-                        <span class="px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-medium">Live Database Data</span>
+                        <span class="max-md:hidden px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-medium">Live Database Data</span>
                     </div>
                     <div class="relative h-64 w-full">
                         <canvas id="mainRevenueChart"></canvas>
@@ -211,7 +234,7 @@
             </div>
 
             {{-- Table 1: Real-time System Activity & Audit Trail Table --}}
-            <div class="bg-white rounded-2xl border border-gray-200/80 shadow-xs overflow-hidden">
+            <div class="max-md:hidden bg-white rounded-2xl border border-gray-200/80 shadow-xs overflow-hidden">
                 <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between bg-gray-50/50">
                     <div>
                         <h3 class="font-semibold text-sm text-gray-900">Real System Activity &amp; Audit Trail</h3>
@@ -254,7 +277,7 @@
             </div>
 
             {{-- Table 2: Recent Real Invoices & Payments Table --}}
-            <div class="bg-white rounded-2xl border border-gray-200/80 shadow-xs overflow-hidden">
+            <div class="max-md:hidden bg-white rounded-2xl border border-gray-200/80 shadow-xs overflow-hidden">
                 <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between bg-gray-50/50">
                     <div>
                         <h3 class="font-semibold text-sm text-gray-900">Recent Real Payments Ledger</h3>
@@ -292,6 +315,55 @@
                         </tbody>
                     </table>
                 </div>
+            </div>
+
+            {{-- ── PHONE: latest payments and activity, then the reports ── --}}
+            <div class="m-only flex flex-col gap-4">
+                <section class="m-block">
+                    <div class="flex items-center justify-between gap-3">
+                        <h2 class="m-sheet-title">Latest payments</h2>
+                        <button type="button" class="m-link" onclick="switchTab('tab-financials'); window.scrollTo(0, 0)">See all</button>
+                    </div>
+                    <div class="m-list">
+                        @forelse($allPayments->take(4) as $pay)
+                            <div class="m-row">
+                                <span class="m-row-body">
+                                    <span class="m-row-title">{{ $pay->user->name ?? 'Student #'.$pay->user_id }}</span>
+                                    <span class="m-row-sub">{{ ($pay->paid_at ?? $pay->created_at)?->format('j M Y') }}, {{ strtolower($pay->status?->value ?? 'paid') }}</span>
+                                </span>
+                                <span class="m-row-end">{{ $rm($pay->amount) }}</span>
+                            </div>
+                        @empty
+                            <p class="m-row m-row-sub">No payments yet.</p>
+                        @endforelse
+                    </div>
+                </section>
+
+                <section class="m-block">
+                    <div class="flex items-center justify-between gap-3">
+                        <h2 class="m-sheet-title">Recent activity</h2>
+                        <button type="button" class="m-link" onclick="switchTab('tab-logs'); window.scrollTo(0, 0)">See all</button>
+                    </div>
+                    <div class="m-list">
+                        @forelse($recentLogs->take(5) as $log)
+                            <div class="m-row">
+                                <span class="m-row-body">
+                                    <span class="m-row-title">{{ $log['user'] }}</span>
+                                    <span class="m-row-sub">{{ $log['action'] }}</span>
+                                </span>
+                                <span class="m-row-end"><small>{{ $log['date'] }}</small></span>
+                            </div>
+                        @empty
+                            <p class="m-row m-row-sub">No activity yet.</p>
+                        @endforelse
+                    </div>
+                </section>
+
+                <section class="m-block">
+                    <h2 class="m-sheet-title">Reports</h2>
+                    <button type="button" class="m-btn" onclick="openExecutiveReportModal()">Official report</button>
+                    <button type="button" class="m-btn" onclick="openExportModal()">Export payments (CSV)</button>
+                </section>
             </div>
 
         </div>
@@ -2586,7 +2658,7 @@
                             <button type="button" @click="cancelModal = false" class="text-gray-400 hover:text-gray-600 text-xl leading-none cursor-pointer">&times;</button>
                         </div>
                         <div class="overflow-y-auto admin-scrollbar px-6 py-3">
-                            <table class="w-full text-left text-xs">
+                            <table data-phone-table="off" class="w-full text-left text-xs">
                                 <thead>
                                     <tr class="text-gray-400 uppercase text-[10px] border-b border-gray-100">
                                         <th class="py-2 pr-2 w-6"></th>
@@ -2633,8 +2705,8 @@
             </div>
 
             {{-- Finance Sub-Navigation Bar --}}
-            <div class="bg-white rounded-2xl border border-gray-200/80 p-2 shadow-xs flex flex-wrap items-center justify-between gap-3">
-                <div class="max-md:w-full max-md:[&>button]:whitespace-nowrap max-md:[&>button]:shrink-0 flex items-center gap-1.5 overflow-x-auto text-xs font-semibold">
+            <div class="m-plain bg-white rounded-2xl border border-gray-200/80 p-2 shadow-xs flex flex-wrap items-center justify-between gap-3">
+                <div class="m-chips max-md:w-full max-md:[&>button]:whitespace-nowrap max-md:[&>button]:shrink-0 flex items-center gap-1.5 overflow-x-auto text-xs font-semibold">
                     <button type="button" @click="finSubtab = 'invoices'" :class="finSubtab === 'invoices' ? 'bg-blue-600 text-white shadow-xs' : 'text-gray-600 hover:bg-gray-100'" class="px-3.5 py-2 rounded-xl transition cursor-pointer flex items-center gap-1.5">
                         <span>Student Invoices</span>
                         <span class="px-1.5 py-0.2 rounded-full text-[10px] font-bold" :class="finSubtab === 'invoices' ? 'bg-white/20 text-white' : 'bg-gray-200 text-gray-700'">{{ $allInvoices->count() }}</span>
@@ -4467,7 +4539,7 @@
                 </div>
 
                 <div class="overflow-x-auto admin-scrollbar">
-                    <table class="w-full text-left text-xs" id="usersTable">
+                    <table data-phone-table="off" class="w-full text-left text-xs" id="usersTable">
                         <thead>
                             <tr class="border-b border-gray-100 text-gray-400 font-medium uppercase text-[10px] bg-gray-50/50">
                                 <th class="py-3 px-4">User ID</th>
@@ -6598,7 +6670,6 @@
             </form>
         </div>
     </div>
-    </div>
 
     {{-- 6d. CREATE LIVE CLASS MODAL --}}
 
@@ -7732,7 +7803,9 @@
         </div>
     </div>
 
-    </div>{{-- End .screen-only --}}
+    {{-- .screen-only already ended after #tab-records. This tag ends <main>, so the printed report
+         below stays outside it and the phone styles (body.m-portal main …) never reach the printout. --}}
+    </div>
 
     {{-- ══════════════════════════════════════════════════════════════════════════════ --}}
     {{-- ── OFFICIAL CORPORATE EXECUTIVE REPORT (BIG COMPANY PLAIN-TEXT AUDIT STYLE) ── --}}
@@ -13188,6 +13261,9 @@
                 @endif
             @endif
 
+            // The phone design keeps the charts neutral
+            const onPhone = window.matchMedia('(max-width: 767.98px)').matches;
+
             // 1. Revenue Streams Bar Chart
             const ctxRev = document.getElementById('mainRevenueChart');
             if (ctxRev) {
@@ -13198,7 +13274,7 @@
                         datasets: [{
                             label: 'Revenue',
                             data: @json($revenueData),
-                            backgroundColor: ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#06b6d4'],
+                            backgroundColor: onPhone ? '#1d1d1f' : ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#06b6d4'],
                             borderRadius: 8,
                             barPercentage: 0.5,
                         }]
@@ -13245,7 +13321,7 @@
                         labels: @json($subjectLabels),
                         datasets: [{
                             data: @json($subjectData),
-                            backgroundColor: ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#6366f1'],
+                            backgroundColor: onPhone ? ['#1d1d1f', '#48484a', '#6e6e73', '#8e8e93', '#aeaeb2', '#d1d1d6'] : ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#6366f1'],
                             borderWidth: 3,
                             borderColor: '#ffffff',
                             hoverOffset: 6
@@ -13255,7 +13331,7 @@
                         responsive: true,
                         maintainAspectRatio: false,
                         cutout: '70%',
-                        plugins: { legend: { display: false } }
+                        plugins: { legend: { display: onPhone, position: 'bottom', labels: { boxWidth: 12, color: '#1d1d1f', font: { size: 13 } } } }
                     }
                 });
             }

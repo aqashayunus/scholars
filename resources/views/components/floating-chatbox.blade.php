@@ -7,7 +7,7 @@
     $isParent = $me->isParent();
     $isStudent = $me->isStudent();
     $isTeacher = $me->isTeacher();
-    $phoneLook = $isStudent || $isParent || $isTeacher; // these portals have their own phone heading
+    $phoneLook = $isStudent || $isParent || $isTeacher || $isAdmin; // these portals have their own phone heading
 
     $urls = [
         'unread'          => route('chat.unread-count'),
@@ -267,9 +267,15 @@
 
             {{-- ── ADMIN SYSTEMATIC CONTROLS ── --}}
             @if($isAdmin)
-            <div class="p-2.5 bg-slate-900 border-b border-slate-800 space-y-2 flex-shrink-0">
+            {{-- Phone: which people --}}
+            <div class="m-only m-seg m-chat-seg" style="--n: 5" role="group" aria-label="Show">
+                @foreach(['' => 'All', 'student' => 'Students', 'teacher' => 'Teachers', 'parent' => 'Parents', 'support' => 'Support'] as $roleKey => $roleLabel)
+                    <button type="button" @click="adminRoleFilter = '{{ $roleKey }}'; loadContacts()" :aria-pressed="adminRoleFilter === '{{ $roleKey }}'">{{ $roleLabel }}</button>
+                @endforeach
+            </div>
+            <div class="m-chat-admin p-2.5 bg-slate-900 border-b border-slate-800 space-y-2 flex-shrink-0">
                 {{-- Role Filter Pills --}}
-                <div class="flex items-center gap-1 text-[11px] font-medium overflow-x-auto pb-0.5">
+                <div class="max-md:hidden flex items-center gap-1 text-[11px] font-medium overflow-x-auto pb-0.5">
                     <button @click="adminRoleFilter = ''; loadContacts()"
                             :class="adminRoleFilter === '' ? 'bg-primary text-white shadow-sm' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'"
                             class="px-2.5 py-1 rounded-lg transition-all">All</button>
@@ -651,7 +657,7 @@
 
                 {{-- Admin Status Dropdown --}}
                 @if($isAdmin)
-                <div x-show="!monitoringMode" class="flex items-center gap-1">
+                <div x-show="!monitoringMode" class="m-chat-status flex items-center gap-1">
                     <select x-model="activeConvStatus"
                             @change="updateConvStatus($event.target.value)"
                             class="text-[10px] font-semibold bg-slate-800 text-slate-200 border border-slate-700 rounded-lg pl-2 pr-6 py-1 focus:outline-none focus:border-primary">
@@ -720,7 +726,7 @@
                  x-transition:enter="transition ease-out duration-200"
                  x-transition:enter-start="opacity-0 -translate-y-2"
                  x-transition:enter-end="opacity-100 translate-y-0"
-                 class="bg-slate-900 border-b border-slate-800 p-3 text-slate-200 text-xs space-y-2 flex-shrink-0">
+                 class="m-chat-drawer bg-slate-900 border-b border-slate-800 p-3 text-slate-200 text-xs space-y-2 flex-shrink-0">
                 <div class="flex items-center justify-between">
                     <span class="font-bold text-[11px] text-blue-400 uppercase tracking-wider">User Dossier</span>
                     <button @click="showAdminDrawer = false" class="text-slate-400 hover:text-white text-[10px]">Close</button>

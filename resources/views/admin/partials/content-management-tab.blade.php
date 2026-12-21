@@ -34,9 +34,10 @@
         </div>
         
         {{-- Internal Subtab Switcher (No Emojis) --}}
-        <div class="inline-flex rounded-xl bg-gray-100 p-1 text-xs font-semibold text-gray-600 max-md:flex max-md:max-w-full max-md:overflow-x-auto max-md:[&>button]:shrink-0 max-md:[&>button]:whitespace-nowrap">
+        <div class="m-chips inline-flex rounded-xl bg-gray-100 p-1 text-xs font-semibold text-gray-600 max-md:flex max-md:max-w-full max-md:overflow-x-auto max-md:[&>button]:shrink-0 max-md:[&>button]:whitespace-nowrap">
             <button type="button" 
-                    @click="contentSubTab = 'popup'" 
+                    @click="contentSubTab = 'popup'"
+                    :aria-pressed="contentSubTab === 'popup'"
                     :class="contentSubTab === 'popup' ? 'bg-white text-blue-700 shadow-xs' : 'text-gray-600 hover:text-gray-900'"
                     class="px-3.5 py-1.5 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -45,7 +46,8 @@
                 <span>Parent Greeting Popup</span>
             </button>
             <button type="button" 
-                    @click="contentSubTab = 'blog'" 
+                    @click="contentSubTab = 'blog'"
+                    :aria-pressed="contentSubTab === 'blog'"
                     :class="contentSubTab === 'blog' ? 'bg-white text-blue-700 shadow-xs' : 'text-gray-600 hover:text-gray-900'"
                     class="px-3.5 py-1.5 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -55,6 +57,7 @@
             </button>
             <button type="button"
                     @click="contentSubTab = 'testimonials'"
+                    :aria-pressed="contentSubTab === 'testimonials'"
                     :class="contentSubTab === 'testimonials' ? 'bg-white text-blue-700 shadow-xs' : 'text-gray-600 hover:text-gray-900'"
                     class="px-3.5 py-1.5 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -64,6 +67,7 @@
             </button>
             <button type="button"
                     @click="contentSubTab = 'announcement'"
+                    :aria-pressed="contentSubTab === 'announcement'"
                     :class="contentSubTab === 'announcement' ? 'bg-white text-blue-700 shadow-xs' : 'text-gray-600 hover:text-gray-900'"
                     class="px-3.5 py-1.5 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
