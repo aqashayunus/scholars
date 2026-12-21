@@ -11,23 +11,11 @@
         <div class="m-only flex flex-col gap-4">
             @include('parent.partials.mobile-child', ['route' => 'parent.attendance'])
             @if ($child)
-                <section class="m-only m-list grid grid-cols-4 py-3 text-center" aria-label="{{ now()->format('F Y') }}">
-                    <div class="px-1 flex flex-col justify-center">
-                        <span class="text-[20px] leading-tight font-bold text-gray-900">{{ isset($attStats['pct']) ? $attStats['pct'].'%' : '–' }}</span>
-                        <span class="m-row-sub">Rate</span>
-                    </div>
-                    <div class="px-1 flex flex-col justify-center border-l border-[#e3e7ef]">
-                        <span class="text-[20px] leading-tight font-bold text-gray-900">{{ $attStats['attended'] }}/{{ $attStats['total'] }}</span>
-                        <span class="m-row-sub">Attended</span>
-                    </div>
-                    <div class="px-1 flex flex-col justify-center border-l border-[#e3e7ef]">
-                        <span class="text-[20px] leading-tight font-bold {{ $attStats['absent'] > 0 ? 'text-[#b42318]' : 'text-gray-900' }}">{{ $attStats['absent'] }}</span>
-                        <span class="m-row-sub">Absent</span>
-                    </div>
-                    <div class="px-1 flex flex-col justify-center border-l border-[#e3e7ef]">
-                        <span class="text-[20px] leading-tight font-bold text-gray-900">{{ $attStats['late'] }}</span>
-                        <span class="m-row-sub">Late</span>
-                    </div>
+                <section class="m-only m-figs" aria-label="{{ now()->format('F Y') }}">
+                    <div><b>{{ isset($attStats['pct']) ? $attStats['pct'].'%' : '–' }}</b><span>Rate</span></div>
+                    <div><b>{{ $attStats['attended'] }}/{{ $attStats['total'] }}</b><span>Attended</span></div>
+                    <div><b @class(['is-bad' => $attStats['absent'] > 0])>{{ $attStats['absent'] }}</b><span>Absent</span></div>
+                    <div><b>{{ $attStats['late'] }}</b><span>Late</span></div>
                 </section>
                 <p class="m-only m-count !-mt-2">{{ now()->format('F Y') }}</p>
 
@@ -39,6 +27,7 @@
                                 $pill = match ($att->status) { 'attended' => 'm-pill--good', 'late' => 'm-pill--warn', 'absent' => 'm-pill--bad', default => '' };
                             @endphp
                             <div class="m-row">
+                                <x-mobile-tile :subject="$att->liveClass->course->subject->display_name ?? $att->liveClass->course->subject->name ?? $att->liveClass->title ?? 'Class'" />
                                 <span class="m-row-body">
                                     <span class="m-row-title">{{ $att->liveClass->course->subject->display_name ?? $att->liveClass->course->subject->name ?? $att->liveClass->title ?? 'Class' }}</span>
                                     <span class="m-row-sub">{{ $att->liveClass->scheduled_at->format('D j M, g:i A') }}</span>
@@ -50,7 +39,7 @@
                         @endforelse
                     </div>
                     @if ($attStats['absent'] > 0)
-                        <p class="m-count">Recordings of missed classes are on {{ $child->user->name ?? 'your child' }}'s Class recordings page.</p>
+                        <p class="m-count">Recordings of missed classes are on {{ \App\Support\ShortName::first($child->user->name ?? 'your child') }}'s Class recordings page.</p>
                     @endif
                 </section>
             @endif

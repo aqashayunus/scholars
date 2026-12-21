@@ -6,7 +6,7 @@ export default defineConfig({
         laravel({
             input: [
                 'resources/css/app.css',
-                'resources/css/mobile-student.css',
+                'resources/css/mobile-app.css',
                 'resources/js/app.js',
                 'resources/js/pdf/interactive-app.js',
             ],

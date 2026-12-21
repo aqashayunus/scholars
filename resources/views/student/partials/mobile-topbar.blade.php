@@ -1,9 +1,6 @@
 {{-- Phone top bar of the student portal. --}}
 @php
-    // "MUHAMMAD HARIZ" is called Hariz, not Muhammad.
-    $firstName = \Illuminate\Support\Str::of((string) auth()->user()->name)->trim()
-        ->replaceMatches('/^(muhammad|mohammad|mohamad|mohamed|mohd|muhd|md|nur|nurul|siti)\.?\s+(?!(bin|binti|bt|a\/l|a\/p)\b)/i', '')
-        ->before(' ')->lower()->title();
+    $firstName = \App\Support\ShortName::first(auth()->user()->name);
     // Pages one step below a tab get a back arrow.
     [$mobileTitle, $mobileBack, $mobileBackLabel] = array_pad(match (true) {
         request()->routeIs('student.dashboard') => ['Hi, '.$firstName, null],

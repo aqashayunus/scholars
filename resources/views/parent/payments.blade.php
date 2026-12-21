@@ -80,7 +80,7 @@
         {{-- ── PHONE: what is still to pay ── --}}
         <section class="m-only m-list p-4 flex flex-col gap-3" aria-label="To pay">
             <div>
-                <p class="m-row-sub">To pay{{ $child ? ' for '.($child->user->name ?? 'your child') : '' }}</p>
+                <p class="m-row-sub">To pay{{ $child ? ' for '.\App\Support\ShortName::own($child->user->name ?? 'your child') : '' }}</p>
                 <p class="text-[28px] leading-tight font-bold {{ $totalOutstanding > 0 ? 'text-gray-900' : 'text-emerald-700' }}">RM {{ number_format($totalOutstanding, 2) }}</p>
                 <p class="m-row-sub">{{ $totalOutstanding > 0 ? $pendingCount.' unpaid '.\Illuminate\Support\Str::plural('invoice', $pendingCount) : 'Nothing to pay right now' }}</p>
             </div>
@@ -272,15 +272,15 @@
             {{-- Toolbar: Tabs & Search Filter --}}
             <div class="p-4 sm:p-6 border-b border-gray-100 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 {{-- Filter Tabs --}}
-                <div class="m-chips flex items-center gap-1.5 p-1.5 bg-gray-100/80 rounded-2xl w-fit">
+                <div class="m-seg m-chips flex items-center gap-1.5 p-1.5 bg-gray-100/80 rounded-2xl w-fit" style="--n: 3">
                     <button @click="activeTab = 'all'" :aria-pressed="activeTab === 'all'" :class="activeTab === 'all' ? 'bg-white text-gray-900 shadow-xs font-extrabold' : 'text-gray-500 hover:text-gray-700 font-bold'" class="py-1.5 px-3.5 rounded-xl text-xs transition-all cursor-pointer">
                         All ({{ count($payments) }})
                     </button>
                     <button @click="activeTab = 'pending'" :aria-pressed="activeTab === 'pending'" :class="activeTab === 'pending' ? 'bg-white text-amber-700 shadow-xs font-extrabold' : 'text-gray-500 hover:text-gray-700 font-bold'" class="py-1.5 px-3.5 rounded-xl text-xs transition-all cursor-pointer">
-                        Pending / Due ({{ $pendingCount }})
+                        Pending<span class="max-md:hidden"> / Due</span> ({{ $pendingCount }})
                     </button>
                     <button @click="activeTab = 'paid'" :aria-pressed="activeTab === 'paid'" :class="activeTab === 'paid' ? 'bg-white text-emerald-700 shadow-xs font-extrabold' : 'text-gray-500 hover:text-gray-700 font-bold'" class="py-1.5 px-3.5 rounded-xl text-xs transition-all cursor-pointer">
-                        Paid / Receipts ({{ $paidCount }})
+                        Paid<span class="max-md:hidden"> / Receipts</span> ({{ $paidCount }})
                     </button>
                 </div>
 

@@ -6,6 +6,7 @@
     $isAdmin  = $me->isAdmin();
     $isParent = $me->isParent();
     $isStudent = $me->isStudent();
+    $phoneLook = $isStudent || $isParent; // these portals have their own phone heading
 
     $urls = [
         'unread'          => route('chat.unread-count'),
@@ -169,10 +170,10 @@
         <div x-show="view === 'contacts'" class="flex flex-col h-full bg-slate-50/50">
 
             {{-- Header --}}
-            @if($isStudent)
-                @include('student.partials.mobile-chat-top')
+            @if($phoneLook)
+                @include('partials.mobile-chat-top')
             @endif
-            <div class="@if($isAdmin) bg-slate-900 border-b border-slate-800 @else bg-gradient-to-r from-primary to-primary-700 @endif px-4 py-3.5 flex {{ $isStudent ? 'max-md:hidden' : '' }} items-center justify-between flex-shrink-0 text-white">
+            <div class="@if($isAdmin) bg-slate-900 border-b border-slate-800 @else bg-gradient-to-r from-primary to-primary-700 @endif px-4 py-3.5 flex {{ $phoneLook ? 'max-md:hidden' : '' }} items-center justify-between flex-shrink-0 text-white">
                 <div class="flex items-center gap-3">
                     @if($isAdmin)
                         {{-- Admin: Professional Shield Badge --}}
@@ -242,7 +243,7 @@
 
             {{-- ── PARENT TABS: My Chats / Monitor Child ── --}}
             @if($isParent)
-            <div class="flex border-b border-slate-200/80 bg-white flex-shrink-0 text-xs font-semibold">
+            <div class="max-md:hidden flex border-b border-slate-200/80 bg-white flex-shrink-0 text-xs font-semibold">
                 <button @click="activeTab = 'direct'; loadContacts()"
                         :class="activeTab === 'direct' ? 'border-b-2 border-primary text-primary bg-blue-50/40' : 'text-slate-500 hover:text-slate-700'"
                         class="flex-1 py-2.5 transition-colors flex items-center justify-center gap-2">
@@ -327,6 +328,14 @@
                 @foreach(['' => 'All', 'teacher' => 'Teachers', 'parent' => 'Family', 'admin' => 'Support'] as $roleKey => $roleLabel)
                     <button type="button" @click="contactRole = '{{ $roleKey }}'" :aria-pressed="contactRole === '{{ $roleKey }}'">{{ $roleLabel }}</button>
                 @endforeach
+            </div>
+            @endif
+
+            {{-- Phone, parent: own chats or the child's --}}
+            @if($isParent)
+            <div class="m-only m-seg m-chat-seg" style="--n: 2" role="group" aria-label="Show">
+                <button type="button" @click="activeTab = 'direct'; loadContacts()" :aria-pressed="activeTab === 'direct'">My chats</button>
+                <button type="button" @click="activeTab = 'monitor'; loadMonitorChildren()" :aria-pressed="activeTab === 'monitor'">My child's chats</button>
             </div>
             @endif
 
@@ -497,10 +506,10 @@
                     </div>
 
                     {{-- Child's chats --}}
-                    <div class="flex-1 overflow-y-auto divide-y divide-slate-100">
+                    <div class="chat-list flex-1 overflow-y-auto divide-y divide-slate-100">
                         <template x-for="c in monitorConversations" :key="c.conversation_id">
                             <button @click="openMonitorConversation(c)"
-                                    class="w-full flex items-center gap-3 px-4 py-3 hover:bg-white text-left transition-colors">
+                                    class="group w-full flex items-center gap-3 px-4 py-3 hover:bg-white text-left transition-colors">
                                 <div class="w-10 h-10 bg-primary rounded-2xl flex items-center justify-center text-white text-xs font-bold"
                                      x-text="c.contact_initials || '?'"></div>
                                 <div class="flex-1 min-w-0">

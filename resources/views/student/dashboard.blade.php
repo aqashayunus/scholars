@@ -259,24 +259,8 @@
                 <a href="{{ route('student.learning') }}" class="m-link">Open Learning</a>
             </div>
             {{-- Rings for the first four subjects, rows for any others --}}
-            @php $ringColors = ['#d63a55', '#2f8f46', '#1789c9', '#8a43b5']; @endphp
             @if($enrollments->isNotEmpty())
-                <div class="m-rings">
-                    <svg viewBox="0 0 128 128" fill="none" stroke-width="11" aria-hidden="true">
-                        @foreach($enrollments->take(4)->values() as $e)
-                            @php $radius = 57 - $loop->index * 14; $pct = min(100, max(0, (int) $e->progress_pct)); @endphp
-                            <circle cx="64" cy="64" r="{{ $radius }}" stroke="{{ $ringColors[$loop->index] }}" stroke-opacity="0.16" />
-                            @if($pct > 0)
-                                <circle cx="64" cy="64" r="{{ $radius }}" stroke="{{ $ringColors[$loop->index] }}" stroke-linecap="round" pathLength="100" stroke-dasharray="{{ $pct }} 100" />
-                            @endif
-                        @endforeach
-                    </svg>
-                    <ul>
-                        @foreach($enrollments->take(4)->values() as $e)
-                            <li><a href="{{ route('student.learning', ['course' => $e->course_id]) }}" style="--ring: {{ $ringColors[$loop->index] }}"><b>{{ (int) $e->progress_pct }}%</b><span>{{ $e->course->title ?? 'Course' }}</span></a></li>
-                        @endforeach
-                    </ul>
-                </div>
+                <x-mobile-rings :items="$enrollments->take(4)->values()->map(fn ($e) => [(int) $e->progress_pct, $e->course->title ?? 'Course', route('student.learning', ['course' => $e->course_id])])->all()" />
             @endif
             @if($enrollments->isEmpty() || $enrollments->count() > 4)
             <div class="m-list">

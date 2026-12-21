@@ -10,19 +10,10 @@
         {{-- ── PHONE (one block, so the hidden phone parts do not add space on bigger screens) ── --}}
         <div class="m-only flex flex-col gap-4">
             @include('parent.partials.mobile-child', ['route' => 'parent.classes'])
-            <section class="m-only m-list grid grid-cols-3 py-3 text-center">
-                <div class="px-1 flex flex-col justify-center">
-                    <span class="text-[20px] leading-tight font-bold text-gray-900">{{ $classesThisWeek }}</span>
-                    <span class="m-row-sub">This week</span>
-                </div>
-                <div class="px-1 flex flex-col justify-center border-l border-[#e3e7ef]">
-                    <span class="text-[20px] leading-tight font-bold text-gray-900">{{ isset($attStats['pct']) ? $attStats['pct'].'%' : '–' }}</span>
-                    <span class="m-row-sub">Attendance</span>
-                </div>
-                <div class="px-1 flex flex-col justify-center border-l border-[#e3e7ef]">
-                    <span class="text-[20px] leading-tight font-bold {{ $attStats['absent'] > 0 ? 'text-[#b42318]' : 'text-gray-900' }}">{{ $attStats['absent'] }}</span>
-                    <span class="m-row-sub">Missed</span>
-                </div>
+            <section class="m-only m-figs">
+                <div><b>{{ $classesThisWeek }}</b><span>This week</span></div>
+                <div><b>{{ isset($attStats['pct']) ? $attStats['pct'].'%' : '–' }}</b><span>Attendance</span></div>
+                <div><b @class(['is-bad' => $attStats['absent'] > 0])>{{ $attStats['absent'] }}</b><span>Missed</span></div>
             </section>
         </div>
 
@@ -92,21 +83,21 @@
         </div>
 
         {{-- ── 2. SUB-TABS SWITCHER ── --}}
-        <div class="m-chips bg-white rounded-2xl p-1.5 border border-gray-100 shadow-sm flex flex-wrap gap-1">
-            <button @click="activeTab = 'upcoming'"
+        <div class="m-seg m-chips bg-white rounded-2xl p-1.5 border border-gray-100 shadow-sm flex flex-wrap gap-1" style="--n: 3">
+            <button @click="activeTab = 'upcoming'" :aria-pressed="activeTab === 'upcoming'"
                     :class="activeTab === 'upcoming' ? 'bg-blue-600 text-white shadow-sm font-extrabold' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50 font-bold'"
                     class="px-5 py-2.5 rounded-xl text-xs transition-all cursor-pointer">
                 Upcoming
             </button>
-            <button @click="activeTab = 'attendance'"
+            <button @click="activeTab = 'attendance'" :aria-pressed="activeTab === 'attendance'"
                     :class="activeTab === 'attendance' ? 'bg-blue-600 text-white shadow-sm font-extrabold' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50 font-bold'"
                     class="px-5 py-2.5 rounded-xl text-xs transition-all cursor-pointer">
                 Attendance
             </button>
-            <button @click="activeTab = 'past'"
+            <button @click="activeTab = 'past'" :aria-pressed="activeTab === 'past'"
                     :class="activeTab === 'past' ? 'bg-blue-600 text-white shadow-sm font-extrabold' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50 font-bold'"
                     class="px-5 py-2.5 rounded-xl text-xs transition-all cursor-pointer">
-                Past Classes
+                Past<span class="max-md:hidden"> Classes</span>
             </button>
         </div>
 
@@ -173,6 +164,7 @@
                     $pill = match ($att->status) { 'attended' => 'm-pill--good', 'late' => 'm-pill--warn', 'absent' => 'm-pill--bad', default => '' };
                 @endphp
                 <div class="m-row">
+                    <x-mobile-tile :subject="$att->liveClass->course->subject->display_name ?? $att->liveClass->course->subject->name ?? $att->liveClass->title ?? 'Class'" />
                     <span class="m-row-body">
                         <span class="m-row-title">{{ $att->liveClass->course->subject->display_name ?? $att->liveClass->course->subject->name ?? $att->liveClass->title ?? 'Class' }}</span>
                         <span class="m-row-sub">{{ $att->liveClass->scheduled_at->format('D j M, g:i A') }}</span>
@@ -227,15 +219,26 @@
         </div>
 
         {{-- ── 5. PAST CLASSES TAB ── --}}
+        @php
+            // [label, phone colour, desktop colour, desktop sign]; a class nobody has marked yet is not an absence
+            $pastStatus = fn ($lc) => match ($lc->attendances->firstWhere('student_id', $child?->id)?->status) {
+                'attended' => ['Attended', 'm-pill--good', 'text-emerald-600', '✓ '],
+                'late' => ['Late', 'm-pill--warn', 'text-amber-600', '✓ '],
+                'absent' => ['Absent', 'm-pill--bad', 'text-red-500', '✗ '],
+                'excused' => ['Excused', 'm-pill--info', 'text-blue-600', ''],
+                default => ['Not marked yet', '', 'text-gray-500', ''],
+            };
+        @endphp
         <div x-show="activeTab === 'past'" x-cloak class="m-only m-list">
             @forelse ($pastClasses as $lc)
-                @php $attended = $lc->attendances->where('student_id', optional($child)->id)->where('status', 'attended')->count(); @endphp
+                @php [$label, $pill] = $pastStatus($lc); @endphp
                 <div class="m-row">
+                    <x-mobile-tile :subject="$lc->course?->subject?->display_name ?? $lc->title ?? ($lc->course?->subject?->name ?? 'Class')" />
                     <span class="m-row-body">
                         <span class="m-row-title">{{ $lc->course?->subject?->display_name ?? $lc->title ?? ($lc->course?->subject?->name ?? 'Class') }}</span>
                         <span class="m-row-sub">{{ $lc->scheduled_at->format('D j M Y') }}{{ $lc->duration_minutes ? ', '.$lc->duration_minutes.' min' : '' }}</span>
                     </span>
-                    <span class="m-pill {{ $attended ? 'm-pill--good' : 'm-pill--bad' }}">{{ $attended ? 'Attended' : 'Absent' }}</span>
+                    <span class="m-pill {{ $pill }}">{{ $label }}</span>
                 </div>
             @empty
                 <p class="m-empty">No past classes yet.</p>
@@ -246,14 +249,14 @@
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 @forelse ($pastClasses as $lc)
                     @php
-                        $attended = $lc->attendances->where('student_id', optional($child)->id)->where('status', 'attended')->count();
+                        [$label, , $color, $sign] = $pastStatus($lc);
                     @endphp
                     <div class="p-4 bg-gray-50 rounded-2xl border border-gray-100 flex items-center justify-between gap-3">
                         <div>
                             <h4 class="font-bold text-sm text-gray-900">{{ $lc->course?->subject?->display_name ?? $lc->title ?? ($lc->course?->subject?->name ?? 'N/A') }}</h4>
                             <p class="text-xs text-gray-500 mt-0.5">{{ $lc->scheduled_at->format('j M Y') }} • {{ $lc->duration_minutes ?? '–' }} min</p>
-                            <span class="text-[10px] font-black {{ $attended ? 'text-emerald-600' : 'text-red-500' }}">
-                                {{ $attended ? '✓ Attended' : '✗ Absent' }}
+                            <span class="text-[10px] font-black {{ $color }}">
+                                {{ $sign.$label }}
                             </span>
                         </div>
                     </div>

@@ -1,4 +1,4 @@
-{{-- Phone heading of the student's message list. Runs inside the chat widget's Alpine scope.
+{{-- Phone heading of the message list (student and parent). Runs inside the chat widget's Alpine scope.
      The list is loaded again whenever it comes into view, so there is no refresh button. --}}
 <div class="m-only m-chat-top" x-init="$watch('open', isOpen => isOpen && view === 'contacts' && loadContacts()); $watch('view', now => open && now === 'contacts' && loadContacts())">
     <div>

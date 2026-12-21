@@ -67,17 +67,6 @@ class StudentMobileLayoutTest extends TestCase
         $this->assertStringContainsString('m-chat-seg', $html);
     }
 
-    public function test_the_student_look_stays_out_of_the_parent_portal(): void
-    {
-        $user = User::factory()->create(['role' => 'parent']);
-
-        $html = $this->actingAs($user)->get(route('parent.dashboard'))->assertOk()->getContent();
-
-        foreach (['m-student', 'mobile-student', 'm-large', 'm-chat-top', 'm-chat-seg'] as $hook) {
-            $this->assertStringNotContainsString($hook, $html);
-        }
-    }
-
     public function test_topic_mastery_shows_the_saved_percentage(): void
     {
         $student = Student::factory()->create();

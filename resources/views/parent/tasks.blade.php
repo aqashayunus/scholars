@@ -46,23 +46,11 @@
         @else
 
         {{-- ── SUMMARY ── --}}
-        <section class="m-only m-list grid grid-cols-4 py-3 text-center">
-            <div class="px-1 flex flex-col justify-center">
-                <span class="text-[20px] leading-tight font-bold text-gray-900">{{ $toDo->count() }}</span>
-                <span class="m-row-sub">To do</span>
-            </div>
-            <div class="px-1 flex flex-col justify-center border-l border-[#e3e7ef]">
-                <span class="text-[20px] leading-tight font-bold {{ $overdueCount > 0 ? 'text-[#b42318]' : 'text-gray-900' }}">{{ $overdueCount }}</span>
-                <span class="m-row-sub">Overdue</span>
-            </div>
-            <div class="px-1 flex flex-col justify-center border-l border-[#e3e7ef]">
-                <span class="text-[20px] leading-tight font-bold text-gray-900">{{ $waiting->count() }}</span>
-                <span class="m-row-sub">With teacher</span>
-            </div>
-            <div class="px-1 flex flex-col justify-center border-l border-[#e3e7ef]">
-                <span class="text-[20px] leading-tight font-bold text-gray-900">{{ $graded->count() }}</span>
-                <span class="m-row-sub">Graded</span>
-            </div>
+        <section class="m-only m-figs">
+            <div><b>{{ $toDo->count() }}</b><span>To do</span></div>
+            <div><b @class(['is-bad' => $overdueCount > 0])>{{ $overdueCount }}</b><span>Overdue</span></div>
+            <div><b>{{ $waiting->count() }}</b><span>With teacher</span></div>
+            <div><b>{{ $graded->count() }}</b><span>Graded</span></div>
         </section>
         <div class="max-md:hidden grid grid-cols-2 md:grid-cols-4 gap-4">
             <div class="bg-white rounded-3xl p-5 border border-gray-100 shadow-sm">
@@ -83,8 +71,85 @@
             </div>
         </div>
 
+        {{-- ── PHONE: one row per task ── --}}
+        <div class="m-only flex flex-col gap-4">
+            <section class="m-block">
+                <h2 class="m-sheet-title">To do</h2>
+                <div class="m-list">
+                    @forelse ($toDo as $sa)
+                        @php
+                            $due = $sa->assignment?->dueAt();
+                            $isCatchUp = (bool) ($sa->is_catch_up ?? false);
+                            [$state, $pill] = match (true) {
+                                $isCatchUp => ['Catch-up', ''],
+                                $due && $due->isPast() => ['Overdue', 'm-pill--bad'],
+                                default => ['To do', 'm-pill--warn'],
+                            };
+                        @endphp
+                        <div class="m-row">
+                            <x-mobile-tile :subject="$subjectOf($sa)" />
+                            <span class="m-row-body">
+                                <span class="m-row-title">{{ $sa->assignment?->title ?? 'Task' }}</span>
+                                <span class="m-row-sub">{{ $subjectOf($sa) }}</span>
+                            </span>
+                            <span class="m-row-end">
+                                @if ($due)<b>{{ $due->format('D j M') }}</b>@endif
+                                <span class="m-pill {{ $pill }}">{{ $state }}</span>
+                            </span>
+                        </div>
+                    @empty
+                        <p class="m-empty">Nothing to do right now.</p>
+                    @endforelse
+                </div>
+            </section>
+
+            @if ($waiting->isNotEmpty())
+                <section class="m-block">
+                    <h2 class="m-sheet-title">Waiting for the teacher</h2>
+                    <div class="m-list">
+                        @foreach ($waiting as $sa)
+                            <div class="m-row">
+                                <x-mobile-tile :subject="$subjectOf($sa)" />
+                                <span class="m-row-body">
+                                    <span class="m-row-title">{{ $sa->assignment?->title ?? 'Task' }}</span>
+                                    <span class="m-row-sub">{{ $subjectOf($sa) }}{{ $sa->submitted_at ? ', handed in '.$sa->submitted_at->format('j M') : '' }}</span>
+                                </span>
+                                <span class="m-pill {{ $sa->status === \App\Enums\StudentAssignmentStatus::Late ? 'm-pill--bad' : 'm-pill--info' }}">{{ $sa->status->label() }}</span>
+                            </div>
+                        @endforeach
+                    </div>
+                </section>
+            @endif
+
+            <section class="m-block">
+                <h2 class="m-sheet-title">Graded</h2>
+                <div class="m-list">
+                    @forelse ($graded as $sa)
+                        <div class="m-row">
+                            <x-mobile-tile :subject="$subjectOf($sa)" class="self-start" />
+                            <span class="m-row-body">
+                                <span class="m-row-title">{{ $sa->assignment?->title ?? 'Task' }}</span>
+                                <span class="m-row-sub">{{ $subjectOf($sa) }}{{ $sa->tahap_kepandaian ? ', '.$sa->tahap_kepandaian : '' }}</span>
+                                @if ($sa->teacher_feedback)
+                                    <span class="m-quote"><span class="sr-only">Teacher's feedback: </span>{{ $sa->teacher_feedback }}</span>
+                                @endif
+                                @if ($sa->graded_file_url)
+                                    <a href="{{ $sa->graded_file_url }}" class="m-link inline-flex items-center gap-1.5 min-h-[44px]"><x-mobile-icon name="download" class="w-[18px] h-[18px]" /> Download graded work</a>
+                                @endif
+                            </span>
+                            @if ($sa->score !== null)
+                                <span class="m-row-end self-start"><b @class(['is-good' => $sa->score >= 70, 'is-warn' => $sa->score >= 50 && $sa->score < 70, 'is-bad' => $sa->score < 50])>{{ $sa->score }}%</b></span>
+                            @endif
+                        </div>
+                    @empty
+                        <p class="m-empty">No graded tasks yet.</p>
+                    @endforelse
+                </div>
+            </section>
+        </div>
+
         {{-- ── 1. TO DO ── --}}
-        <section class="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm">
+        <section class="max-md:hidden bg-white rounded-3xl p-6 border border-gray-100 shadow-sm">
             <h2 class="font-heading font-black text-lg text-gray-900 mb-4">To Do</h2>
             @forelse ($toDo as $sa)
                 @php
@@ -111,7 +176,7 @@
         </section>
 
         {{-- ── 2. WAITING FOR TEACHER ── --}}
-        <section class="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm">
+        <section class="max-md:hidden bg-white rounded-3xl p-6 border border-gray-100 shadow-sm">
             <h2 class="font-heading font-black text-lg text-gray-900 mb-4">Handed In – Waiting for Teacher</h2>
             @forelse ($waiting as $sa)
                 <div class="flex items-start justify-between gap-4 py-3 border-b border-gray-50 last:border-0">
@@ -132,7 +197,7 @@
         </section>
 
         {{-- ── 3. GRADED ── --}}
-        <section class="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm">
+        <section class="max-md:hidden bg-white rounded-3xl p-6 border border-gray-100 shadow-sm">
             <h2 class="font-heading font-black text-lg text-gray-900 mb-4">Graded</h2>
             @forelse ($graded as $sa)
                 <div class="py-4 border-b border-gray-50 last:border-0">

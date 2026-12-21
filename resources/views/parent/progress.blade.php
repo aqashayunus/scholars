@@ -10,19 +10,10 @@
         {{-- ── PHONE (one block, so the hidden phone parts do not add space on bigger screens) ── --}}
         <div class="m-only flex flex-col gap-4">
             @include('parent.partials.mobile-child', ['route' => 'parent.progress'])
-            <section class="m-only m-list grid grid-cols-3 py-3 text-center">
-                <div class="px-1 flex flex-col justify-center">
-                    <span class="text-[20px] leading-tight font-bold text-gray-900">{{ count($childProgress) ? $overallProgress.'%' : '–' }}</span>
-                    <span class="m-row-sub">Overall</span>
-                </div>
-                <div class="px-1 flex flex-col justify-center border-l border-[#e3e7ef]">
-                    <span class="text-[20px] leading-tight font-bold text-gray-900">{{ count($childProgress) }}</span>
-                    <span class="m-row-sub">Subjects</span>
-                </div>
-                <div class="px-1 flex flex-col justify-center border-l border-[#e3e7ef]">
-                    <span class="text-[20px] leading-tight font-bold {{ count($needsAttention) > 0 ? 'text-[#8a5a00]' : 'text-gray-900' }}">{{ count($needsAttention) }}</span>
-                    <span class="m-row-sub">Below 70%</span>
-                </div>
+            <section class="m-only m-figs">
+                <div><b>{{ count($childProgress) ? $overallProgress.'%' : '–' }}</b><span>Overall</span></div>
+                <div><b>{{ count($childProgress) }}</b><span>Subjects</span></div>
+                <div><b>{{ count($needsAttention) }}</b><span>Below 70%</span></div>
             </section>
             <section class="m-only m-block">
                 <h2 class="m-sheet-title">Subjects</h2>
@@ -30,10 +21,11 @@
                     @forelse ($childProgress as $sub)
                         @php $flagged = in_array($sub, $needsAttention, true); @endphp
                         <div class="m-row">
+                            <x-mobile-tile :subject="$sub['subject']" />
                             <span class="m-row-body">
                                 <span class="m-row-title">{{ $sub['subject'] }}</span>
                                 <span class="m-row-sub">{{ $sub['quiz_avg'] !== null ? 'Quiz average '.$sub['quiz_avg'].'%' : 'No quiz results yet' }}</span>
-                                <span class="block mt-2 h-1.5 rounded-full bg-gray-100" aria-hidden="true"><span class="block h-1.5 rounded-full bg-[#1e40af]" style="width: {{ max(0, min(100, $sub['pct'])) }}%"></span></span>
+                                <span class="m-row-bar" aria-hidden="true"><span style="width: {{ max(0, min(100, $sub['pct'])) }}%"></span></span>
                             </span>
                             <span class="m-pill {{ $flagged ? 'm-pill--warn' : 'm-pill--info' }}">{{ $sub['pct'] }}%</span>
                         </div>

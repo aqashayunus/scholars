@@ -17,7 +17,7 @@
     <div x-show="show" 
          x-cloak
          @keydown.escape.window="closeModal()"
-         class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6"
+         class="m-greeting fixed inset-0 z-50 overflow-y-auto bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6"
          x-transition:enter="transition ease-out duration-300"
          x-transition:enter-start="opacity-0"
          x-transition:enter-end="opacity-100"
@@ -76,7 +76,7 @@
                     <button type="button" 
                             @click="closeModal()" 
                             class="text-xs font-bold uppercase tracking-widest text-gray-400 hover:text-gray-700 transition cursor-pointer">
-                        NO THANKS
+                        No thanks
                     </button>
 
                     <label class="inline-flex items-center gap-2 cursor-pointer text-[11px] text-gray-400 hover:text-gray-600 select-none">

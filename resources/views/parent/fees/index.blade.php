@@ -47,29 +47,27 @@
         @endphp
         @if($children->isNotEmpty())
         <div class="m-only flex flex-col gap-4" x-data="{ show: @js($phoneUnpaid->isNotEmpty() ? 'due' : 'all') }">
-            <section class="m-list p-4 flex flex-col gap-3" aria-label="To pay">
-                <div>
-                    <p class="m-row-sub">To pay</p>
-                    <p class="text-[28px] leading-tight font-bold {{ $phoneToPay > 0 ? 'text-gray-900' : 'text-emerald-700' }}">RM {{ number_format($phoneToPay, 2) }}</p>
-                    <p class="m-row-sub">
+            <section class="m-hero" aria-label="To pay">
+                    <p class="m-hero-label">To pay</p>
+                    <p class="m-hero-title">RM {{ number_format($phoneToPay, 2) }}</p>
+                    <p class="m-hero-meta">
                         @if($phoneUnpaid->count() === 1)
-                            {{ $phoneFirst->student->user->name ?? 'Your child' }}{{ $phoneFirst->due_date ? ', due '.$phoneFirst->due_date->format('D j M') : '' }}
+                            {{ \App\Support\ShortName::own($phoneFirst->student->user->name ?? 'Your child') }}{{ $phoneFirst->due_date ? ', due '.$phoneFirst->due_date->format('D j M') : '' }}
                         @elseif($phoneUnpaid->count() > 1)
                             {{ $phoneUnpaid->count() }} unpaid invoices. Open one to pay it.
                         @else
                             Nothing to pay right now
                         @endif
                     </p>
-                </div>
                 @if($phoneUnpaid->count() === 1)
-                    <a href="{{ route('parent.fees.show', $phoneFirst) }}" class="m-btn m-btn--primary">Pay RM {{ number_format($phoneFirst->outstanding_amount, 2) }}</a>
+                    <a href="{{ route('parent.fees.show', $phoneFirst) }}" class="m-hero-btn">Pay RM {{ number_format($phoneFirst->outstanding_amount, 2) }}</a>
                 @endif
             </section>
 
-            <div class="m-chips" role="group" aria-label="Show">
-                <button type="button" @click="show = 'due'" :class="show === 'due' && 'bg-primary'" :aria-pressed="show === 'due'">To pay {{ $phoneUnpaid->count() }}</button>
-                <button type="button" @click="show = 'paid'" :class="show === 'paid' && 'bg-primary'" :aria-pressed="show === 'paid'">Paid {{ $phoneInvoices->where('status', \App\Enums\InvoiceStatus::Paid)->count() }}</button>
-                <button type="button" @click="show = 'all'" :class="show === 'all' && 'bg-primary'" :aria-pressed="show === 'all'">All</button>
+            <div class="m-seg" style="--n: 3" role="group" aria-label="Show">
+                <button type="button" @click="show = 'due'" :aria-pressed="show === 'due'">To pay {{ $phoneUnpaid->count() }}</button>
+                <button type="button" @click="show = 'paid'" :aria-pressed="show === 'paid'">Paid {{ $phoneInvoices->where('status', \App\Enums\InvoiceStatus::Paid)->count() }}</button>
+                <button type="button" @click="show = 'all'" :aria-pressed="show === 'all'">All</button>
             </div>
 
             <div class="m-list">
@@ -86,17 +84,17 @@
                         $amount = $invoice->requiresPayment() ? $invoice->outstanding_amount : $invoice->total_amount;
                     @endphp
                     <a href="{{ route('parent.fees.show', $invoice) }}" class="m-row" x-show="show === 'all' || show === @js($group)">
+                        <x-mobile-tile icon="fee" :color="$invoice->requiresPayment() ? '#2f6fce' : '#1f8a43'" />
                         <span class="m-row-body">
-                            <span class="m-row-title">RM {{ number_format($amount, 2) }}</span>
+                            <span class="m-row-title">{{ $invoice->billing_period ?? $invoice->invoice_number }}</span>
                             <span class="m-row-sub">
                                 {{ collect([
-                                    $children->count() > 1 ? ($invoice->student->user->name ?? null) : null,
-                                    $invoice->billing_period ?? $invoice->invoice_number,
-                                    $invoice->due_date && $invoice->requiresPayment() ? 'due '.$invoice->due_date->format('j M Y') : null,
-                                ])->filter()->join(', ') }}
+                                    $children->count() > 1 ? \App\Support\ShortName::first($invoice->student->user->name ?? '') : null,
+                                    $invoice->due_date && $invoice->requiresPayment() ? ($children->count() > 1 ? 'due ' : 'Due ').$invoice->due_date->format('j M Y') : null,
+                                ])->filter()->join(', ') ?: $invoice->invoice_number }}
                             </span>
                         </span>
-                        <span class="m-pill {{ $pill }}">{{ $invoice->isPastDue() && $invoice->requiresPayment() ? 'Overdue' : $invoice->status_label }}</span>
+                        <span class="m-row-end"><b>RM {{ number_format($amount, 2) }}</b><span class="m-pill {{ $pill }}">{{ $invoice->isPastDue() && $invoice->requiresPayment() ? 'Overdue' : $invoice->status_label }}</span></span>
                     </a>
                 @empty
                     <p class="m-empty">No invoices yet. They appear here when your child's subject enrolment is confirmed.</p>

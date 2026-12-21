@@ -12,7 +12,7 @@
 
         {{-- ── Back Link ── --}}
         <a href="{{ auth()->check() && auth()->user()->isParent() ? route('parent.fees') : route('student.fees') }}"
-           class="{{ auth()->user()->isStudent() ? 'max-md:hidden' : '' }} inline-flex items-center gap-2 text-sm text-gray-500 hover:text-gray-900 font-medium transition-colors">
+           class="max-md:hidden inline-flex items-center gap-2 text-sm text-gray-500 hover:text-gray-900 font-medium transition-colors">
             ← Back to Invoices
         </a>
 
