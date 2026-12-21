@@ -198,7 +198,8 @@ class OverviewService
 
         $courses = $teacher->courses;
         $courseIds = $courses->pluck('id');
-        $totalStudents = $courses->sum(fn ($c) => $c->enrollments->count());
+        // A student in several of the teacher's classes counts once.
+        $totalStudents = $courses->flatMap(fn ($c) => $c->enrollments->pluck('student_id'))->unique()->count();
 
         $todaysClasses = LiveClass::where(function ($q) use ($courseIds, $teacher) {
             $q->taughtBy($teacher, $courseIds);
