@@ -4,12 +4,15 @@ namespace App\Services;
 
 use App\Enums\EnrollmentStatus;
 use App\Enums\InvoiceStatus;
+use App\Enums\StudentStatus;
 use App\Http\Controllers\Auth\StudentRegistrationController;
 use App\Models\Course;
 use App\Models\EmailAutomation;
+use App\Models\EmailAutomationExecution;
 use App\Models\Enrollment;
 use App\Models\FeeStructure;
 use App\Models\Invoice;
+use App\Models\LiveClass;
 use App\Models\Setting;
 use App\Models\Student;
 use App\Models\StudentRenewal;
@@ -46,55 +49,116 @@ class RenewalService
     // ── Invite / remind ──────────────────────────────────────────────────────
 
     /**
-     * Students who can be invited for the school year: with classes (active
-     * or paused) and no renewal row for that year yet.
+     * Students who can be invited for the school year: a working login, classes
+     * that are active or paused (not only finished ones), and not invited or
+     * answered for that year yet.
      *
      * @return Collection<int, Student>
      */
     public function invitable(SchoolYear $year): Collection
     {
         return Student::with('user')
-            ->whereHas('enrollments')
-            ->whereDoesntHave('renewals', fn ($q) => $q->where('school_year', $year->label))
-            ->whereHas('user', fn ($q) => $q->where('role', 'student'))
+            ->where('status', '!=', StudentStatus::Inactive->value)
+            ->whereHas('enrollments', fn ($q) => $q->where('status', '!=', EnrollmentStatus::Completed->value))
+            ->whereDoesntHave('renewals', fn ($q) => $q->where('school_year', $year->label)
+                ->where(fn ($q2) => $q2->whereNotNull('invited_at')->orWhere('status', '!=', StudentRenewal::INVITED)))
+            ->whereHas('user', fn ($q) => $q->where('role', 'student')->where('is_active', true))
             ->orderBy('id')
             ->get()
             ->values();
     }
 
-    /** @return int number invited */
-    public function inviteAll(SchoolYear $year): int
-    {
-        $n = 0;
-        foreach ($this->invitable($year) as $student) {
-            $renewal = StudentRenewal::create([
-                'student_id' => $student->id,
-                'school_year' => $year->label,
-                'status' => StudentRenewal::INVITED,
-                'invited_at' => now(),
-            ]);
-            $this->sendInvitation($renewal, $year, false);
-            $n++;
-        }
+    /**
+     * How long one click may spend sending. Emails can go out inside the
+     * request (QUEUE_CONNECTION=sync), and the server stops long requests, so
+     * the rest is left for the next click instead of being cut off half-way.
+     */
+    public const SEND_SECONDS = 20;
 
-        return $n;
+    /**
+     * Invite everyone who can be invited. A student only counts as invited once
+     * an email has gone out; the others stay "Not invited" for the next click.
+     *
+     * @return array{sent: int, failed: list<string>, left: int}
+     */
+    public function inviteAll(SchoolYear $year, int $seconds = self::SEND_SECONDS): array
+    {
+        return $this->sendEach($this->invitable($year), $seconds, function (Student $student) use ($year): bool {
+            $renewal = $this->ensureRenewal($student, $year);
+            if (! $this->sendInvitation($renewal, $year, false)) {
+                return false;
+            }
+            $renewal->forceFill(['invited_at' => now()])->save();
+
+            return true;
+        });
     }
 
-    /** @return int number reminded */
-    public function remindUnanswered(SchoolYear $year): int
+    /**
+     * Remind the invited families who have not answered, at most once a day each.
+     *
+     * @return array{sent: int, failed: list<string>, left: int}
+     */
+    public function remindUnanswered(SchoolYear $year, int $seconds = self::SEND_SECONDS): array
     {
-        $n = 0;
-        $renewals = StudentRenewal::with('student.user')
-            ->where('school_year', $year->label)
-            ->where('status', StudentRenewal::INVITED)
+        $students = Student::with('user')
+            ->whereHas('renewals', fn ($q) => $q->where('school_year', $year->label)
+                ->where('status', StudentRenewal::INVITED)
+                ->whereNotNull('invited_at')
+                ->where(fn ($q2) => $q2->whereNull('reminded_at')->orWhere('reminded_at', '<', now()->startOfDay())))
+            ->orderBy('id')
             ->get();
-        foreach ($renewals as $renewal) {
-            $this->sendInvitation($renewal, $year, true);
+
+        return $this->sendEach($students, $seconds, function (Student $student) use ($year): bool {
+            $renewal = $this->ensureRenewal($student, $year);
+            if (! $this->sendInvitation($renewal, $year, true)) {
+                return false;
+            }
             $renewal->forceFill(['reminded_at' => now()])->save();
-            $n++;
+
+            return true;
+        });
+    }
+
+    /**
+     * @param  Collection<int, Student>  $students
+     * @param  callable(Student): bool  $send
+     * @return array{sent: int, failed: list<string>, left: int}
+     */
+    private function sendEach(Collection $students, int $seconds, callable $send): array
+    {
+        $result = ['sent' => 0, 'failed' => [], 'left' => 0];
+        $stopAt = microtime(true) + $seconds;
+        foreach ($students as $student) {
+            if (microtime(true) >= $stopAt) {
+                $result['left']++;
+            } elseif ($send($student)) {
+                $result['sent']++;
+            } else {
+                $result['failed'][] = $student->user->name ?? 'Student #'.$student->id;
+            }
         }
 
-        return $n;
+        return $result;
+    }
+
+    /**
+     * Classes still to come before the school year starts, for students who have
+     * not confirmed yet. Confirming ends the current classes straight away, so
+     * these are the classes a family would miss by confirming now.
+     *
+     * @return array{count: int, last: ?Carbon}
+     */
+    public function classesBeforeStart(SchoolYear $year): array
+    {
+        $confirmed = StudentRenewal::where('school_year', $year->label)->where('status', StudentRenewal::CONFIRMED)->select('student_id');
+        $classes = LiveClass::where('status', '!=', 'cancelled')
+            ->where('scheduled_at', '>=', now())
+            ->where('scheduled_at', '<', $year->start)
+            ->whereIn('course_id', Enrollment::whereNotIn('status', Enrollment::ENDED)->whereNotIn('student_id', $confirmed)->select('course_id'));
+        $last = (clone $classes)->max('scheduled_at');
+
+        return ['count' => $classes->count(), 'last' => $last ? Carbon::parse($last) : null];
     }
 
     /** Email Settings automations used for the invitation and the reminder. */
@@ -107,14 +171,23 @@ class RenewalService
      * the wording or switch it off there). The student and linked parents
      * receive it; the button opens Manage Subscription.
      *
-     * @return bool whether at least one email was queued
+     * @return bool whether at least one email was sent (now or in an earlier attempt)
      */
     public function sendInvitation(StudentRenewal $renewal, SchoolYear $year, bool $isReminder): bool
     {
         $student = $renewal->student()->with(['user', 'parents'])->firstOrFail();
 
+        $automation = $isReminder ? self::AUTOMATION_REMIND : self::AUTOMATION_INVITE;
+        // One invitation per renewal; one reminder per renewal per day.
+        $key = $isReminder ? "renewal_remind_{$renewal->id}_".now()->toDateString() : "renewal_invite_{$renewal->id}";
+
+        // Sent before, but the request was cut off before it was recorded: do not send it twice.
+        if (EmailAutomationExecution::where('idempotency_key', $key)->where('status', 'success')->exists()) {
+            return true;
+        }
+
         $result = EmailAutomationService::trigger(
-            $isReminder ? self::AUTOMATION_REMIND : self::AUTOMATION_INVITE,
+            $automation,
             [
                 'student' => $student,
                 'school_year' => $year->label,
@@ -122,8 +195,7 @@ class RenewalService
                 'first_billing_month' => $year->firstMonthFor(now())->format('F Y'),
                 'subscription_url' => route('subscription.go', $student->id),
             ],
-            // One invitation per renewal; one reminder per renewal per day.
-            $isReminder ? "renewal_remind_{$renewal->id}_".now()->toDateString() : "renewal_invite_{$renewal->id}",
+            $key,
         );
 
         return $result === true || (is_array($result) && ($result['success'] ?? false));
@@ -162,14 +234,22 @@ class RenewalService
         return ['levels' => $levels, 'subjects' => $subjects, 'packages' => $packages];
     }
 
-    /** Suggested level for next year: one Form / Year up from the current one. */
-    public function suggestedLevel(Student $student): ?string
+    /**
+     * Suggested level for the school year: one Form / Year up from the current
+     * one, unless the child's age says the current level already is that year's
+     * (some families registered with next year's level).
+     */
+    public function suggestedLevel(Student $student, ?SchoolYear $year = null): ?string
     {
         $levels = StudentRegistrationController::REGISTRABLE_LEVELS;
         $current = trim((string) $student->level);
         $i = array_search($current, $levels, true);
         if ($i === false) {
             return null;
+        }
+        // Year 4 is the year a child turns 10, up to Form 5 at 17.
+        if ($year && $student->date_of_birth && $year->start->year - $student->date_of_birth->year - 10 === $i) {
+            return $current;
         }
         $next = $levels[$i + 1] ?? null;
 
@@ -318,7 +398,7 @@ class RenewalService
             'renewal' => $renewal,
             'state' => $state,
             'choices' => $state === 'form' ? $this->choices() : null,
-            'suggestedLevel' => $renewal?->level ?: $this->suggestedLevel($student),
+            'suggestedLevel' => $renewal?->level ?: $this->suggestedLevel($student, $year),
             'currentSubjectNames' => $student->activeEnrollments->map(fn ($e) => $e->course?->subject?->name)->filter()->values()->all(),
             'currentSubjects' => $student->activeEnrollments->map(fn ($e) => $e->course?->subject)->filter()->values(),
             'invoices' => $invoices,

@@ -6,6 +6,9 @@
         ? \App\Models\StudentRenewal::with(['student.user', 'student.parents', 'respondedBy'])->where('school_year', $sy->label)->orderBy('id')->get()
         : collect();
     $notInvited = $sy ? $renewalService->invitable($sy) : collect();
+    // An invitation that could not be emailed leaves a row, but the student still counts as not invited.
+    $renewalRows = $renewalRows->reject(fn ($r) => $r->status === \App\Models\StudentRenewal::INVITED && ! $r->invited_at)->values();
+    $classesLeft = $sy ? $renewalService->classesBeforeStart($sy) : ['count' => 0, 'last' => null];
     $statusCounts = $renewalRows->countBy('status');
     $unanswered = $statusCounts[\App\Models\StudentRenewal::INVITED] ?? 0;
     $rErr = $errors->getBag('renewals');
@@ -105,6 +108,13 @@
                 <a href="{{ route('admin.dashboard') }}#emailsettings" onclick="if(typeof switchTab==='function') switchTab('tab-emailsettings')"
                    class="font-semibold text-blue-600 hover:text-blue-800 shrink-0">Email Settings →</a>
             </div>
+
+            @if($classesLeft['count'] > 0)
+                <div class="text-xs rounded-xl px-4 py-2.5 border bg-amber-50 border-amber-200 text-amber-900" role="note">
+                    ⚠ {{ $classesLeft['count'] }} {{ \Illuminate\Support\Str::plural('class', $classesLeft['count']) }} still to come before the {{ $sy->label }} school year (last: {{ $classesLeft['last']->format('D j M, g:i A') }}).
+                    When a family confirms, their current classes end straight away, so they would miss these. Send the invitations after the last class.
+                </div>
+            @endif
 
             {{-- Status filter --}}
             <div class="flex flex-wrap items-center gap-1.5 text-xs font-semibold" role="group" aria-label="Filter by status">
@@ -253,6 +263,9 @@
                         </table>
                     </div>
                     <div class="px-6 py-4 border-t border-gray-100 space-y-3 shrink-0">
+                        @if($classesLeft['count'] > 0)
+                            <p class="text-xs text-amber-800">⚠ Classes are still scheduled until {{ $classesLeft['last']->format('D j M') }}. Families who confirm before then will miss them.</p>
+                        @endif
                         <label class="flex items-start gap-2 text-xs text-gray-800">
                             <input type="checkbox" name="confirm" value="1" required class="mt-0.5 rounded border-gray-300">
                             <span>Send {{ $notInvited->count() }} invitation(s) now.</span>

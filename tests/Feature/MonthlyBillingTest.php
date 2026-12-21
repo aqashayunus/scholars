@@ -173,7 +173,9 @@ class MonthlyBillingTest extends TestCase
     {
         $this->setUpYear('2026-12-27');
         $silent = $this->student();
-        $this->confirmed($silent, ['status' => StudentRenewal::INVITED]);
+        $this->confirmed($silent, ['status' => StudentRenewal::INVITED, 'invited_at' => '2026-12-10 10:00:00']);
+        $notAsked = $this->student(); // the email could not be sent
+        $this->confirmed($notAsked, ['status' => StudentRenewal::INVITED]);
         $yes = $this->student();
         $this->confirmed($yes);
 
@@ -184,6 +186,7 @@ class MonthlyBillingTest extends TestCase
         $this->assertCount(1, $paused);
         $this->assertSame(0, $silent->activeEnrollments()->count());
         $this->assertSame(1, $yes->activeEnrollments()->count());
+        $this->assertSame(1, $notAsked->activeEnrollments()->count());
     }
 
     public function test_the_daily_command_runs(): void

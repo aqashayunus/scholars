@@ -157,7 +157,9 @@ class MonthlyBillingService
         $paused = [];
         $renewals = StudentRenewal::with('student.user')
             ->where('school_year', $year->label)
-            ->whereIn('status', [StudentRenewal::INVITED, StudentRenewal::DECLINED])
+            // Never pause a family that was not asked (their invitation could not be sent).
+            ->where(fn ($q) => $q->where('status', StudentRenewal::DECLINED)
+                ->orWhere(fn ($q2) => $q2->where('status', StudentRenewal::INVITED)->whereNotNull('invited_at')))
             ->get();
         foreach ($renewals as $renewal) {
             if (! $renewal->student || ! $renewal->student->activeEnrollments()->exists()) {

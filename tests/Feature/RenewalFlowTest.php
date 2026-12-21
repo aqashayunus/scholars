@@ -8,6 +8,7 @@ use App\Models\EmailAutomation;
 use App\Models\EmailLog;
 use App\Models\Enrollment;
 use App\Models\Invoice;
+use App\Models\LiveClass;
 use App\Models\Setting;
 use App\Models\Student;
 use App\Models\StudentRenewal;
@@ -101,16 +102,96 @@ class RenewalFlowTest extends TestCase
         $this->assertNotNull($log->email_automation_id); // sent through the Email Settings automation
 
         // Inviting again does not duplicate.
-        $this->assertSame(0, app(RenewalService::class)->inviteAll(SchoolYear::current()));
+        $this->assertSame(['sent' => 0, 'failed' => [], 'left' => 0], app(RenewalService::class)->inviteAll(SchoolYear::current()));
     }
 
     public function test_invitation_is_not_sent_when_switched_off_in_email_settings(): void
     {
         EmailAutomation::where('key', RenewalService::AUTOMATION_INVITE)->update(['is_enabled' => false]);
 
-        $this->invite();
+        $result = app(RenewalService::class)->inviteAll(SchoolYear::current());
 
+        $this->assertSame([0, 1], [$result['sent'], count($result['failed'])]);
         $this->assertSame(0, EmailLog::count());
+
+        // Nothing went out, so the student can still be invited, exactly once, when it is switched on.
+        EmailAutomation::where('key', RenewalService::AUTOMATION_INVITE)->update(['is_enabled' => true]);
+        $this->invite();
+        $this->assertSame(2, EmailLog::count());
+    }
+
+    public function test_sending_stops_at_the_time_limit_and_continues_on_the_next_click(): void
+    {
+        $service = app(RenewalService::class);
+        $year = SchoolYear::current();
+
+        $this->assertSame(['sent' => 0, 'failed' => [], 'left' => 1], $service->inviteAll($year, 0));
+        $this->assertSame(0, StudentRenewal::count());
+        $this->assertSame(1, $service->inviteAll($year)['sent']);
+
+        // Cut off after the email went out but before it was recorded: recorded, not emailed again.
+        StudentRenewal::query()->update(['invited_at' => null]);
+        $this->assertSame(1, $service->inviteAll($year)['sent']);
+        $this->assertSame(2, EmailLog::count());
+
+        // At most one reminder a day.
+        $this->assertSame(1, $service->remindUnanswered($year)['sent']);
+        $this->assertSame(0, $service->remindUnanswered($year)['sent']);
+        $this->assertSame(4, EmailLog::count());
+    }
+
+    public function test_only_students_with_a_working_login_and_unfinished_classes_are_invited(): void
+    {
+        $service = app(RenewalService::class);
+        $invited = fn () => $service->invitable(SchoolYear::current())->pluck('id')->all();
+        $this->assertSame([$this->student->id], $invited());
+
+        $this->student->enrollments()->update(['status' => EnrollmentStatus::Dropped->value]); // paused: may come back
+        $this->assertSame([$this->student->id], $invited());
+        $this->student->enrollments()->update(['status' => EnrollmentStatus::Completed->value]);
+        $this->assertSame([], $invited());
+
+        $this->student->enrollments()->update(['status' => EnrollmentStatus::Active->value]);
+        $this->student->user->forceFill(['is_active' => false])->save();
+        $this->assertSame([], $invited());
+
+        $this->student->user->forceFill(['is_active' => true])->save();
+        $this->student->forceFill(['status' => 'inactive'])->save();
+        $this->assertSame([], $invited());
+    }
+
+    public function test_the_suggested_level_uses_the_childs_age(): void
+    {
+        $suggest = function (string $level, ?string $born): ?string {
+            $this->student->forceFill(['level' => $level, 'date_of_birth' => $born])->save();
+
+            return app(RenewalService::class)->suggestedLevel($this->student->fresh(), SchoolYear::current());
+        };
+
+        $this->assertSame('Form 5', $suggest('Form 4', null));         // no date of birth: one level up
+        $this->assertSame('Form 5', $suggest('Form 4', '2010-05-01')); // 17 in 2027
+        $this->assertSame('Form 4', $suggest('Form 4', '2011-05-01')); // 16 in 2027: registered with the 2027 level
+        $this->assertSame('Year 4', $suggest('Year 4', '2017-05-01'));
+        $this->assertSame('Form 5', $suggest('Form 4', '1990-01-01')); // impossible date: ignored
+        $this->assertNull($suggest('Form 5', '2009-05-01'));           // finished school
+    }
+
+    public function test_admin_is_warned_while_current_classes_are_still_to_come(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $course = $this->subjects['Form 4']['RF Maths']->courses()->first();
+        $class = LiveClass::create(['course_id' => $course->id, 'teacher_id' => $course->teacher_id, 'title' => 'Trial', 'scheduled_at' => '2026-12-26 09:00:00', 'duration_minutes' => 60]);
+        $left = fn () => app(RenewalService::class)->classesBeforeStart(SchoolYear::current())['count'];
+
+        $this->assertSame(1, $left());
+        $this->assertStringContainsString('Send the invitations after the last class.', (string) $this->actingAs($admin)->get(route('admin.dashboard'))->assertOk()->getContent());
+
+        $class->update(['status' => 'cancelled']);
+        $this->assertSame(0, $left());
+
+        $class->update(['status' => 'scheduled']);
+        Carbon::setTestNow('2026-12-26 12:00:00');
+        $this->assertSame(0, $left());
     }
 
     public function test_email_link_opens_manage_subscription_for_whoever_logs_in(): void

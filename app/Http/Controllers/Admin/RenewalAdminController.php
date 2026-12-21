@@ -54,9 +54,8 @@ class RenewalAdminController extends Controller
         if (! $year) {
             return $this->back()->with('error', 'Set up the school year first.');
         }
-        $n = $this->renewals->inviteAll($year);
 
-        return $this->back()->with('success', "{$n} invitation(s) sent for {$year->label}.");
+        return $this->sent($this->renewals->inviteAll($year), 'invitation', 'Send Invitations');
     }
 
     public function remind(): RedirectResponse
@@ -65,9 +64,8 @@ class RenewalAdminController extends Controller
         if (! $year) {
             return $this->back()->with('error', 'Set up the school year first.');
         }
-        $n = $this->renewals->remindUnanswered($year);
 
-        return $this->back()->with('success', "{$n} reminder(s) sent.");
+        return $this->sent($this->renewals->remindUnanswered($year), 'reminder', 'Send Reminder');
     }
 
     public function stop(Request $request, StudentRenewal $renewal): RedirectResponse
@@ -80,6 +78,21 @@ class RenewalAdminController extends Controller
         $last = $this->renewals->stopAfterThisMonth($renewal, $user);
 
         return $this->back()->with('success', ($renewal->student->user->name ?? 'Student').": billing stops after {$last->format('F Y')}.");
+    }
+
+    /** @param  array{sent: int, failed: list<string>, left: int}  $result */
+    private function sent(array $result, string $what, string $button): RedirectResponse
+    {
+        $msg = "{$result['sent']} student(s) sent the {$what}.";
+        if ($result['left'] > 0) {
+            $msg .= " {$result['left']} still to go: click {$button} again to continue.";
+        }
+        if ($result['failed'] !== []) {
+            $msg .= ' Not sent to '.count($result['failed']).': '.implode(', ', array_slice($result['failed'], 0, 10)).(count($result['failed']) > 10 ? '…' : '')
+                .'. Check their email addresses and Email Settings, then try again.';
+        }
+
+        return $this->back()->with($result['failed'] === [] ? 'success' : 'error', $msg);
     }
 
     private function back(): RedirectResponse

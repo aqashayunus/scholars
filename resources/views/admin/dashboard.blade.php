@@ -2746,7 +2746,7 @@
                         @php
                             $finRenewalYear = \App\Services\SchoolYear::current();
                             $finUnanswered = $finRenewalYear
-                                ? \App\Models\StudentRenewal::where('school_year', $finRenewalYear->label)->where('status', \App\Models\StudentRenewal::INVITED)->count()
+                                ? \App\Models\StudentRenewal::where('school_year', $finRenewalYear->label)->where('status', \App\Models\StudentRenewal::INVITED)->whereNotNull('invited_at')->count()
                                 : 0;
                         @endphp
                         @if($finUnanswered > 0)
