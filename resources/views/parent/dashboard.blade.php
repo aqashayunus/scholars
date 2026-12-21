@@ -167,7 +167,7 @@
             </div>
         @endif
 
-        <nav class="m-only m-actions" aria-label="Shortcuts">
+        <nav class="m-only m-shortcuts" aria-label="Shortcuts">
             <a href="{{ route('parent.fees') }}"><span><x-mobile-icon name="fee" /></span>Pay fees</a>
             <a href="{{ route('parent.classes', ['child_id' => $child?->id]) }}"><span><x-mobile-icon name="classes" /></span>Classes</a>
             <a href="{{ route('parent.tasks', ['child_id' => $child?->id]) }}"><span><x-mobile-icon name="tasks" /></span>Tasks</a>

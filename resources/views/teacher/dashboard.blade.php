@@ -30,35 +30,155 @@
             </div>
         </div>
 
-        {{-- ── PHONE: next class first ── --}}
-        @php $nextUp = collect($dashboardClasses ?? [])->first(); @endphp
-        <div class="m-only">
+        {{-- ── PHONE: next class, figures, shortcuts and what needs doing ── --}}
+        @php
+            $classItems = collect($dashboardClasses ?? []);
+            $nextUp = $classItems->first();
+            // Nothing left today: the next class on another day (its time is the main thing then).
+            $nextLater = ! $nextUp && ($upcomingClass ?? null) && $upcomingClass->getRawOriginal('status') !== 'cancelled' ? $upcomingClass : null;
+        @endphp
+        <div class="m-only flex flex-col gap-4">
             @if($nextUp)
-                <section x-data="teacherClassTimer({{ \Illuminate\Support\Js::from($nextUp) }})" x-show="!isPast" aria-label="Next class"
-                         class="rounded-[18px] bg-primary-900 p-[18px] text-white space-y-3">
-                    <div class="flex items-center justify-between gap-3">
-                        <span class="text-sm font-medium text-primary-100" x-text="isLive ? 'Class is live' : 'Next class'">Next class</span>
-                        <span class="rounded-full bg-accent px-2.5 py-1 text-[13px] font-bold text-[#241C00]" x-text="isLive ? 'Live now' : {{ \Illuminate\Support\Js::from($nextUp['schedule_text']) }}">{{ $nextUp['schedule_text'] }}</span>
-                    </div>
-                    <div>
-                        <h2 class="font-heading text-[22px] leading-snug font-bold break-words">{{ $nextUp['title'] }}</h2>
-                        <p class="mt-1 text-[15px] text-primary-100">{{ $nextUp['subtitle'] }}</p>
-                    </div>
+                <section x-data="teacherClassTimer({{ \Illuminate\Support\Js::from($nextUp) }})" x-show="!isPast" aria-label="Next class" class="m-hero">
+                    <p class="m-hero-label" x-text="isLive ? 'Live now' : (isStartingSoon ? 'Starting soon' : 'Next class')">Next class</p>
+                    <h2 class="m-hero-title font-heading">{{ $nextUp['title'] }}</h2>
+                    <p class="m-hero-meta"><span><x-mobile-icon name="clock" /> {{ $nextUp['subtitle'] }}</span></p>
                     <a href="{{ $nextUp['course_id'] ? route('teacher.classes.show', $nextUp['course_id']) : $nextUp['meeting_url'] }}"
-                       class="flex min-h-[48px] items-center justify-center rounded-xl text-base font-semibold"
-                       :class="canJoin ? 'bg-accent text-[#241C00]' : 'bg-white/20 text-white'"
-                       x-text="canJoin ? 'Join class' : 'Open class'">Open class</a>
+                       class="m-hero-btn" x-text="canJoin ? 'Join class' : 'Open class'">Open class</a>
+                </section>
+            @elseif($nextLater)
+                <section aria-label="Next class" class="m-hero">
+                    <p class="m-hero-label">Next class {{ $nextLater->scheduled_at->isTomorrow() ? 'tomorrow' : $nextLater->scheduled_at->format('l j M') }}</p>
+                    <h2 class="m-hero-title font-heading">{{ $nextLater->title }}</h2>
+                    <p class="m-hero-meta"><span><x-mobile-icon name="clock" /> {{ $nextLater->scheduled_at->format('g:i A') }}</span></p>
+                    <a href="{{ route('teacher.classes', ['tab' => 'upcoming']) }}" class="m-hero-btn">See scheduled classes</a>
                 </section>
             @else
-                <section class="rounded-[18px] bg-primary-900 p-[18px] text-white space-y-3">
-                    <h2 class="font-heading text-[20px] font-bold">No more classes today</h2>
-                    <a href="{{ route('teacher.classes') }}" class="flex min-h-[48px] items-center justify-center rounded-xl bg-white/20 text-base font-semibold">Schedule a class</a>
+                <section class="m-hero">
+                    <h2 class="m-hero-title font-heading">No more classes today</h2>
+                    <a href="{{ route('teacher.classes') }}" class="m-hero-btn">Schedule a class</a>
+                </section>
+            @endif
+
+            <div class="m-figs">
+                <a href="{{ route('teacher.tasks') }}"><b>{{ $pendingReviewCount ?? 0 }}</b><span>To mark</span></a>
+                <a href="{{ route('teacher.monitoring') }}"><b>{{ isset($attStats['pct']) ? $attStats['pct'].'%' : '–' }}</b><span>Attendance</span></a>
+                <a href="{{ route('teacher.students') }}"><b>{{ $totalStudents }}</b><span>{{ \Illuminate\Support\Str::plural('Student', $totalStudents) }}</span></a>
+            </div>
+
+            <nav class="m-shortcuts" aria-label="Shortcuts">
+                <a href="{{ route('teacher.tasks') }}"><span><x-mobile-icon name="plus" /></span>New task</a>
+                <a href="{{ route('teacher.classes', ['tab' => 'past']) }}"><span><x-mobile-icon name="check" /></span>Attendance</a>
+                <a href="{{ route('teacher.materials') }}"><span><x-mobile-icon name="book" /></span>Materials</a>
+                <button type="button" onclick="document.getElementById('chat-fab')?.click()"><span><x-mobile-icon name="chat" /></span>Message</button>
+            </nav>
+
+            @if($classItems->count() > 1)
+                <section class="m-block">
+                    <div class="flex items-center justify-between gap-3">
+                        <h2 class="m-sheet-title">Later today</h2>
+                        <a href="{{ route('teacher.timetable') }}" class="m-link">Timetable</a>
+                    </div>
+                    <div class="m-list">
+                        @foreach($classItems->skip(1) as $item)
+                            <a href="{{ $item['course_id'] ? route('teacher.classes.show', $item['course_id']) : $item['meeting_url'] }}" class="m-row"
+                               x-data="teacherClassTimer({{ \Illuminate\Support\Js::from($item) }})" x-show="!isPast">
+                                <x-mobile-tile :subject="$item['subtitle']" />
+                                <span class="m-row-body">
+                                    <span class="m-row-title">{{ $item['title'] }}</span>
+                                    <span class="m-row-sub">{{ $item['subtitle'] }}</span>
+                                </span>
+                                <span class="m-pill m-pill--good" x-show="isLive" x-cloak>Live</span>
+                            </a>
+                        @endforeach
+                    </div>
+                </section>
+            @endif
+
+            @if(count($pendingReviews ?? []))
+                <section class="m-block">
+                    <div class="flex items-center justify-between gap-3">
+                        <h2 class="m-sheet-title">To mark</h2>
+                        <a href="{{ route('teacher.tasks') }}" class="m-link">See all</a>
+                    </div>
+                    <div class="m-list">
+                        @foreach($pendingReviews as $sub)
+                            <a href="{{ route('teacher.tasks') }}" class="m-row">
+                                <x-mobile-tile icon="tasks" color="#b95a00" />
+                                <span class="m-row-body">
+                                    <span class="m-row-title">{{ $sub->assignment->title ?? 'Assignment' }}</span>
+                                    <span class="m-row-sub">{{ $sub->student->user->name ?? 'Student' }}</span>
+                                </span>
+                                <span class="m-row-end"><small>{{ $sub->submitted_at?->diffForHumans(short: true) }}</small></span>
+                            </a>
+                        @endforeach
+                    </div>
+                </section>
+            @endif
+
+            @if(count($attentionStudents ?? []))
+                <section class="m-block">
+                    <div class="flex items-center justify-between gap-3">
+                        <h2 class="m-sheet-title">Needs attention</h2>
+                        <a href="{{ route('teacher.monitoring') }}" class="m-link">See all</a>
+                    </div>
+                    <div class="m-list">
+                        @foreach(array_slice($attentionStudents, 0, 4) as $st)
+                            <a href="{{ route('teacher.monitoring') }}" class="m-row">
+                                <span class="m-avatar">{{ $initialsOf($st['name']) }}</span>
+                                <span class="m-row-body">
+                                    <span class="m-row-title">{{ $st['name'] }}</span>
+                                    <span class="m-row-sub">{{ $st['issue'] ?? $st['subject'].', '.$st['class'] }}</span>
+                                </span>
+                                <span class="m-pill {{ $st['category'] === 'intervention' ? 'm-pill--bad' : 'm-pill--warn' }}">{{ $st['category'] === 'intervention' ? 'Help' : 'Watch' }}</span>
+                            </a>
+                        @endforeach
+                    </div>
+                </section>
+            @endif
+
+            @if(count($catchUpStudents ?? []))
+                <section class="m-block">
+                    <h2 class="m-sheet-title">Missed a class this month</h2>
+                    <div class="m-list">
+                        @foreach($catchUpStudents as $abs)
+                            <a href="{{ route('teacher.classes.show', ['id' => $abs->liveClass->course_id, 'session_id' => $abs->live_class_id]) }}" class="m-row">
+                                <span class="m-avatar">{{ $initialsOf($abs->student->user->name ?? 'Student') }}</span>
+                                <span class="m-row-body">
+                                    <span class="m-row-title">{{ $abs->student->user->name ?? 'Student' }}</span>
+                                    <span class="m-row-sub">{{ $abs->liveClass->title }}</span>
+                                </span>
+                                <span class="m-row-end"><small>{{ $abs->liveClass->scheduled_at->format('D j M') }}</small></span>
+                            </a>
+                        @endforeach
+                    </div>
+                </section>
+            @endif
+
+            @if($recentAssignments->isNotEmpty())
+                <section class="m-block">
+                    <div class="flex items-center justify-between gap-3">
+                        <h2 class="m-sheet-title">Recent tasks</h2>
+                        <a href="{{ route('teacher.tasks') }}" class="m-link">See all</a>
+                    </div>
+                    <div class="m-list">
+                        @foreach($recentAssignments as $asgn)
+                            <a href="{{ route('teacher.tasks') }}" class="m-row">
+                                <x-mobile-tile icon="tasks" color="#2f6fce" />
+                                <span class="m-row-body">
+                                    <span class="m-row-title">{{ $asgn->title }}</span>
+                                    <span class="m-row-sub">{{ $asgn->dueAt() ? 'Due '.$asgn->dueAt()->format('D j M, g:i A') : 'No due date' }}</span>
+                                </span>
+                                <span class="m-pill {{ $asgn->isPastDue() ? '' : 'm-pill--info' }}">{{ $asgn->isPastDue() ? 'Closed' : 'Active' }}</span>
+                            </a>
+                        @endforeach
+                    </div>
                 </section>
             @endif
         </div>
 
         {{-- ── 1. KPI SUMMARY CARDS ── --}}
-        <div class="m-stats grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="max-md:hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
 
             {{-- Classes Today --}}
             <a href="{{ route('teacher.classes') }}" class="bg-white rounded-3xl p-4 border border-gray-100 shadow-sm flex items-center gap-3 hover:shadow-md transition-all">
@@ -110,10 +230,10 @@
         </div>
 
         {{-- ── 2. MIDDLE ROW ── --}}
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="max-md:hidden grid grid-cols-1 lg:grid-cols-2 gap-6">
 
-            {{-- Today's Classes (phones: only when there is more than the one shown at the top) --}}
-            <div class="{{ count($dashboardClasses ?? []) > 1 ? '' : 'max-md:hidden' }} bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden">
+            {{-- Today's Classes --}}
+            <div class="bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden">
                 <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between gap-3">
                     <div>
                         <h3 class="font-heading font-extrabold text-base text-gray-900">Today's Classes</h3>
@@ -243,7 +363,7 @@
                     <p class="text-[11px] text-gray-400 font-medium">Shortcuts to everyday tasks</p>
                 </div>
 
-                <div class="p-4 grid grid-cols-2 gap-3 max-sm:gap-2 text-xs">
+                <div class="p-4 grid grid-cols-2 gap-3 text-xs">
                     <a href="{{ route('teacher.materials') }}" class="p-3 rounded-2xl border border-gray-100 hover:bg-gray-50 hover:shadow-sm flex items-center gap-3 transition-all">
                         <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-blue-500/20">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
@@ -289,7 +409,7 @@
         </div>
 
         {{-- ── 3. BOTTOM ROW ── --}}
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="max-md:hidden grid grid-cols-1 lg:grid-cols-2 gap-6">
 
             {{-- Recent Assignments --}}
             <div class="bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden">

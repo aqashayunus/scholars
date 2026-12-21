@@ -1,9 +1,9 @@
 /* ─────────────────────────────────────────────────────────────────────────
-   Student and parent portals on phones: the iOS-style look (21 Dec 2026).
+   Student, parent and teacher portals on phones: the iOS-style look (21 Dec 2026).
 
    Sits on top of mobile-portal.css and applies only below 768px AND inside
    <body class="m-portal m-app">, so tablets, computers and the other
-   portals keep their own look. m-student / m-parent only set the colour.
+   portals keep their own look. m-student / m-parent / m-teacher only set the colour.
 
    Loaded on its own (vite.config.js), not from app.css: @apply there would
    copy every rule that names a class it applies.
@@ -31,6 +31,7 @@
         font-family: var(--m-font); font-size: 17px; line-height: 1.4; letter-spacing: -0.012em;
     }
     body.m-parent { --m-blue: #1e3a8a; --m-navy: #1e3a8a; --m-tint: #e6ebf8; }
+    body.m-teacher { --m-blue: #0b6170; --m-navy: #0b6170; --m-tint: #e2f0f2; }
     .m-app :is(h1, h2, h3, h4, h5, h6, .font-heading, .font-stats, button, input, select, textarea),
     .m-app .olympia-timetable-wrapper,
     .m-app .olympia-timetable-wrapper * { font-family: var(--m-font) !important; }
@@ -121,7 +122,7 @@
     .m-app main .h-64 .w-full[style*='height'] { max-width: 72px; border-radius: 8px 8px 0 0; }
 
     /* ── Buttons: 50px pills, 17px ── */
-    .m-app main :is(button, a)[class*='py-'][class*=' bg-']:not(.m-chips *, .m-seg *, .olympia-timetable-wrapper *),
+    .m-app main :is(button, a)[class*='py-'][class*=' bg-']:not(.m-chips *, .m-seg *, .m-marks *, .olympia-timetable-wrapper *),
     .m-app .m-btn, .m-app .m-hero-btn {
         min-height: 50px; padding-left: 20px; padding-right: 20px; border: 0; border-radius: 999px; box-shadow: none;
         font-size: 17px; font-weight: 600; transition: transform 0.15s;
@@ -370,11 +371,11 @@
     .m-figs .is-bad { color: var(--m-bad); }
 
     /* Four shortcuts */
-    .m-actions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-    .m-actions > * { display: flex; flex-direction: column; align-items: center; gap: 7px; font-size: 13px; color: var(--m-ink); transition: transform 0.15s; }
-    .m-actions > *:active { transform: scale(0.95); }
-    .m-actions span { width: 56px; height: 56px; border-radius: 999px; display: grid; place-items: center; background: #fff; color: var(--m-blue); }
-    .m-actions svg { width: 23px; height: 23px; }
+    .m-shortcuts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+    .m-shortcuts > * { display: flex; flex-direction: column; align-items: center; gap: 7px; font-size: 13px; color: var(--m-ink); transition: transform 0.15s; }
+    .m-shortcuts > *:active { transform: scale(0.95); }
+    .m-shortcuts span { width: 56px; height: 56px; border-radius: 999px; display: grid; place-items: center; background: #fff; color: var(--m-blue); }
+    .m-shortcuts svg { width: 23px; height: 23px; }
 
     .m-rings a.is-plain b { color: var(--m-ink); }
     .m-app .m-row-bar { display: block; height: 6px; margin-top: 8px; border-radius: 9px; background: var(--m-fill); }
@@ -410,4 +411,55 @@
     .m-app #chat-widget .space-y-2 > button { border: 0; border-radius: 18px; box-shadow: none; }
     .m-app #chat-widget .space-y-2 > button p { font-size: 14px; color: var(--m-sub); }
     .m-app #chat-widget .space-y-2 > button p:first-child { font-size: 17px; color: var(--m-ink); }
+}
+
+/* ── Teacher portal ── */
+@media (max-width: 767.98px) {
+    .m-teacher main .m-stats:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .m-teacher main .m-stats:has(> :nth-child(3):last-child) > * { padding: 14px 13px; }
+    .m-teacher main .m-stats:has(> :nth-child(3):last-child) p:last-child:not(.font-black) { display: none; }
+    .m-teacher main .m-stats p.font-black { color: var(--m-ink) !important; }
+
+    /* Search box and filter button on the grey page */
+    .m-teacher main .m-plain .m-filters input[type='text'] { border: 0; border-radius: 999px; background-color: var(--m-fill) !important; }
+    .m-app .m-filter-btn { width: 50px; height: 50px; border: 0; border-radius: 999px; color: var(--m-blue); }
+
+    .m-teacher main :is([class~='bg-primary-950'], [class~='bg-primary-800'], .btn-primary) { background-color: var(--m-blue); }
+    .m-teacher main .btn-primary { min-height: 44px; border-radius: 999px; }
+    .m-teacher main .m-chips [class~='bg-primary-800'] { background-color: rgb(255 255 255 / 0.22); }
+    .m-teacher main button[title='Change profile picture'] { display: grid; place-items: center; width: 44px; height: 44px; right: -22px; bottom: -14px; border-radius: 999px; }
+    .m-teacher main .space-y-6 > .max-md\:hidden:first-child + * { margin-top: 0; }
+    .m-teacher main [class*='bg-gradient-to-'] :is(.text-primary-200, .text-primary-300) { color: #fff; }
+
+    /* Notices and boxes: white cards */
+    .m-teacher main div[class*='bg-amber-50/40'],
+    .m-teacher main div[class*='bg-blue-50/'].rounded-3xl { background: #fff; border: 0; border-radius: 18px; }
+    .m-teacher main div[class*='bg-amber-50/40'] > .space-y-3 > .bg-white { padding: 12px 0; border-radius: 0; }
+    .m-teacher main .text-purple-600, .m-teacher main .text-purple-700 { color: var(--m-ink); }
+    .m-teacher main .aspect-video .text-indigo-200 { display: none; } /* the subject is on the label already */
+
+    .m-app .olympia-timetable-wrapper button:is([title='Previous'], [title='Next']) { min-width: 40px; min-height: 40px; display: grid; place-items: center; }
+
+    /* Present, Late, Absent, Excused: nothing is lit until the teacher chooses */
+    .m-teacher main .m-marks { padding: 3px; border: 0; border-radius: 999px; background: #fff; }
+    .m-teacher main .m-marks > button[type='button'] { min-height: 44px; padding: 0; border-radius: 999px; font-size: 14px; }
+    .m-teacher main .m-marks > button[type='button'][aria-pressed='false'] { background: none; font-weight: 400; color: var(--m-ink); }
+    .m-teacher main .m-marks > button[type='button'][aria-pressed='true'].bg-emerald-600 { background: var(--m-good); }
+    .m-teacher main .m-marks > button[type='button'][aria-pressed='true'].bg-amber-500 { background: var(--m-warn); }
+    .m-teacher main .m-marks > button[type='button'][aria-pressed='true'].bg-red-600 { background: var(--m-bad); }
+
+    .m-teacher main .m-seg--grey { background: var(--m-fill); border-radius: 999px; }
+    .m-teacher main .m-seg--grey > button[aria-pressed] { min-height: 44px; padding: 0 4px; border-radius: 999px; background: none; font-size: 14px; color: var(--m-ink); }
+    .m-teacher main .m-seg--grey > button[aria-pressed='false'] { font-weight: 400; }
+
+    .m-teacher main [class~='from-white'][class*='bg-gradient-to-'] { background: var(--m-page); border: 0; border-radius: 18px; }
+
+    /* Pop-ups: a full-size close button and file picker */
+    .m-app main .fixed.inset-0.flex .border-b > button[type='button']:last-child:not([class*=' bg-']) { flex: none; min-width: 44px; min-height: 44px; margin: -6px -10px -6px 0; }
+    .m-app main input[type='file']::file-selector-button { margin-right: 12px; padding: 8px 14px; border: 0; border-radius: 999px; background: var(--m-fill); color: var(--m-ink); font: 600 14px var(--m-font); }
+    .m-teacher main .btn-secondary { min-height: 44px; border: 0; border-radius: 999px; background: var(--m-fill); color: var(--m-ink); }
+    .m-teacher main .fixed.inset-0 button.underline { min-height: 44px; }
+    .m-teacher main div.bg-gray-50.rounded-2xl input[type='text'] { background-color: #fff !important; }
+    .m-teacher main .fixed.inset-0 .rounded-full:is(.bg-blue-900, .bg-primary-900) { background: #6d6d74; }
+    .m-teacher main .olympia-timetable-wrapper .fixed.inset-0 button[type='submit'] { border-radius: 999px; }
 }

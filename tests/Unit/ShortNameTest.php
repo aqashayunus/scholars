@@ -28,4 +28,22 @@ class ShortNameTest extends TestCase
         $this->assertSame($first, ShortName::first($name));
         $this->assertSame($own, ShortName::own($name));
     }
+
+    public static function teachers(): array
+    {
+        return [
+            ['CIKGU AISYAH SOFIA BINTI ALI', 'Cikgu Aisyah'],
+            ['Dr. Tan Mei Ling', 'Dr. Tan'],
+            ['MOHAN RAJ', 'Mohan'],
+            ['Cikgu', 'Cikgu'],
+            ['Drake Lim', 'Drake'],
+            [null, ''],
+        ];
+    }
+
+    #[DataProvider('teachers')]
+    public function test_teachers_keep_their_title(?string $name, string $expected): void
+    {
+        $this->assertSame($expected, ShortName::teacher($name));
+    }
 }

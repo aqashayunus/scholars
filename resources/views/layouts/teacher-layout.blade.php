@@ -5,11 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $title ?? 'Teacher Dashboard' }} | Olympian Scholars</title>
-    <style>[x-cloak] { display: none !important; }</style>
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <style>
+        [x-cloak] { display: none !important; }
+        /* Phones: the next page fades in while the tab bar stays in place */
+        @media (max-width: 767.98px) and (prefers-reduced-motion: no-preference) { @@view-transition { navigation: auto; } }
+    </style>
+    @vite(['resources/css/app.css', 'resources/css/mobile-app.css', 'resources/js/app.js'])
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 </head>
-<body class="m-portal bg-surface text-charcoal" x-data="{ sidebarOpen: window.innerWidth >= 1024, mobileMenuOpen: false }">
+<body class="m-portal m-app m-teacher bg-surface text-charcoal" x-data="{ sidebarOpen: window.innerWidth >= 1024, mobileMenuOpen: false }">
 
 <div class="flex min-h-screen relative overflow-x-hidden">
 

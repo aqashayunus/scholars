@@ -256,7 +256,7 @@
                             @endforelse
                         </div>
 
-                        <div class="pt-2 text-center">
+                        <div class="max-md:hidden pt-2 text-center">
                             <a href="{{ route('teacher.students') }}" class="py-2.5 px-6 bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 font-extrabold text-xs rounded-xl inline-block transition-colors shadow-3xs">
                                 View All Students
                             </a>
@@ -292,13 +292,14 @@
                                 @endphp
                                 <div>
                                     <div class="flex justify-between mb-1.5">
-                                        <span class="text-gray-800">{{ $c['level'] }} {{ $c['subject'] }} ({{ $c['title'] }})</span>
+                                        <span class="max-md:hidden text-gray-800">{{ $c['level'] }} {{ $c['subject'] }} ({{ $c['title'] }})</span>
+                                        <span class="md:hidden text-gray-800">{{ $c['subject'] }}@unless(\Illuminate\Support\Str::contains($c['subject'], $c['title'], true)) ({{ $c['title'] }})@endunless</span>
                                         <span class="{{ $textColor }} font-black">{{ $progress }}%</span>
                                     </div>
                                     <div class="w-full bg-gray-100 rounded-full h-2 overflow-hidden">
                                         <div class="{{ $barColor }} h-2 rounded-full transition-all duration-500" style="width: {{ max(4, $progress) }}%"></div>
                                     </div>
-                                    <div class="flex justify-between mt-1 text-[10px] text-gray-400 font-semibold">
+                                    <div class="flex max-md:flex-col justify-between mt-1 text-[10px] text-gray-400 font-semibold">
                                         <span>{{ $c['enrolled'] }} enrolled students</span>
                                         <span>{{ $c['tasks_count'] }} task(s) assigned • {{ $c['att_pct'] === null ? 'no attendance yet' : $c['att_pct'].'% attendance' }}</span>
                                     </div>

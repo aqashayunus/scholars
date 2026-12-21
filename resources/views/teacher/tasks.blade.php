@@ -447,7 +447,7 @@
                 <div class="m-list" x-show="filteredTasks.length > 0">
                     <template x-for="tk in filteredTasks" :key="tk.id">
                         <button type="button" class="m-row" @click="openTask = tk">
-                            <span class="m-avatar m-avatar--square"><x-mobile-icon name="tasks" /></span>
+                            <span class="m-tile" :style="'--tile: ' + ({ Quiz: '#b95a00', Exam: '#cc3a30', Assessment: '#8a43b5' }[tk.type] || '#2f6fce')"><x-mobile-icon name="tasks" /></span>
                             <span class="m-row-body">
                                 <span class="m-row-title" x-text="tk.name"></span>
                                 <span class="m-row-sub" x-text="tk.subject"></span>
@@ -575,11 +575,11 @@
                 </div>
 
                 {{-- Type Switcher Sub-Tabs --}}
-                <div class="flex gap-2 p-1 bg-gray-100 rounded-2xl text-xs font-extrabold">
-                    <button type="button" @click="createTab = 'assignment'" :class="createTab === 'assignment' ? 'bg-white text-gray-900 shadow-2xs' : 'text-gray-500'" class="flex-1 py-2 rounded-xl transition-all cursor-pointer text-center">Assignment</button>
-                    <button type="button" @click="createTab = 'quiz'" :class="createTab === 'quiz' ? 'bg-white text-gray-900 shadow-2xs' : 'text-gray-500'" class="flex-1 py-2 rounded-xl transition-all cursor-pointer text-center">Quiz</button>
-                    <button type="button" @click="createTab = 'assessment'" :class="createTab === 'assessment' ? 'bg-white text-gray-900 shadow-2xs' : 'text-gray-500'" class="flex-1 py-2 rounded-xl transition-all cursor-pointer text-center">Assessment</button>
-                    <button type="button" @click="createTab = 'exam'" :class="createTab === 'exam' ? 'bg-white text-gray-900 shadow-2xs' : 'text-gray-500'" class="flex-1 py-2 rounded-xl transition-all cursor-pointer text-center">Exam</button>
+                <div style="--n: 4" class="m-seg m-seg--grey flex gap-2 p-1 bg-gray-100 rounded-2xl text-xs font-extrabold">
+                    <button type="button" @click="createTab = 'assignment'" :aria-pressed="createTab === 'assignment'" :class="createTab === 'assignment' ? 'bg-white text-gray-900 shadow-2xs' : 'text-gray-500'" class="flex-1 py-2 rounded-xl transition-all cursor-pointer text-center">Assignment</button>
+                    <button type="button" @click="createTab = 'quiz'" :aria-pressed="createTab === 'quiz'" :class="createTab === 'quiz' ? 'bg-white text-gray-900 shadow-2xs' : 'text-gray-500'" class="flex-1 py-2 rounded-xl transition-all cursor-pointer text-center">Quiz</button>
+                    <button type="button" @click="createTab = 'assessment'" :aria-pressed="createTab === 'assessment'" :class="createTab === 'assessment' ? 'bg-white text-gray-900 shadow-2xs' : 'text-gray-500'" class="flex-1 py-2 rounded-xl transition-all cursor-pointer text-center">Assessment</button>
+                    <button type="button" @click="createTab = 'exam'" :aria-pressed="createTab === 'exam'" :class="createTab === 'exam' ? 'bg-white text-gray-900 shadow-2xs' : 'text-gray-500'" class="flex-1 py-2 rounded-xl transition-all cursor-pointer text-center">Exam</button>
                 </div>
 
                 {{-- Form Error Banner --}}

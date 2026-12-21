@@ -6,7 +6,8 @@
     $isAdmin  = $me->isAdmin();
     $isParent = $me->isParent();
     $isStudent = $me->isStudent();
-    $phoneLook = $isStudent || $isParent; // these portals have their own phone heading
+    $isTeacher = $me->isTeacher();
+    $phoneLook = $isStudent || $isParent || $isTeacher; // these portals have their own phone heading
 
     $urls = [
         'unread'          => route('chat.unread-count'),
@@ -322,10 +323,10 @@
             </div>
             @endif
 
-            {{-- Phone, student: which people --}}
-            @if($isStudent)
+            {{-- Phone, student and teacher: which people --}}
+            @if($isStudent || $isTeacher)
             <div class="m-only m-seg m-chat-seg" style="--n: 4" role="group" aria-label="Show">
-                @foreach(['' => 'All', 'teacher' => 'Teachers', 'parent' => 'Family', 'admin' => 'Support'] as $roleKey => $roleLabel)
+                @foreach($isTeacher ? ['' => 'All', 'student' => 'Students', 'parent' => 'Parents', 'admin' => 'Support'] : ['' => 'All', 'teacher' => 'Teachers', 'parent' => 'Family', 'admin' => 'Support'] as $roleKey => $roleLabel)
                     <button type="button" @click="contactRole = '{{ $roleKey }}'" :aria-pressed="contactRole === '{{ $roleKey }}'">{{ $roleLabel }}</button>
                 @endforeach
             </div>

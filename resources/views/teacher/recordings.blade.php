@@ -296,9 +296,9 @@
                     {{-- Video Source --}}
                     <div class="space-y-3 text-xs">
                         <h4 class="font-heading font-black text-xs text-gray-400 uppercase tracking-wider">2. Video Source</h4>
-                        <div class="flex items-center gap-2 p-1 bg-gray-100 rounded-xl">
-                            <button type="button" @click="videoUploadType = 'url'" :class="videoUploadType === 'url' ? 'bg-white text-blue-600 shadow-2xs font-extrabold' : 'text-gray-600'" class="flex-1 py-1.5 text-center rounded-lg transition-all text-xs cursor-pointer">Video Link (Google Drive / YouTube / Vimeo)</button>
-                            <button type="button" @click="videoUploadType = 'file'" :class="videoUploadType === 'file' ? 'bg-white text-blue-600 shadow-2xs font-extrabold' : 'text-gray-600'" class="flex-1 py-1.5 text-center rounded-lg transition-all text-xs cursor-pointer">Upload MP4 Video File</button>
+                        <div style="--n: 2" class="m-seg m-seg--grey flex items-center gap-2 p-1 bg-gray-100 rounded-xl">
+                            <button type="button" @click="videoUploadType = 'url'" :aria-pressed="videoUploadType === 'url'" :class="videoUploadType === 'url' ? 'bg-white text-blue-600 shadow-2xs font-extrabold' : 'text-gray-600'" class="flex-1 py-1.5 text-center rounded-lg transition-all text-xs cursor-pointer">Video Link<span class="max-md:hidden"> (Google Drive / YouTube / Vimeo)</span></button>
+                            <button type="button" @click="videoUploadType = 'file'" :aria-pressed="videoUploadType === 'file'" :class="videoUploadType === 'file' ? 'bg-white text-blue-600 shadow-2xs font-extrabold' : 'text-gray-600'" class="flex-1 py-1.5 text-center rounded-lg transition-all text-xs cursor-pointer">Upload MP4<span class="max-md:hidden"> Video File</span></button>
                         </div>
 
                         <div x-show="videoUploadType === 'url'" class="space-y-2">

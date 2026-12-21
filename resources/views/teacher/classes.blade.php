@@ -175,20 +175,110 @@
 
         {{-- ── 2. TABS + LISTS (one card, like the Tasks table) ── --}}
         <div class="m-plain max-md:!overflow-visible bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden">
-            <div class="m-chips tab-scroll px-6 pt-5 border-b border-gray-100 flex flex-wrap gap-5 text-xs font-extrabold">
-                <button @click="activeTab = 'courses'" :class="activeTab === 'courses' ? 'text-blue-600 border-b-2 border-blue-600' : 'text-gray-500 hover:text-gray-900 border-b-2 border-transparent'" class="pb-3 transition-colors cursor-pointer">
+            <div class="m-chips m-seg tab-scroll px-6 pt-5 border-b border-gray-100 flex flex-wrap gap-5 text-xs font-extrabold" style="--n: 3">
+                <button @click="activeTab = 'courses'" :aria-pressed="activeTab === 'courses'" :class="activeTab === 'courses' ? 'text-blue-600 border-b-2 border-blue-600' : 'text-gray-500 hover:text-gray-900 border-b-2 border-transparent'" class="pb-3 transition-colors cursor-pointer">
                     <span class="max-md:hidden">Course Sections & Tasks</span><span class="md:hidden">My classes</span> ({{ $teacher->courses->count() }})
                 </button>
-                <button @click="activeTab = 'upcoming'" :class="activeTab === 'upcoming' ? 'text-blue-600 border-b-2 border-blue-600' : 'text-gray-500 hover:text-gray-900 border-b-2 border-transparent'" class="pb-3 transition-colors cursor-pointer">
+                <button @click="activeTab = 'upcoming'" :aria-pressed="activeTab === 'upcoming'" :class="activeTab === 'upcoming' ? 'text-blue-600 border-b-2 border-blue-600' : 'text-gray-500 hover:text-gray-900 border-b-2 border-transparent'" class="pb-3 transition-colors cursor-pointer">
                     <span class="max-md:hidden">Scheduled Live Sessions</span><span class="md:hidden">Scheduled</span> ({{ $upcomingClasses->count() }})
                 </button>
-                <button @click="activeTab = 'past'" :class="activeTab === 'past' ? 'text-blue-600 border-b-2 border-blue-600' : 'text-gray-500 hover:text-gray-900 border-b-2 border-transparent'" class="pb-3 transition-colors cursor-pointer">
+                <button @click="activeTab = 'past'" :aria-pressed="activeTab === 'past'" :class="activeTab === 'past' ? 'text-blue-600 border-b-2 border-blue-600' : 'text-gray-500 hover:text-gray-900 border-b-2 border-transparent'" class="pb-3 transition-colors cursor-pointer">
                     <span class="max-md:hidden">Past Sessions</span><span class="md:hidden">Past</span>
                 </button>
             </div>
 
+            {{-- ── PHONE: one row per class; a session opens its details and actions ── --}}
+            @php
+                $subjectOf = fn ($course) => $course?->subject?->display_name ?? trim(($course?->level ?? '').' '.($course?->subject?->name ?? ''));
+                $sessionRow = fn ($lc, bool $past) => [
+                    'title' => $lc->title,
+                    'subject' => $subjectOf($lc->course),
+                    'when' => $lc->scheduled_at->format('l j F, g:i A'),
+                    'minutes' => (int) ($lc->duration_minutes ?: 60),
+                    'id' => $lc->id,
+                    'past' => $past,
+                    'cancelled' => $lc->getRawOriginal('status') === 'cancelled',
+                    'meeting' => $lc->meeting_url,
+                    'attendance' => $lc->course_id ? route('teacher.classes.show', ['id' => $lc->course_id, 'session_id' => $lc->id]) : null,
+                    'workspace' => $lc->course_id ? route('teacher.classes.show', $lc->course_id) : null,
+                ];
+            @endphp
+            <div class="m-only pt-4" x-data="{ session: null }">
+                <div class="m-list" x-show="activeTab === 'courses'">
+                    @forelse($teacher->courses as $course)
+                        @php
+                            $subject = $subjectOf($course);
+                            $enrolled = $course->enrollments->count();
+                            $tasks = $course->assignments->count();
+                        @endphp
+                        <a href="{{ route('teacher.classes.show', $course->id) }}" class="m-row">
+                            <x-mobile-tile :subject="$subject" />
+                            <span class="m-row-body">
+                                <span class="m-row-title">{{ $subject }}</span>
+                                @unless(\Illuminate\Support\Str::contains($subject, $course->title, true))
+                                    <span class="m-row-sub">{{ $course->title }}</span>
+                                @endunless
+                                <span class="m-row-sub">{{ $enrolled }} {{ \Illuminate\Support\Str::plural('student', $enrolled) }}, {{ $tasks }} {{ \Illuminate\Support\Str::plural('task', $tasks) }}</span>
+                            </span>
+                            <x-mobile-icon name="next" class="w-[18px] h-[18px] shrink-0 text-gray-500" />
+                        </a>
+                    @empty
+                        <p class="m-empty">No classes assigned to you yet.</p>
+                    @endforelse
+                </div>
+
+                @foreach(['upcoming' => $upcomingClasses, 'past' => $pastClasses] as $listTab => $sessions)
+                    <div class="m-list" x-show="activeTab === '{{ $listTab }}'" x-cloak>
+                        @forelse($sessions as $lc)
+                            @php $row = $sessionRow($lc, $listTab === 'past'); @endphp
+                            <button type="button" class="m-row" @click="session = {{ \Illuminate\Support\Js::from($row) }}">
+                                <x-mobile-tile :subject="$row['subject']" />
+                                <span class="m-row-body">
+                                    <span class="m-row-title">{{ $lc->title }}</span>
+                                    <span class="m-row-sub">{{ $row['subject'] }}</span>
+                                </span>
+                                <span class="m-row-end">
+                                    <b>{{ $lc->scheduled_at->format('g:i A') }}</b>
+                                    @if($row['cancelled'])
+                                        <small class="m-pill m-pill--bad">Cancelled</small>
+                                    @elseif($lc->is_rescheduled && $listTab === 'upcoming')
+                                        <small class="m-pill m-pill--warn">Moved to {{ $lc->scheduled_at->format('j M') }}</small>
+                                    @else
+                                        <small>{{ $lc->scheduled_at->isToday() ? 'Today' : ($lc->scheduled_at->isTomorrow() ? 'Tomorrow' : $lc->scheduled_at->format('D j M')) }}</small>
+                                    @endif
+                                </span>
+                            </button>
+                        @empty
+                            <p class="m-empty">{{ $listTab === 'past' ? 'No past classes yet.' : 'No classes scheduled.' }}</p>
+                        @endforelse
+                    </div>
+                @endforeach
+
+                <x-mobile-sheet show="session" label="Class details">
+                    <div class="flex items-center gap-3">
+                        <div class="flex-1 min-w-0">
+                            <h2 class="m-sheet-title" x-text="session?.title"></h2>
+                            <p class="m-row-sub" x-text="session?.subject"></p>
+                        </div>
+                        <button type="button" class="m-icon-btn" @click="session = null" aria-label="Close"><x-mobile-icon name="close" /></button>
+                    </div>
+                    <dl class="m-facts">
+                        <div><dt>When</dt><dd x-text="session?.when"></dd></div>
+                        <div><dt>Length</dt><dd x-text="session?.minutes + ' min'"></dd></div>
+                    </dl>
+                    <a class="m-btn m-btn--primary" x-show="session?.past &amp;&amp; session.attendance &amp;&amp; !session.cancelled" :href="session?.attendance">Attendance</a>
+                    <a class="m-btn" x-show="session?.past &amp;&amp; session.meeting" :href="session?.meeting" target="_blank">Watch playback</a>
+                    <a class="m-btn m-btn--primary" x-show="session &amp;&amp; !session.past &amp;&amp; session.meeting &amp;&amp; !session.cancelled" :href="session?.meeting" target="_blank">Start meeting</a>
+                    <a class="m-btn" x-show="session &amp;&amp; !session.past &amp;&amp; session.workspace" :href="session?.workspace">Open class</a>
+                    <div class="flex gap-2.5" x-show="session &amp;&amp; !session.past &amp;&amp; !session.cancelled">
+                        <button type="button" class="m-btn" @click.stop="const s = session; session = null; openReschedule(s.id, s.title)">Reschedule</button>
+                        <button type="button" class="m-btn m-btn--danger" @click.stop="const s = session; session = null; openCancel(s.id, s.title)">Request cancel</button>
+                    </div>
+                </x-mobile-sheet>
+            </div>
+
             {{-- ── 3. COURSE SECTIONS TAB ── --}}
-            <div x-show="activeTab === 'courses'" class="m-list-card divide-y divide-gray-100 text-xs">
+            <div x-show="activeTab === 'courses'" class="max-md:hidden divide-y divide-gray-100 text-xs">
                 @forelse($teacher->courses as $course)
                     @php $courseLabel = $course->subject->display_name ?? ($course->level . ' ' . ($course->subject->name ?? '')); @endphp
                     <div class="px-6 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 hover:bg-gray-50/80 transition-colors">
@@ -204,7 +294,7 @@
                             </div>
                         </div>
 
-                        <div class="m-actions flex items-center gap-2 shrink-0">
+                        <div class="flex items-center gap-2 shrink-0">
                             <button @click="openAddTask({{ $course->id }}, '{{ $courseLabel }}')" class="py-2 px-3.5 bg-gray-100 hover:bg-gray-200 text-gray-700 font-extrabold text-xs rounded-xl transition-colors cursor-pointer">
                                 + Assign Task
                             </button>
@@ -219,7 +309,7 @@
             </div>
 
             {{-- ── 4. UPCOMING SESSIONS TAB ── --}}
-            <div x-show="activeTab === 'upcoming'" x-cloak class="m-list-card divide-y divide-gray-100 text-xs">
+            <div x-show="activeTab === 'upcoming'" x-cloak class="max-md:hidden divide-y divide-gray-100 text-xs">
                 @forelse($upcomingClasses as $lc)
                     <div class="px-6 py-4 flex flex-col md:flex-row md:items-center justify-between gap-3 hover:bg-gray-50/80 transition-colors">
                         <div class="flex items-center gap-3 min-w-0">
@@ -240,7 +330,7 @@
                             </div>
                         </div>
 
-                        <div class="m-actions flex items-center gap-2 flex-wrap shrink-0">
+                        <div class="flex items-center gap-2 flex-wrap shrink-0">
                             @if($lc->meeting_url)
                                 <a href="{{ $lc->meeting_url }}" target="_blank" class="py-2 px-3.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-extrabold text-xs shadow-sm transition-colors">
                                     Start Meeting
@@ -268,7 +358,7 @@
             </div>
 
             {{-- ── 5. PAST SESSIONS TAB ── --}}
-            <div x-show="activeTab === 'past'" x-cloak class="m-list-card divide-y divide-gray-100 text-xs">
+            <div x-show="activeTab === 'past'" x-cloak class="max-md:hidden divide-y divide-gray-100 text-xs">
                 @forelse($pastClasses as $lc)
                     <div class="px-6 py-4 flex flex-col md:flex-row md:items-center justify-between gap-3 hover:bg-gray-50/80 transition-colors">
                         <div class="flex items-center gap-3 min-w-0">
@@ -284,7 +374,7 @@
                             </div>
                         </div>
 
-                        <div class="m-actions flex items-center gap-2 shrink-0">
+                        <div class="flex items-center gap-2 shrink-0">
                             @if($lc->course_id && $lc->getRawOriginal('status') !== 'cancelled')
                                 <a href="{{ route('teacher.classes.show', ['id' => $lc->course_id, 'session_id' => $lc->id]) }}" class="py-2 px-3.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-extrabold text-xs shadow-sm transition-colors">
                                     Attendance

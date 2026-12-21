@@ -15,6 +15,16 @@ class ShortName
             ->before(' ')->lower()->title()->toString();
     }
 
+    /** "CIKGU AISYAH SOFIA BINTI ALI" becomes "Cikgu Aisyah". */
+    public static function teacher(?string $name): string
+    {
+        if (! preg_match('/^\s*((?:cikgu|encik|puan|cik|tuan|mrs|mr|miss|ms|dr|ustazah|ustaz)\b\.?)?\s*(.*)$/is', (string) $name, $parts)) {
+            return '';
+        }
+
+        return trim(Str::title(Str::lower($parts[1])).' '.self::first($parts[2]));
+    }
+
     /** "NOR AINI BINTI ALI" becomes "Nor Aini": the name without the father's name, three words at most. */
     public static function own(?string $name): string
     {

@@ -1,4 +1,4 @@
-// Student portal on phones: pull a bottom panel down by its top edge to close it.
+// Portals with the phone app look: pull a bottom panel down by its top edge to close it.
 // The panels keep their close buttons; this is a second way. A pull past the limit
 // taps the dark area behind the panel, which every panel already closes on.
 const GRAB_AREA = 56; // px from the top of the panel
@@ -11,7 +11,7 @@ const panelOf = target => {
 };
 
 export function registerSheetDrag() {
-    if (!document.body.classList.contains('m-student')) return;
+    if (!document.body.classList.contains('m-app')) return;
     let drag = null;
 
     document.addEventListener('touchstart', event => {
