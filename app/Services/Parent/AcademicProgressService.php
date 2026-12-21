@@ -62,7 +62,10 @@ class AcademicProgressService
 
             // Check if student has taken quizzes in this course
             $quizzes = $quizzesByCourseId->get($en->course_id, collect());
-            $quizAvg = $quizzes->isNotEmpty() ? (int) round($quizzes->avg('score')) : null;
+            // The score is in marks (8 of 10), so turn it into a percentage before averaging.
+            $quizAvg = $quizzes->isNotEmpty()
+                ? (int) round($quizzes->avg(fn ($sq) => $sq->total_questions > 0 ? $sq->score / $sq->total_questions * 100 : 0))
+                : null;
 
             $progress[] = [
                 'subject' => $displayName,

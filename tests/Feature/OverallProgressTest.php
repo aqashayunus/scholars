@@ -7,7 +7,9 @@ use App\Models\Enrollment;
 use App\Models\Question;
 use App\Models\Quiz;
 use App\Models\Student;
+use App\Models\StudentQuiz;
 use App\Models\User;
+use App\Services\Parent\AcademicProgressService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -71,5 +73,22 @@ class OverallProgressTest extends TestCase
         foreach (['student.dashboard' => $this->student->user, 'student.progress' => $this->student->user, 'parent.dashboard' => $this->parent, 'parent.progress' => $this->parent] as $route => $user) {
             $this->actingAs($user)->get(route($route))->assertSee('No quizzes yet')->assertDontSee('>%<', false);
         }
+    }
+
+    public function test_the_parents_quiz_average_is_a_percentage_not_marks(): void
+    {
+        $this->subject(73, true);
+        $courseId = $this->student->enrollments()->value('course_id');
+        foreach ([[8, 10], [2, 3]] as [$score, $total]) {
+            $quiz = Quiz::factory()->create(['course_id' => $courseId, 'total_questions' => $total]);
+            StudentQuiz::withoutEvents(fn () => StudentQuiz::create(['student_id' => $this->student->id, 'quiz_id' => $quiz->id, 'score' => $score, 'total_questions' => $total, 'completed_at' => now()]));
+        }
+
+        $academic = app(AcademicProgressService::class);
+        $progress = $academic->getChildProgress($this->student->fresh());
+
+        // 80% and 66.7%, not 8 and 2 marks.
+        $this->assertSame(73, $progress[0]['quiz_avg']);
+        $this->assertSame([], $academic->needsAttention($progress));
     }
 }
