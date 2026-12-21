@@ -5,6 +5,7 @@
     $myName   = $me->name;
     $isAdmin  = $me->isAdmin();
     $isParent = $me->isParent();
+    $isStudent = $me->isStudent();
 
     $urls = [
         'unread'          => route('chat.unread-count'),
@@ -168,7 +169,10 @@
         <div x-show="view === 'contacts'" class="flex flex-col h-full bg-slate-50/50">
 
             {{-- Header --}}
-            <div class="@if($isAdmin) bg-slate-900 border-b border-slate-800 @else bg-gradient-to-r from-primary to-primary-700 @endif px-4 py-3.5 flex items-center justify-between flex-shrink-0 text-white">
+            @if($isStudent)
+                @include('student.partials.mobile-chat-top')
+            @endif
+            <div class="@if($isAdmin) bg-slate-900 border-b border-slate-800 @else bg-gradient-to-r from-primary to-primary-700 @endif px-4 py-3.5 flex {{ $isStudent ? 'max-md:hidden' : '' }} items-center justify-between flex-shrink-0 text-white">
                 <div class="flex items-center gap-3">
                     @if($isAdmin)
                         {{-- Admin: Professional Shield Badge --}}
@@ -305,7 +309,7 @@
 
             {{-- ── SEARCH BAR FOR STANDARD USERS ── --}}
             @if(!$isAdmin)
-            <div x-show="activeTab === 'direct'" class="p-2.5 border-b border-slate-100 bg-white flex-shrink-0">
+            <div x-show="activeTab === 'direct'" class="chat-search p-2.5 border-b border-slate-100 bg-white flex-shrink-0">
                 <div class="relative">
                     <svg class="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
@@ -317,8 +321,17 @@
             </div>
             @endif
 
+            {{-- Phone, student: which people --}}
+            @if($isStudent)
+            <div class="m-only m-seg m-chat-seg" style="--n: 4" role="group" aria-label="Show">
+                @foreach(['' => 'All', 'teacher' => 'Teachers', 'parent' => 'Family', 'admin' => 'Support'] as $roleKey => $roleLabel)
+                    <button type="button" @click="contactRole = '{{ $roleKey }}'" :aria-pressed="contactRole === '{{ $roleKey }}'">{{ $roleLabel }}</button>
+                @endforeach
+            </div>
+            @endif
+
             {{-- ── CONVERSATION LIST STREAM ── --}}
-            <div x-show="activeTab === 'direct' || activeTab === 'admin'" class="flex-1 overflow-y-auto divide-y divide-slate-100">
+            <div x-show="activeTab === 'direct' || activeTab === 'admin'" class="chat-list flex-1 overflow-y-auto divide-y divide-slate-100">
 
                 {{-- Loading Spinner --}}
                 <div x-show="loadingContacts" class="flex items-center justify-center py-12">
@@ -515,7 +528,7 @@
         {{-- ═══════════════════════════════════════════════════════════════════ --}}
         <div x-show="view === 'directory'" class="flex flex-col h-full bg-slate-50/50">
             {{-- Header --}}
-            <div class="@if($isAdmin) bg-slate-900 border-b border-slate-800 @else bg-gradient-to-r from-primary to-primary-700 @endif px-4 py-3.5 flex items-center gap-3 text-white flex-shrink-0">
+            <div class="chat-head chat-head--title @if($isAdmin) bg-slate-900 border-b border-slate-800 @else bg-gradient-to-r from-primary to-primary-700 @endif px-4 py-3.5 flex items-center gap-3 text-white flex-shrink-0">
                 <button @click="view = 'contacts'" class="p-1 hover:bg-white/15 rounded-lg transition-colors">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
@@ -528,7 +541,7 @@
             </div>
 
             {{-- Directory Search --}}
-            <div class="p-2.5 border-b border-slate-100 bg-white flex-shrink-0">
+            <div class="chat-search p-2.5 border-b border-slate-100 bg-white flex-shrink-0">
                 <div class="relative">
                     <svg class="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
@@ -547,7 +560,7 @@
             </div>
 
             {{-- Directory Contact List --}}
-            <div class="flex-1 overflow-y-auto divide-y divide-slate-100">
+            <div class="chat-list flex-1 overflow-y-auto divide-y divide-slate-100">
                 <div x-show="loadingDirectory" class="flex justify-center py-10">
                     <svg class="w-6 h-6 animate-spin text-primary" fill="none" viewBox="0 0 24 24">
                         <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
@@ -594,10 +607,10 @@
         {{-- ═══════════════════════════════════════════════════════════════════ --}}
         {{-- VIEW 3: ACTIVE CONVERSATION                                         --}}
         {{-- ═══════════════════════════════════════════════════════════════════ --}}
-        <div x-show="view === 'chat'" class="flex flex-col h-full bg-slate-50 relative">
+        <div x-show="view === 'chat'" class="chat-room flex flex-col h-full bg-slate-50 relative">
 
             {{-- Chat Header --}}
-            <div class="@if($isAdmin) bg-slate-900 border-b border-slate-800 @else bg-gradient-to-r from-primary to-primary-700 @endif px-3.5 py-3 flex items-center gap-2.5 flex-shrink-0 text-white shadow-sm">
+            <div class="chat-head @if($isAdmin) bg-slate-900 border-b border-slate-800 @else bg-gradient-to-r from-primary to-primary-700 @endif px-3.5 py-3 flex items-center gap-2.5 flex-shrink-0 text-white shadow-sm">
                 {{-- Back to Contacts --}}
                 <button @click="backToContacts()" class="p-1 hover:bg-white/15 rounded-xl transition-colors">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -810,7 +823,7 @@
             </div>
 
             {{-- ── FOOTER: INPUT BAR (Standard Chat) ── --}}
-            <div x-show="!monitoringMode" class="p-3 bg-white border-t border-slate-200/80 flex-shrink-0">
+            <div x-show="!monitoringMode" class="chat-compose p-3 bg-white border-t border-slate-200/80 flex-shrink-0">
                 <div class="flex items-center gap-2">
 
                     {{-- Attachment Button --}}
@@ -910,6 +923,7 @@ function OlympiaChatWidget() {
         contacts: [],
         loadingContacts: false,
         contactSearch: '',
+        contactRole: '', // phone filter of the student portal
 
         // Directory (New Chat)
         directory: [],
@@ -989,9 +1003,10 @@ function OlympiaChatWidget() {
 
         // ── FILTERED COMPUTED PROPERTIES ────────────────────────────────────
         get filteredContacts() {
-            if (!this.contactSearch.trim()) return this.contacts;
+            const contacts = this.contactRole ? this.contacts.filter(c => c.contact_role === this.contactRole) : this.contacts;
+            if (!this.contactSearch.trim()) return contacts;
             const q = this.contactSearch.toLowerCase();
-            return this.contacts.filter(c =>
+            return contacts.filter(c =>
                 (c.contact_name && c.contact_name.toLowerCase().includes(q)) ||
                 (c.last_message && c.last_message.toLowerCase().includes(q))
             );

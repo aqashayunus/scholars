@@ -18,11 +18,17 @@
     <style>
         [x-cloak] { display: none !important; }
         select.appearance-none, select[class*="appearance-none"] { background-image: none !important; }
+        @if($phoneLayout && $phonePortal === 'student')
+            /* Phones: the next page fades in while the tab bar stays in place */
+            @media (max-width: 767.98px) and (prefers-reduced-motion: no-preference) { @@view-transition { navigation: auto; } }
+        @endif
     </style>
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @vite($phoneLayout && $phonePortal === 'student'
+        ? ['resources/css/app.css', 'resources/css/mobile-student.css', 'resources/js/app.js']
+        : ['resources/css/app.css', 'resources/js/app.js'])
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 </head>
-<body class="{{ $phoneLayout ? 'm-portal' : '' }} bg-surface text-charcoal" x-data="{ sidebarOpen: window.innerWidth >= 1024, mobileMenuOpen: false }">
+<body class="{{ $phoneLayout ? 'm-portal' : '' }} {{ $phoneLayout && $phonePortal === 'student' ? 'm-student' : '' }} bg-surface text-charcoal" x-data="{ sidebarOpen: window.innerWidth >= 1024, mobileMenuOpen: false }">
 
 <div class="flex min-h-screen relative overflow-x-hidden">
 

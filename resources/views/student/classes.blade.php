@@ -21,6 +21,7 @@
     <div x-data="{ 
         tab: 'upcoming', 
         classSheet: null,
+        phoneTab: 'next',
         showDetailsModal: false, 
         selectedClass: '',
         showRescheduleAlert: true,
@@ -94,10 +95,16 @@
         </div>
 
         {{-- ── PHONE: live class, this month, coming up, past classes ── --}}
+        <div class="m-only m-seg" role="group" aria-label="Show">
+            <button type="button" @click="phoneTab = 'next'" :aria-pressed="phoneTab === 'next'" aria-pressed="true">Coming up</button>
+            <button type="button" @click="phoneTab = 'past'" :aria-pressed="phoneTab === 'past'" aria-pressed="false">Past</button>
+        </div>
         @if($heroClass)
-            @include('student.partials.mobile-next-class', ['class' => $heroClass])
+            <div class="m-only" x-show="phoneTab === 'next'">
+                @include('student.partials.mobile-next-class', ['class' => $heroClass])
+            </div>
         @endif
-        <section class="m-only m-block">
+        <section class="m-only m-block" x-show="phoneTab === 'next'">
             <div class="flex items-center justify-between gap-3">
                 <h2 class="m-sheet-title">Coming up</h2>
                 <a href="{{ route('student.timetable') }}" class="m-link">Timetable</a>
@@ -113,12 +120,15 @@
                         'joinUrl' => $uc->scheduled_at->copy()->subMinutes(15)->isPast() ? route('student.classes.join', $uc->id) : null,
                         'past' => false,
                     ]) }}">
+                        <x-mobile-tile :subject="$uc->course->subject->name ?? $uc->title" />
                         <span class="m-row-body">
                             <span class="m-row-title">{{ $uc->title }}</span>
-                            <span class="m-row-sub">{{ $uc->scheduled_at->isToday() ? 'Today' : $uc->scheduled_at->format('D j M') }}, {{ $uc->scheduled_at->format('g:i A') }}</span>
                             <span class="m-row-sub">{{ $uc->teacherName() ?? 'Teacher to be confirmed' }}</span>
                         </span>
-                        <x-mobile-icon name="next" class="w-[18px] h-[18px] shrink-0 text-gray-500" />
+                        <span class="m-row-end">
+                            <b>{{ $uc->scheduled_at->format('g:i A') }}</b>
+                            <small>{{ $uc->scheduled_at->isToday() ? 'Today' : $uc->scheduled_at->format('D j M') }}</small>
+                        </span>
                     </button>
                 @empty
                     <p class="m-empty">{{ $heroClass ? 'No other classes are scheduled yet.' : 'No classes are scheduled yet.' }}</p>
@@ -126,7 +136,7 @@
             </div>
         </section>
 
-        <section class="m-only m-block">
+        <section class="m-only m-block" x-show="phoneTab === 'past'" x-cloak>
             <h2 class="m-sheet-title">Attendance this month</h2>
             <div class="m-stats">
                 @php $held = $attendanceStats['past'] ?? 0; @endphp
@@ -144,7 +154,7 @@
             @endif
         </section>
 
-        <section class="m-only m-block" x-data="{ showAll: false }">
+        <section class="m-only m-block" x-data="{ showAll: false }" x-show="phoneTab === 'past'" x-cloak>
             <h2 class="m-sheet-title">Past classes</h2>
             <div class="m-list">
                 @forelse($pastToRender as $pc)
@@ -171,6 +181,7 @@
                         'correction' => $correction ? ucfirst($correction->status) : null,
                         'canCorrect' => ! $correction && in_array($attendanceMap[$pc->id] ?? null, ['absent', 'pending_verification', null], true),
                     ]) }}">
+                        <x-mobile-tile :subject="$pc->course->subject->name ?? $pc->title" />
                         <span class="m-row-body">
                             <span class="m-row-title">{{ $pc->title }}</span>
                             <span class="m-row-sub">{{ $pc->scheduled_at->format('D j M, g:i A') }}</span>

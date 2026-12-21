@@ -17,21 +17,21 @@
             </div>
             
             {{-- Tabs --}}
-            <div class="m-chips flex bg-gray-100 p-1.5 rounded-2xl gap-1 text-xs font-extrabold shrink-0">
-                <button @click="tab = 'overview'" 
+            <div style="--n: 3" class="m-chips m-seg flex bg-gray-100 p-1.5 rounded-2xl gap-1 text-xs font-extrabold shrink-0">
+                <button @click="tab = 'overview'" :aria-pressed="tab === 'overview'"
                         :class="tab === 'overview' ? 'bg-white text-blue-600 shadow-sm' : 'text-gray-600 hover:text-gray-900'"
                         class="px-4 py-2 rounded-xl transition-all">
                     Overview
                 </button>
-                <button @click="tab = 'topics'" 
+                <button @click="tab = 'topics'" :aria-pressed="tab === 'topics'"
                         :class="tab === 'topics' ? 'bg-white text-blue-600 shadow-sm' : 'text-gray-600 hover:text-gray-900'"
                         class="px-4 py-2 rounded-xl transition-all">
                     Topic Mastery
                 </button>
-                <button @click="tab = 'feedback'" 
+                <button @click="tab = 'feedback'" :aria-pressed="tab === 'feedback'"
                         :class="tab === 'feedback' ? 'bg-white text-blue-600 shadow-sm' : 'text-gray-600 hover:text-gray-900'"
                         class="px-4 py-2 rounded-xl transition-all">
-                    Teacher Feedback
+                    <span class="max-md:sr-only">Teacher</span> Feedback
                 </button>
             </div>
         </div>
@@ -164,9 +164,9 @@
                         <div class="p-4 bg-gray-50 rounded-2xl space-y-2 border border-gray-100">
                             <div class="flex justify-between font-bold text-xs">
                                 <span class="text-gray-900">{{ $tm->topic_name }}</span>
-                                <span class="text-blue-600">{{ $tm->mastery_level }}%</span>
+                                <span class="text-blue-600">{{ $tm->mastery_percentage }}%</span>
                             </div>
-                            <div class="w-full bg-gray-200 rounded-full h-2"><div class="bg-blue-600 h-2 rounded-full" style="width: {{ $tm->mastery_level }}%"></div></div>
+                            <div class="w-full bg-gray-200 rounded-full h-2"><div class="bg-blue-600 h-2 rounded-full" style="width: {{ $tm->mastery_percentage }}%"></div></div>
                         </div>
                     @empty
                         <div class="col-span-2 text-center py-8 text-gray-400 text-xs bg-gray-50 rounded-2xl border border-gray-100">

@@ -28,7 +28,7 @@
                 <div class="flex items-center justify-between border-b border-gray-100 pb-3">
                     <h3 class="font-heading font-black text-base text-gray-900 flex items-center gap-2">
                         <svg class="w-5 h-5 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/></svg>
-                        EARNED BADGES
+                        <span class="md:uppercase">Earned badges</span>
                     </h3>
                     <span class="text-xs font-bold text-purple-700 bg-purple-50 px-2.5 py-1 rounded-xl">
                         {{ collect($badges)->where('unlocked', true)->count() }} of {{ count($badges) }} Unlocked
@@ -111,7 +111,7 @@
                     <div class="flex items-center justify-between border-b border-gray-100 pb-3 mb-4">
                         <h3 class="font-heading font-black text-base text-gray-900 flex items-center gap-2">
                             <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138z"/></svg>
-                            OFFICIAL CERTIFICATES
+                            <span class="md:uppercase">Official certificates</span>
                         </h3>
                         <span class="text-xs font-bold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-xl">
                             {{ count($certificates) }} {{ count($certificates) === 1 ? 'Certificate' : 'Certificates' }} Awarded
@@ -121,7 +121,7 @@
                     @if(count($certificates) > 0)
                         <div class="space-y-3">
                             @foreach($certificates as $cert)
-                                <div class="p-4 rounded-2xl border transition-all flex items-center justify-between gap-3 bg-blue-50/40 border-blue-100 hover:bg-blue-50/70">
+                                <div class="p-4 rounded-2xl border transition-all flex max-md:flex-col max-md:items-stretch items-center justify-between gap-3 bg-blue-50/40 border-blue-100 hover:bg-blue-50/70">
                                     <div class="flex items-center gap-3.5">
                                         <div class="w-12 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-xs">
                                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138z"/></svg>
@@ -139,7 +139,7 @@
                                     
                                     <button type="button"
                                             @click="selectedCert = {{ json_encode($cert) }}"
-                                            class="px-3 py-2 rounded-xl bg-white border border-gray-200 text-gray-700 hover:text-blue-600 hover:border-blue-300 transition-colors shrink-0 text-xs font-bold cursor-pointer inline-flex items-center gap-1.5 shadow-xs">
+                                            class="max-md:justify-center px-3 py-2 rounded-xl bg-white border border-gray-200 text-gray-700 hover:text-blue-600 hover:border-blue-300 transition-colors shrink-0 text-xs font-bold cursor-pointer inline-flex items-center gap-1.5 shadow-xs">
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
                                         <span>View</span>
                                     </button>
@@ -173,7 +173,7 @@
                     <div class="flex items-center justify-between border-b border-gray-100 pb-3 mb-3">
                         <h3 class="font-heading font-black text-sm text-gray-900 flex items-center gap-2">
                             <svg class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 21v-4m0 0V5a2 2 0 012-2h6.5l1 1H21l-3 6 3 6h-8.5l-1-1H5a2 2 0 00-2 2zm9-13.5V9"/></svg>
-                            LEARNING MILESTONES
+                            <span class="md:uppercase">Learning milestones</span>
                         </h3>
                     </div>
 
@@ -209,7 +209,7 @@
                     <div class="flex items-center justify-between border-b border-gray-100 pb-3 mb-3">
                         <h3 class="font-heading font-black text-sm text-gray-900 flex items-center gap-2">
                             <svg class="w-5 h-5 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                            MY SCHOLAR POINTS
+                            <span class="md:uppercase">My scholar points</span>
                         </h3>
                     </div>
 
@@ -249,7 +249,7 @@
                     <div class="flex items-center justify-between border-b border-gray-100 pb-3 mb-3">
                         <h3 class="font-heading font-black text-sm text-gray-900 flex items-center gap-2">
                             <svg class="w-5 h-5 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/></svg>
-                            LEADERBOARD RANKING
+                            <span class="md:uppercase">Leaderboard ranking</span>
                         </h3>
                     </div>
 

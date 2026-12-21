@@ -6,6 +6,7 @@ use App\Models\Course;
 use App\Models\Enrollment;
 use App\Models\LiveClass;
 use App\Models\Student;
+use App\Models\StudentTopicMastery;
 use App\Models\User;
 use App\Models\UserNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -50,6 +51,41 @@ class StudentMobileLayoutTest extends TestCase
 
         preg_match_all('/<a href="[^"]*" class="m-tab is-active"\s+aria-current="page"\s*>.*?<span>(\w+)<\/span>/s', $html, $active);
         $this->assertSame($activeTab ? [$activeTab] : [], $active[1]);
+    }
+
+    #[DataProvider('pages')]
+    public function test_every_page_has_the_student_look(string $route): void
+    {
+        $student = Student::factory()->create();
+
+        $html = $this->actingAs($student->user)->get(route($route))->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('/<body class="[^"]*\bm-student\b/', $html);
+        $this->assertStringContainsString('m-large', $html);
+        // The messages screen has its own phone heading and people filter.
+        $this->assertStringContainsString('m-chat-top', $html);
+        $this->assertStringContainsString('m-chat-seg', $html);
+    }
+
+    public function test_the_student_look_stays_out_of_the_parent_portal(): void
+    {
+        $user = User::factory()->create(['role' => 'parent']);
+
+        $html = $this->actingAs($user)->get(route('parent.dashboard'))->assertOk()->getContent();
+
+        foreach (['m-student', 'mobile-student', 'm-large', 'm-chat-top', 'm-chat-seg'] as $hook) {
+            $this->assertStringNotContainsString($hook, $html);
+        }
+    }
+
+    public function test_topic_mastery_shows_the_saved_percentage(): void
+    {
+        $student = Student::factory()->create();
+        StudentTopicMastery::factory()->create(['student_id' => $student->id, 'topic_name' => 'Fractions', 'mastery_percentage' => 73]);
+
+        $this->actingAs($student->user)->get(route('student.progress'))
+            ->assertOk()
+            ->assertSee('width: 73%', false);
     }
 
     public function test_the_parent_portal_gets_its_own_navigation(): void

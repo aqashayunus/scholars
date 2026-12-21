@@ -12,14 +12,12 @@
     };
 @endphp
 <section class="m-only m-hero" aria-label="Next class">
-    <div class="flex items-center justify-between gap-3">
-        <span class="m-hero-label">{{ $isLive ? 'Happening now' : 'Next class' }}</span>
-        <span class="m-hero-time">{{ $isLive ? 'Live until '.$end->format('g:i A') : $day.', '.$start->format('g:i A') }}</span>
-    </div>
-    <div>
-        <h2 class="m-hero-title">{{ $class->title }}</h2>
-        <p class="m-hero-sub">{{ $class->teacherName() ?? 'Teacher to be confirmed' }}, {{ $class->duration_minutes ?: 60 }} minutes</p>
-    </div>
+    <p class="m-hero-label">{{ $isLive ? 'Happening now' : 'Next class' }}</p>
+    <h2 class="m-hero-title">{{ $class->title }}</h2>
+    <p class="m-hero-meta">
+        <span><x-mobile-icon name="clock" /> {{ $day }}, {{ $start->format('g:i') }} to {{ $end->format('g:i A') }}</span>
+        <span><x-mobile-icon name="user" /> {{ $class->teacherName() ?? 'Teacher to be confirmed' }}</span>
+    </p>
     @if($canJoin)
         <form action="{{ route('student.classes.join', $class->id) }}" method="POST" target="_blank">
             @csrf

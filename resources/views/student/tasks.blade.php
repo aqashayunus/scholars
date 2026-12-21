@@ -201,12 +201,19 @@
                                 <div class="m-list">
                                     <template x-for="task in group.tasks" :key="task.id">
                                         <button type="button" class="m-row" @click.stop="openTaskModal(task)">
+                                            <span class="m-tile" aria-hidden="true" :style="'--tile: ' + (group.name === 'Done' ? '#1f8a43' : { overdue: '#cf3a30', 'catch-up': '#8a43b5' }[task.status] || '#0a6ddb')">
+                                                <x-mobile-icon name="tasks" x-show="group.name !== 'Done'" />
+                                                <x-mobile-icon name="check" x-show="group.name === 'Done'" />
+                                            </span>
                                             <span class="m-row-body">
                                                 <span class="m-row-title" x-text="task.title"></span>
-                                                <span class="m-row-sub" x-text="task.subject + (group.name === 'Done' ? (task.score !== null ? ', score ' + task.score + ' / ' + task.totalMarks : '') : (task.dueTs ? ', due ' + task.due + (task.time ? ', ' + task.time : '') : ', no due date'))"></span>
+                                                <span class="m-row-sub" x-text="task.subject + (group.name === 'Done' ? '' : (task.dueTs ? ', due ' + task.due.replace(/ \d{4}$/, '') : ', no due date'))"></span>
                                             </span>
+                                            <span class="m-row-end">
+                                            <b x-show="group.name === 'Done' ? task.score !== null : task.time" x-text="group.name === 'Done' ? task.score + ' / ' + task.totalMarks : task.time"></b>
                                             <span class="m-pill" :class="{ 'm-pill--bad': task.status === 'overdue', 'm-pill--good': group.name === 'Done', 'm-pill--warn': task.status === 'pending', 'm-pill--info': task.status === 'catch-up' }"
                                                   x-text="group.name === 'Done' ? 'Done' : ({ pending: 'To do', 'catch-up': 'Catch-up' }[task.status] || task.status.charAt(0).toUpperCase() + task.status.slice(1))"></span>
+                                            </span>
                                         </button>
                                     </template>
                                 </div>

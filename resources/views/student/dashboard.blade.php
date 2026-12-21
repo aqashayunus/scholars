@@ -64,7 +64,7 @@
 
         {{-- ── DIAGNOSTIC ASSESSMENT NOTICE ── --}}
         @if(isset($pendingDiagnostic) && $pendingDiagnostic)
-        <div class="bg-gradient-to-r from-blue-600 to-indigo-700 text-white rounded-3xl p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div class="m-notice bg-gradient-to-r from-blue-600 to-indigo-700 text-white rounded-3xl p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div class="flex items-center gap-3.5">
                 <div class="w-11 h-11 rounded-2xl bg-white/15 backdrop-blur-xs flex items-center justify-center text-white shrink-0">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
@@ -117,8 +117,8 @@
                 </div>
             </div>
 
-            {{-- Tasks Due --}}
-            <div class="bg-white rounded-3xl p-5 border border-gray-100 shadow-sm flex items-center gap-4 hover:shadow-md transition-all cursor-pointer" onclick="window.location.href='{{ route('student.tasks') }}'">
+            {{-- Tasks Due (phones have the "Tasks to do" list) --}}
+            <div class="max-md:!hidden bg-white rounded-3xl p-5 border border-gray-100 shadow-sm flex items-center gap-4 hover:shadow-md transition-all cursor-pointer" onclick="window.location.href='{{ route('student.tasks') }}'">
                 <div class="w-16 h-16 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0 border border-amber-200/50">
                     <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
@@ -235,12 +235,17 @@
             <div class="m-list">
                 @forelse($openTasks as $sa)
                     @php $isLate = ! $sa->is_catch_up && $sa->assignment->isPastDue(); @endphp
+                    @php $dueAt = $sa->assignment->due_date ? $sa->assignment->dueAt() : null; @endphp
                     <a href="{{ route('student.tasks') }}" class="m-row">
+                        <x-mobile-tile :subject="$sa->assignment->course?->subject?->name ?? $sa->assignment->type" />
                         <span class="m-row-body">
                             <span class="m-row-title">{{ $sa->assignment->title }}</span>
-                            <span class="m-row-sub">{{ $sa->assignment->course?->subject?->name ?? $sa->assignment->type }}, {{ $sa->assignment->due_date ? 'due '.$sa->assignment->dueAt()->format('D j M, g:i A') : 'no due date' }}</span>
+                            <span class="m-row-sub">{{ $sa->assignment->course?->subject?->name ?? $sa->assignment->type }}</span>
                         </span>
-                        <span class="m-pill {{ $isLate ? 'm-pill--bad' : 'm-pill--warn' }}">{{ $isLate ? 'Overdue' : 'To do' }}</span>
+                        <span class="m-row-end">
+                            <b>{{ $dueAt ? ($dueAt->isToday() ? 'Today' : ($dueAt->isTomorrow() ? 'Tomorrow' : $dueAt->format('D j M'))) : 'No due date' }}</b>
+                            <span class="m-pill {{ $isLate ? 'm-pill--bad' : 'm-pill--warn' }}">{{ $isLate ? 'Overdue' : ($dueAt ? $dueAt->format('g:i A') : 'To do') }}</span>
+                        </span>
                     </a>
                 @empty
                     <p class="m-empty">{{ $tasksDueCount > 0 ? 'You have '.$tasksDueCount.' '.Str::plural('task', $tasksDueCount).' waiting. Tap See all.' : 'All caught up. No tasks waiting.' }}</p>
@@ -253,22 +258,39 @@
                 <h2 class="m-sheet-title">My subjects</h2>
                 <a href="{{ route('student.learning') }}" class="m-link">Open Learning</a>
             </div>
+            {{-- Rings for the first four subjects, rows for any others --}}
+            @php $ringColors = ['#d63a55', '#2f8f46', '#1789c9', '#8a43b5']; @endphp
+            @if($enrollments->isNotEmpty())
+                <div class="m-rings">
+                    <svg viewBox="0 0 128 128" fill="none" stroke-width="11" aria-hidden="true">
+                        @foreach($enrollments->take(4)->values() as $e)
+                            @php $radius = 57 - $loop->index * 14; $pct = min(100, max(0, (int) $e->progress_pct)); @endphp
+                            <circle cx="64" cy="64" r="{{ $radius }}" stroke="{{ $ringColors[$loop->index] }}" stroke-opacity="0.16" />
+                            @if($pct > 0)
+                                <circle cx="64" cy="64" r="{{ $radius }}" stroke="{{ $ringColors[$loop->index] }}" stroke-linecap="round" pathLength="100" stroke-dasharray="{{ $pct }} 100" />
+                            @endif
+                        @endforeach
+                    </svg>
+                    <ul>
+                        @foreach($enrollments->take(4)->values() as $e)
+                            <li><a href="{{ route('student.learning', ['course' => $e->course_id]) }}" style="--ring: {{ $ringColors[$loop->index] }}"><b>{{ (int) $e->progress_pct }}%</b><span>{{ $e->course->title ?? 'Course' }}</span></a></li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+            @if($enrollments->isEmpty() || $enrollments->count() > 4)
             <div class="m-list">
-                @forelse($enrollments as $e)
+                @forelse($enrollments->slice(4) as $e)
                     <a href="{{ route('student.learning', ['course' => $e->course_id]) }}" class="m-row">
-                        <span class="m-row-body">
-                            <span class="flex items-baseline justify-between gap-3">
-                                <span class="m-row-title">{{ $e->course->title ?? 'Course' }}</span>
-                                <span class="m-row-sub">{{ $e->progress_pct ?? 0 }}%</span>
-                            </span>
-                            <span class="block mt-2 h-1.5 rounded-full bg-gray-200 overflow-hidden"><span class="block h-full rounded-full bg-blue-700" style="width: {{ $e->progress_pct ?? 0 }}%"></span></span>
-                        </span>
-                        <x-mobile-icon name="next" class="w-[18px] h-[18px] shrink-0 text-gray-500" />
+                        <x-mobile-tile :subject="$e->course->title ?? 'Course'" />
+                        <span class="m-row-body m-row-title">{{ $e->course->title ?? 'Course' }}</span>
+                        <span class="m-row-end"><b>{{ (int) $e->progress_pct }}%</b></span>
                     </a>
                 @empty
                     <p class="m-empty">No subjects yet. <a href="{{ route('student.courses') }}" class="m-link">See the courses</a></p>
                 @endforelse
             </div>
+            @endif
         </section>
 
         @if($weekClasses->isNotEmpty())
@@ -280,11 +302,15 @@
                 <div class="m-list">
                     @foreach($weekClasses as $lc)
                         <a href="{{ route('student.classes') }}" class="m-row">
+                            <x-mobile-tile :subject="$lc->course?->subject?->name ?? $lc->title" />
                             <span class="m-row-body">
                                 <span class="m-row-title">{{ $lc->title }}</span>
-                                <span class="m-row-sub">{{ $lc->scheduled_at->isToday() ? 'Today' : $lc->scheduled_at->format('D j M') }}, {{ $lc->scheduled_at->format('g:i A') }}</span>
+                                <span class="m-row-sub">{{ $lc->teacherName() ?? 'Teacher to be confirmed' }}</span>
                             </span>
-                            <x-mobile-icon name="next" class="w-[18px] h-[18px] shrink-0 text-gray-500" />
+                            <span class="m-row-end">
+                                <b>{{ $lc->scheduled_at->format('g:i A') }}</b>
+                                <small>{{ $lc->scheduled_at->isToday() ? 'Today' : $lc->scheduled_at->format('D j M') }}</small>
+                            </span>
                         </a>
                     @endforeach
                 </div>
