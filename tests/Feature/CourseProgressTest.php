@@ -149,6 +149,25 @@ class CourseProgressTest extends TestCase
             ->assertSee('75%');
     }
 
+    public function test_a_subject_without_quizzes_is_not_flagged_on_the_progress_page(): void
+    {
+        $page = fn () => $this->actingAs($this->studentUser)->get(route('student.progress'))->assertOk();
+
+        // Nothing to measure yet: no warning, no 0% and no praise either.
+        $page()->assertSee('No quizzes yet')->assertDontSee('Start Revision')->assertDontSee('Great job!');
+
+        // A quiz without questions cannot be taken, so it changes nothing.
+        Quiz::factory()->create(['course_id' => $this->course->id]);
+        $page()->assertDontSee('Start Revision');
+
+        // A quiz that can be taken but is not done yet does count.
+        $quiz = $this->quizWithQuestions(2);
+        $page()->assertSee('Start Revision')->assertDontSee('No quizzes yet');
+
+        $this->submit($quiz, 2, 2);
+        $page()->assertSee('Great job!')->assertDontSee('Start Revision');
+    }
+
     public function test_backfill_migration_only_touches_courses_with_quizzes(): void
     {
         $quizLess = Course::factory()->create();

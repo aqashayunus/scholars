@@ -10,6 +10,7 @@ use App\Http\Requests\Student\UpdateStudentPasswordRequest;
 use App\Http\Requests\Student\UpdateStudentProfileRequest;
 use App\Models\Assignment;
 use App\Models\LiveClass;
+use App\Models\Quiz;
 use App\Models\Student;
 use App\Models\StudentTopicMastery;
 use App\Models\UserNotification;
@@ -128,6 +129,10 @@ class StudentDashboardController extends Controller
         $overallProgress = $enrollments->count() > 0 ? (int) round($enrollments->avg('progress_pct') ?? 0) : 0;
         $attStats = app(ClassScheduleService::class)->attendanceStats($student);
 
+        // Progress comes from quizzes, so a subject with none has nothing to show yet.
+        $coursesWithQuizzes = Quiz::whereIn('course_id', $enrollments->pluck('course_id'))
+            ->has('questions')->distinct()->pluck('course_id')->flip();
+
         // Personal performance trajectory chart from actual student quiz records
         ['performanceLabels' => $performanceLabels, 'performanceData' => $performanceData] =
             app(QuizPerformanceService::class)->performanceChartData($student);
@@ -140,7 +145,7 @@ class StudentDashboardController extends Controller
             ->get()
             ->sortByDesc(fn (Assignment $assignment) => $assignment->studentAssignments->first()?->updated_at);
 
-        return view('student.progress', compact('student', 'enrollments', 'overallProgress', 'attStats', 'topicMasteries', 'performanceLabels', 'performanceData', 'feedback'));
+        return view('student.progress', compact('student', 'enrollments', 'overallProgress', 'attStats', 'topicMasteries', 'performanceLabels', 'performanceData', 'feedback', 'coursesWithQuizzes'));
     }
 
     public function achievements(AchievementService $achievementService)

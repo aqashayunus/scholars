@@ -69,14 +69,19 @@
                     <div class="space-y-2.5 text-xs font-bold">
                         @forelse($enrollments as $en)
                             @php
-                                $pct = (int) ($en->progress_pct ?? 0);
+                                $hasQuizzes = $coursesWithQuizzes->has($en->course_id);
+                                $pct = $hasQuizzes ? (int) ($en->progress_pct ?? 0) : 0;
                                 $barColor = $pct >= 80 ? 'bg-emerald-500 text-emerald-600' : ($pct >= 50 ? 'bg-blue-600 text-blue-600' : 'bg-amber-500 text-amber-600');
                                 $colors = explode(' ', $barColor);
                             @endphp
                             <div>
                                 <div class="flex justify-between mb-1">
                                     <span class="text-gray-800">{{ $en->course->subject->display_name ?? $en->course->subject->name ?? ($en->course->title ?? 'Subject') }}</span>
-                                    <span class="{{ $colors[1] }}">{{ $pct }}%</span>
+                                    @if ($hasQuizzes)
+                                        <span class="{{ $colors[1] }}">{{ $pct }}%</span>
+                                    @else
+                                        <span class="shrink-0 text-gray-500 font-medium">No quizzes yet</span>
+                                    @endif
                                 </div>
                                 <div class="w-full bg-gray-100 rounded-full h-1.5"><div class="{{ $colors[0] }} h-1.5 rounded-full" style="width: {{ $pct }}%"></div></div>
                             </div>
@@ -89,7 +94,7 @@
                 {{-- 3. Needs Attention --}}
                 <div class="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm space-y-3 flex flex-col justify-between">
                     @php
-                        $needingAttention = $enrollments->filter(fn($e) => ($e->progress_pct ?? 0) < 60);
+                        $needingAttention = $enrollments->filter(fn($e) => $coursesWithQuizzes->has($e->course_id) && ($e->progress_pct ?? 0) < 60);
                     @endphp
                     <div>
                         <span class="text-[10px] font-black text-red-500 uppercase tracking-widest block">Needs Attention</span>
@@ -107,6 +112,8 @@
                                 </div>
                                 <p class="text-[11px] text-gray-500 mt-2">Recommended: Continue lessons in <strong>{{ $na->course->subject->display_name ?? $na->course->subject->name ?? $na->course->title }}</strong></p>
                             @endforeach
+                        @elseif($coursesWithQuizzes->isEmpty())
+                            <p class="text-center py-4 text-xs text-gray-500">Nothing to show yet. This fills in once your subjects have quizzes.</p>
                         @else
                             <div class="text-center py-4 text-gray-400 text-xs">
                                 <p class="font-semibold text-emerald-600">Great job! 🎯</p>
