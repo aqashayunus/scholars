@@ -277,9 +277,9 @@
                         All ({{ count($payments) }})
                     </button>
                     <button @click="activeTab = 'pending'" :aria-pressed="activeTab === 'pending'" :class="activeTab === 'pending' ? 'bg-white text-amber-700 shadow-xs font-extrabold' : 'text-gray-500 hover:text-gray-700 font-bold'" class="py-1.5 px-3.5 rounded-xl text-xs transition-all cursor-pointer">
-                        Pending<span class="max-md:hidden"> / Due</span> ({{ $pendingCount }})
+                        Pending ({{ $pendingPayments->count() }})
                     </button>
-                    <button @click="activeTab = 'paid'" :aria-pressed="activeTab === 'paid'" :class="activeTab === 'paid' ? 'bg-white text-emerald-700 shadow-xs font-extrabold' : 'text-gray-500 hover:text-gray-700 font-bold'" class="py-1.5 px-3.5 rounded-xl text-xs transition-all cursor-pointer">
+                    <button @click="activeTab = 'successful'" :aria-pressed="activeTab === 'successful'" :class="activeTab === 'successful' ? 'bg-white text-emerald-700 shadow-xs font-extrabold' : 'text-gray-500 hover:text-gray-700 font-bold'" class="py-1.5 px-3.5 rounded-xl text-xs transition-all cursor-pointer">
                         Paid<span class="max-md:hidden"> / Receipts</span> ({{ $paidCount }})
                     </button>
                 </div>
@@ -382,7 +382,7 @@
                         @empty
                             <tr>
                                 <td colspan="7" class="py-8 text-center text-gray-400 text-xs">
-                                    No invoices or payment records found.
+                                    No payments yet.
                                 </td>
                             </tr>
                         @endforelse
@@ -453,10 +453,24 @@
                     </div>
                 @empty
                     <div class="py-8 text-center text-gray-400 text-xs">
-                        No invoices or payment records found.
+                        No payments yet.
                     </div>
                 @endforelse
             </div>
+
+            {{-- A tab with nothing in it says so. The tabs list payments; unpaid invoices are on the Fees page. --}}
+            @if ($pendingPayments->isEmpty() && ($payments->isNotEmpty() || $totalOutstanding > 0))
+                <p @if ($payments->isNotEmpty()) x-show="activeTab === 'pending'" x-cloak @endif class="px-4 py-8 text-center text-gray-500 text-xs">
+                    @if ($payments->isNotEmpty()) No pending payments. @endif
+                    @if ($totalOutstanding > 0)
+                        You have {{ $pendingCount }} unpaid {{ \Illuminate\Support\Str::plural('invoice', $pendingCount) }}.
+                        <a href="{{ route('parent.fees') }}" class="font-bold text-blue-700 underline">See the Fees page</a>
+                    @endif
+                </p>
+            @endif
+            @if ($payments->isNotEmpty() && $paidCount === 0)
+                <p x-show="activeTab === 'successful'" x-cloak class="px-4 py-8 text-center text-gray-500 text-xs">No paid payments yet.</p>
+            @endif
         </div>
 
         {{-- ── 3. OFFICIAL BANK & BILLING INQUIRY CARD ── --}}

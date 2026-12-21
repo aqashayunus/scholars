@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\PaymentStatus;
+use App\Models\Invoice;
 use App\Models\Payment;
 use App\Models\Student;
 use App\Models\User;
@@ -70,5 +71,38 @@ class ParentPaymentAggregationTest extends TestCase
         $payments->assertViewHas('paidCount', 1);
         $payments->assertViewHas('latestPayment', fn ($p) => $p && $p->status === PaymentStatus::Successful);
         $payments->assertViewHas('pendingPayments', fn ($c) => $c->count() === 1);
+    }
+
+    public function test_payment_history_tabs_count_and_list_the_same_payments(): void
+    {
+        $parent = User::factory()->create(['role' => 'parent']);
+        $student = Student::factory()->create(['parent_user_id' => $parent->id]);
+        Invoice::factory()->create(['student_id' => $student->id, 'status' => 'issued', 'total_amount' => 200, 'amount_paid' => 0]);
+        $payment = Payment::create([
+            'user_id' => $parent->id, 'student_id' => $student->id, 'payer_id' => $parent->id, 'payer_type' => 'parent',
+            'description' => 'Paid fee', 'amount' => 300, 'payment_method' => 'bank_transfer', 'reference_no' => 'REF-PAID-2',
+            'status' => PaymentStatus::Successful, 'paid_at' => now(),
+        ]);
+        $page = fn () => $this->actingAs($parent)->get(route('parent.payments'))->assertOk();
+        $text = fn ($response) => preg_replace('/\s+/', ' ', strip_tags($response->getContent()));
+
+        // The unpaid invoice is not a payment: it is not counted in the tab, but the page still points to it.
+        $response = $page()->assertViewHas('pendingCount', 1)->assertViewHas('totalOutstanding', 200.0);
+        $this->assertStringContainsString('Pending (0)', $text($response));
+        $this->assertStringContainsString('No pending payments. You have 1 unpaid invoice.', $text($response));
+
+        // The Paid tab filters on the status that payments really have.
+        $response->assertSee("activeTab = 'successful'", false)->assertDontSee("activeTab = 'paid'", false);
+
+        $payment->update(['status' => PaymentStatus::Pending, 'paid_at' => null]);
+        $response = $page();
+        $this->assertStringContainsString('Pending (1)', $text($response));
+        $this->assertStringNotContainsString('No pending payments.', $text($response));
+        $this->assertStringContainsString('No paid payments yet.', $text($response));
+
+        // No payments at all: still points to the invoice.
+        $payment->delete();
+        $this->assertStringContainsString('No payments yet.', $text($page()));
+        $this->assertStringContainsString('You have 1 unpaid invoice.', $text($page()));
     }
 }
