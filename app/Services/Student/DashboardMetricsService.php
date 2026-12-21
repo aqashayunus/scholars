@@ -182,7 +182,8 @@ class DashboardMetricsService
         $alreadyNotifiedTags = UserNotification::where('user_id', $user->id)
             ->whereIn('type', ['class_live', 'class_reminder'])
             ->pluck('message')
-            ->filter(fn ($message) => preg_match('/(\[LiveClass ID: \d+\] \[Status: \w+\])/', $message, $m) ? $m[1] : false)
+            ->map(fn ($message) => preg_match('/\[LiveClass ID: \d+\] \[Status: \w+\]/', $message, $m) ? $m[0] : null)
+            ->filter()
             ->flip();
 
         foreach ($enrolledClasses as $liveClass) {

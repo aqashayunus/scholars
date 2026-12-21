@@ -10,6 +10,7 @@ use App\Models\Student;
 use App\Models\Subject;
 use App\Models\Teacher;
 use App\Models\User;
+use App\Models\UserNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -120,5 +121,30 @@ class StudentClassesAndNextClassTest extends TestCase
         $this->liveClass('Real Next Class', now()->addHours(3));
 
         $this->assertSame('Real Next Class', $this->nextClassTitle());
+    }
+
+    /** Every visit to the dashboard used to add the same notification again. */
+    public function test_a_class_is_announced_once_when_it_is_near_and_once_when_it_is_live(): void
+    {
+        $this->travelTo(now()->startOfMinute());
+        foreach (['Fractions', 'Decimals'] as $title) {
+            LiveClass::create([
+                'title' => $title, 'course_id' => $this->course->id, 'teacher_id' => $this->teacher->id,
+                'scheduled_at' => now()->addMinutes(8), 'duration_minutes' => 60, 'status' => 'scheduled',
+            ]);
+        }
+        $sent = fn (string $type) => UserNotification::where('user_id', $this->studentUser->id)->where('type', $type)->count();
+
+        $this->actingAs($this->studentUser)->get(route('student.dashboard'))->assertOk();
+        $this->travel(2)->minutes();
+        $this->get(route('student.dashboard'))->assertOk();
+        $this->assertSame(2, $sent('class_reminder'));
+        $this->assertSame(0, $sent('class_live'));
+
+        $this->travel(10)->minutes();
+        $this->get(route('student.dashboard'))->assertOk();
+        $this->get(route('student.dashboard'))->assertOk();
+        $this->assertSame(2, $sent('class_reminder'));
+        $this->assertSame(2, $sent('class_live'));
     }
 }

@@ -8491,12 +8491,6 @@ parameters:
 			path: app/Services/Student/DashboardMetricsService.php
 
 		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<\(int\|string\),mixed\>\:\:filter\(\) expects \(callable\(mixed, int\|string\)\: bool\)\|null, Closure\(mixed\)\: \(non\-falsy\-string\|false\) given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Services/Student/DashboardMetricsService.php
-
-		-
 			message: '#^Relation ''assignment'' is not found in App\\Models\\StudentAssignment model\.$#'
 			identifier: larastan.relationExistence
 			count: 6
