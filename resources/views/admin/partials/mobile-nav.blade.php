@@ -77,6 +77,7 @@
         @php
             $toDo = collect([
                 ['financials', 'fee', $pendingVerificationsCount, 'Payments to verify'],
+                ['courses', 'classes', $classesWithoutTeacherCount, 'Classes without a teacher'],
                 ['teachers', 'students', $pendingTeachersCount, 'Teacher applications'],
                 ['class-requests', 'calendar', $pendingClassRequestsNavCount, 'Class change requests'],
                 ['attendance', 'check', $pendingAttendanceCorrectionsCount, 'Attendance appeals'],

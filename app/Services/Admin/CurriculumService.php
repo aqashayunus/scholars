@@ -28,8 +28,8 @@ class CurriculumService
     public function createCourse(array $validated): Course
     {
         if (empty($validated['teacher_id'])) {
-            $subject = Subject::find($validated['subject_id']);
-            $validated['teacher_id'] = $subject?->teachers?->first()?->id ?? Teacher::first()?->id ?? null;
+            $subject = Subject::find((int) $validated['subject_id']);
+            $validated['teacher_id'] = $subject?->defaultTeacher()?->id;
         }
 
         $course = Course::create($validated);

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Support\RefNumber;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -50,6 +51,19 @@ class Course extends Model
     public static function findByRefNo(int $refNo): ?self
     {
         return static::where('ref_no', $refNo)->first();
+    }
+
+    /**
+     * Classes with current students but no teacher: the admin has to choose
+     * one (admin home, sidebar badge and Course Catalog).
+     *
+     * @param  Builder<Course>  $query
+     * @return Builder<Course>
+     */
+    public function scopeNeedsTeacher(Builder $query): Builder
+    {
+        return $query->whereNull('teacher_id')
+            ->whereHas('enrollments', fn ($q) => $q->whereNotIn('status', Enrollment::ENDED));
     }
 
     /** @return BelongsTo<Subject, $this> */

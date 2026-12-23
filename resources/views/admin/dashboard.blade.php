@@ -73,6 +73,18 @@
                 </nav>
             </div>
 
+            {{-- Classes with students but no teacher (phones: the To do list in admin/partials/mobile-nav) --}}
+            @php $classesWithoutTeacher = \App\Models\Course::needsTeacher()->orderBy('title')->pluck('title'); @endphp
+            @if($classesWithoutTeacher->isNotEmpty())
+                <div class="max-md:hidden flex items-center justify-between gap-4 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-3.5" role="status">
+                    <div class="min-w-0">
+                        <p class="text-sm font-semibold text-amber-900">{{ $classesWithoutTeacher->count() }} {{ \Illuminate\Support\Str::plural('class', $classesWithoutTeacher->count()) }} with students but no teacher</p>
+                        <p class="mt-0.5 text-xs text-amber-800">{{ $classesWithoutTeacher->take(5)->join(', ') }}{{ $classesWithoutTeacher->count() > 5 ? ' and '.($classesWithoutTeacher->count() - 5).' more' : '' }}</p>
+                    </div>
+                    <button type="button" onclick="switchTab('tab-courses'); window.scrollTo(0, 0)" class="shrink-0 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 transition cursor-pointer">Choose a teacher</button>
+                </div>
+            @endif
+
             {{-- ── 1. FILTER CONTROLS & DATE SELECTOR ── --}}
             <div class="max-md:hidden flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div class="flex flex-wrap items-center gap-3">
@@ -1226,6 +1238,11 @@
                                         <td class="py-3 px-4">
                                             <div class="font-semibold text-gray-900">{{ $c->title }}</div>
                                             <div class="text-[11px] text-gray-500 mt-0.5" title="Put this code in the Google Calendar event title, e.g. [{{ $c->sync_code }}] {{ $c->title }}">Calendar code: <span class="font-mono font-semibold text-blue-700">[{{ $c->sync_code }}]</span></div>
+                                            @if($c->teacher)
+                                                <div class="text-[11px] text-gray-500 mt-0.5">Teacher: {{ $c->teacher->user->name ?? 'Teacher #'.$c->teacher_id }}</div>
+                                            @else
+                                                <div class="text-[11px] font-semibold text-amber-700 mt-0.5">No teacher yet</div>
+                                            @endif
                                         </td>
                                         <td class="py-3 px-4 font-normal text-gray-700">
                                             <div>{{ $c->subject->display_name ?? $c->subject->name ?? 'General' }}</div>
@@ -5853,7 +5870,7 @@
                 <div>
                     <label class="block text-xs font-semibold text-gray-800 mb-1">4. Teacher</label>
                     <select name="teacher_id" id="create_course_teacher_id" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-xs outline-none focus:ring-2 focus:ring-blue-500 font-medium cursor-pointer">
-                        <option value="">Auto: the subject's teacher</option>
+                        <option value="">Auto: the subject's teacher, or unassigned</option>
                         @foreach($allTeachers->sortBy(fn ($t) => $t->user->name ?? '') as $t)
                             <option value="{{ $t->id }}">{{ $t->user->name ?? 'Teacher #'.$t->id }}{{ ($t->application_status ?? 'active') !== 'active' ? ' ('.$t->application_status.')' : '' }}</option>
                         @endforeach

@@ -5983,12 +5983,6 @@ parameters:
 			path: app/Services/Admin/CurriculumService.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\Subject\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Subject\>\:\:\$teachers\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/Admin/CurriculumService.php
-
-		-
 			message: '#^Call to an undefined method App\\Models\\Assignment\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Assignment\>\:\:update\(\)\.$#'
 			identifier: method.notFound
 			count: 1
@@ -6058,12 +6052,6 @@ parameters:
 			message: '#^Strict comparison using \=\=\= between mixed and null will always evaluate to false\.$#'
 			identifier: identical.alwaysFalse
 			count: 1
-			path: app/Services/Admin/CurriculumService.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 2
 			path: app/Services/Admin/CurriculumService.php
 
 		-

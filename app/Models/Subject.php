@@ -141,6 +141,21 @@ class Subject extends Model
         return $this->belongsToMany(Teacher::class, 'teacher_subject');
     }
 
+    /**
+     * The teacher a new class of this subject gets by default: the first
+     * active teacher assigned to the subject, or null. Never a teacher of
+     * another subject.
+     */
+    public function defaultTeacher(): ?Teacher
+    {
+        return $this->teachers()
+            ->whereHas('user', fn ($q) => $q->where('is_active', true))
+            ->where(fn ($q) => $q->whereNull('teachers.application_status')
+                ->orWhereNotIn('teachers.application_status', Teacher::HIDDEN_STATUSES))
+            ->orderBy('teachers.id')
+            ->first();
+    }
+
     /** @return HasMany<SubjectTopic, $this> */
     public function topics(): HasMany
     {

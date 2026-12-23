@@ -10,7 +10,6 @@ use App\Models\Setting;
 use App\Models\Student;
 use App\Models\StudentAssignment;
 use App\Models\Subject;
-use App\Models\Teacher;
 use App\Models\User;
 use App\Rules\RealEmailAddress;
 use App\Rules\ValidMyKad;
@@ -253,8 +252,6 @@ class StudentRegistrationController extends Controller
      */
     public static function enrollInSubjects(Student $student, array $subjectNames, ?string $level = null, ?int $feeStructureId = null): void
     {
-        $defaultTeacher = Teacher::first();
-
         // Determine education type and stage from level or student
         $effectiveLevel = $level ?: ($student->level ?? null);
         $levels = $effectiveLevel ? array_values(array_filter(array_map('trim', explode(',', $effectiveLevel)))) : [];
@@ -393,11 +390,9 @@ class StudentRegistrationController extends Controller
             if (! $course) {
                 $course = Course::create([
                     'subject_id' => $subject->id,
-                    // teacher_id is nullable — previously fell back to a
-                    // hardcoded 1 when no teacher existed yet, which crashed
-                    // with a FK violation in any environment where teacher
-                    // id 1 doesn't exist (fresh DB, or that teacher deleted).
-                    'teacher_id' => $defaultTeacher?->id,
+                    // The subject's own active teacher, or nobody: the admin
+                    // home then lists the class (Course::needsTeacher).
+                    'teacher_id' => $subject->defaultTeacher()?->id,
                     'title' => $subject->display_name ?: $subject->name,
                     'description' => 'Comprehensive learning course for '.($subject->display_name ?: $subject->name),
                     'level' => $subject->form_year ?: ($levels[0] ?? ($effectiveLevel ?: 'SPM')),
