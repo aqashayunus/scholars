@@ -27,7 +27,7 @@
     :is(.m-site, .m-form) select { min-height: 48px; }
 
     /* Text links get a taller tap area without moving the text (not cards or rows, which it would pull over each other) */
-    .m-form a:not([class*='py-']):not([class*='btn']):not(.card, .flex) { display: inline-block; padding-block: 12px; margin-block: -12px; }
+    .m-form a:not([class*='py-']):not([class*='btn']):not([class~='card'], [class~='flex']) { display: inline-block; padding-block: 12px; margin-block: -12px; }
 
     /* ── Buttons and filter chips: at least 44px high ── */
     .m-site main button[class*='py-'],
