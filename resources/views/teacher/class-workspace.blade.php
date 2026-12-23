@@ -347,7 +347,7 @@
             </div>
 
             <div class="max-md:hidden overflow-x-auto">
-                <table class="w-full text-left text-xs">
+                <table data-tools-search="Search student..." data-tools-filters="Status" class="w-full text-left text-xs">
                     <thead>
                         <tr class="border-b border-gray-200 text-gray-400 uppercase font-black">
                             <th class="py-3 px-4">Student</th>

@@ -133,7 +133,7 @@
 
             {{-- Students table --}}
             <div class="overflow-x-auto admin-scrollbar">
-                <table class="w-full text-left text-xs" id="renewalsTable">
+                <table data-tools-filters="Level:Current Level" class="w-full text-left text-xs" id="renewalsTable">
                     <thead>
                         <tr class="border-b border-gray-100 text-gray-400 font-medium uppercase text-[10px] bg-gray-50/50">
                             <th class="py-3 px-4">Student &amp; Parent</th>

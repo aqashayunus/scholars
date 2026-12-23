@@ -185,7 +185,7 @@
                 </div>
             </div>
             <div class="overflow-x-auto">
-                <table class="w-full text-left text-xs">
+                <table data-tools-search="Search class or subject..." data-tools-filters="Subject|Status" class="w-full text-left text-xs">
                     <thead>
                         <tr class="border-b border-gray-200 text-gray-400 uppercase font-black">
                             <th class="py-3 px-4">Date</th>

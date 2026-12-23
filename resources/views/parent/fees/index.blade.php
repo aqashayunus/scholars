@@ -160,7 +160,7 @@
                 <div class="px-6 py-8 text-center text-gray-400 text-sm">No invoices yet for this student.</div>
             @else
                 <div class="overflow-x-auto">
-                    <table class="w-full text-sm">
+                    <table data-tools-search="Search invoice or period..." data-tools-filters="Status|Period" class="w-full text-sm">
                         <thead class="border-b border-gray-100">
                             <tr>
                                 <th class="px-4 py-3 text-left w-10"></th>

@@ -176,7 +176,7 @@
                     <div>
                         <h4 class="text-xs font-extrabold text-gray-900 mb-2">Attendance Records</h4>
                         <div class="overflow-x-auto">
-                            <table class="w-full text-left text-xs">
+                            <table data-tools-search="Search subject or date..." data-tools-filters="Subject|Status" class="w-full text-left text-xs">
                                 <thead>
                                     <tr class="border-b border-gray-100 text-gray-400 font-extrabold uppercase text-[10px]">
                                         <th class="py-2">Date</th>

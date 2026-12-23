@@ -11,6 +11,11 @@
         tab: 'overview',
         attendanceFilter: 'all',
         progressFilter: 'all',
+        attendanceSearch: '',
+        progressSearch: '',
+        matchesSearch(s, query) {
+            return [s.name, s.id, s.class, s.subject].join(' ').toLowerCase().includes(query.trim().toLowerCase());
+        },
         interventionFilter: 'all',
         selectedStudentKey: {{ \Illuminate\Support\Js::from(request()->query('student', $allStudents[0]['id'] ?? '')) }},
         studentsData: {{ \Illuminate\Support\Js::from(collect($allStudents ?? [])->keyBy('id')->toArray()) }},
@@ -31,6 +36,7 @@
         },
         get attendanceRows() {
             return Object.values(this.studentsData).filter(s => {
+                if (!this.matchesSearch(s, this.attendanceSearch)) return false;
                 if (this.attendanceFilter === 'good') return s.attendance !== null && s.attendance >= 80;
                 if (this.attendanceFilter === 'attention') return s.attendance !== null && s.attendance < 80;
                 if (this.attendanceFilter === 'absent') return (s.absent_count || 0) > 0;
@@ -39,6 +45,7 @@
         },
         get progressRows() {
             return Object.values(this.studentsData).filter(s => {
+                if (!this.matchesSearch(s, this.progressSearch)) return false;
                 if (this.progressFilter === 'high') return (s.progress || 0) >= 75;
                 if (this.progressFilter === 'low') return s.progress !== null && s.progress < 60;
                 return true;
@@ -448,7 +455,8 @@
                         <p class="text-xs text-gray-400 font-medium mt-0.5">Real-time attendance tracking for students across all scheduled live sessions.</p>
                     </div>
 
-                    <div class="flex items-center gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <input type="search" x-model="attendanceSearch" placeholder="Search student or subject..." aria-label="Search student or subject" class="bg-gray-50 border border-gray-200 rounded-xl px-3 py-1.5 text-xs font-medium text-gray-700 outline-none w-52 max-md:w-full">
                         <select x-model="attendanceFilter" class="bg-gray-50 border border-gray-200 rounded-xl pl-3 pr-8 py-1.5 text-xs font-bold text-gray-700 outline-none min-w-[150px]">
                             <option value="all">All Students</option>
                             <option value="good">Good Attendance (≥80%)</option>
@@ -545,7 +553,8 @@
                         <p class="text-xs text-gray-400 font-medium mt-0.5">Syllabus progression, task completions, and quiz performance.</p>
                     </div>
 
-                    <div class="flex items-center gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <input type="search" x-model="progressSearch" placeholder="Search student or subject..." aria-label="Search student or subject" class="bg-gray-50 border border-gray-200 rounded-xl px-3 py-1.5 text-xs font-medium text-gray-700 outline-none w-52 max-md:w-full">
                         <select x-model="progressFilter" class="bg-gray-50 border border-gray-200 rounded-xl pl-3 pr-8 py-1.5 text-xs font-bold text-gray-700 outline-none min-w-[150px]">
                             <option value="all">All Students</option>
                             <option value="high">High Progress (≥75%)</option>

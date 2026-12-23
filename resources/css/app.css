@@ -412,3 +412,6 @@ select.form-input:not([multiple]):not(.appearance-none) {
 .subject-details td { border: 1px solid #e3e7ef; padding: 0.5rem 0.625rem; text-align: left; vertical-align: top; }
 .subject-details th { background: #f4f6fa; font-weight: 600; }
 .subject-details td:first-child { font-weight: 500; width: 40%; }
+
+/* Rows taken out by the search and filters above a table (resources/js/table-tools.js) */
+tr[data-tools-out], .table-tools[hidden], .table-tools > [hidden] { display: none !important; }

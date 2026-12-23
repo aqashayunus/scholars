@@ -341,7 +341,7 @@
             </div>
 
             <div class="overflow-x-auto admin-scrollbar">
-                <table class="w-full text-left text-xs">
+                <table data-tools-search="Search campaign or subject..." data-tools-filters="Audience:Audience Segment|Status" data-tools-note="Shows the latest 30 campaigns." class="w-full text-left text-xs">
                     <thead>
                         <tr class="border-b border-gray-100 text-gray-400 font-medium uppercase text-[10px] bg-gray-50/50">
                             <th class="py-3 px-4">Campaign Name</th>
@@ -451,7 +451,7 @@
         {{-- Automations Table --}}
         <div class="bg-white rounded-2xl border border-gray-200/80 shadow-xs overflow-hidden">
             <div class="overflow-x-auto admin-scrollbar">
-                <table class="w-full text-left text-xs">
+                <table data-tools-search="Search automation or template..." data-tools-filters="Category|Status" class="w-full text-left text-xs">
                     <thead>
                         <tr class="border-b border-gray-100 text-gray-400 font-medium uppercase text-[10px] bg-gray-50/50">
                             <th class="py-3 px-4">Event Trigger &amp; Automation</th>

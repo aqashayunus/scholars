@@ -231,7 +231,7 @@
         {{-- Table --}}
         <div class="bg-white rounded-2xl border border-gray-200/80 shadow-xs overflow-hidden">
             <div class="overflow-x-auto admin-scrollbar">
-                <table id="blogArticlesTable" class="w-full text-left border-collapse text-xs">
+                <table data-tools-filters="Category|Status" id="blogArticlesTable" class="w-full text-left border-collapse text-xs">
                     <thead>
                         <tr class="bg-gray-50 text-gray-500 font-semibold border-b border-gray-100">
                             <th class="py-3 px-4">Picture</th>
@@ -334,7 +334,7 @@
 
         <div class="bg-white rounded-2xl border border-gray-200/80 shadow-xs overflow-hidden">
             <div class="overflow-x-auto admin-scrollbar">
-                <table class="w-full text-left border-collapse text-xs">
+                <table data-tools-search="Search name or quote..." data-tools-filters="Status" class="w-full text-left border-collapse text-xs">
                     <thead>
                         <tr class="bg-gray-50 text-gray-500 font-semibold border-b border-gray-100">
                             <th class="py-3 px-4">Name</th>

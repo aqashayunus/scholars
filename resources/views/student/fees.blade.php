@@ -188,7 +188,7 @@
 
             {{-- ── TRANSACTION HISTORY TABLE ── --}}
             <div x-show="tab === 'history'" x-cloak class="overflow-x-auto">
-                <table class="w-full text-left border-collapse text-xs">
+                <table data-tools-search="Search reference or description..." data-tools-filters="Status|Method" class="w-full text-left border-collapse text-xs">
                     <thead>
                         <tr class="border-b border-gray-200 bg-gray-50 text-[11px] font-bold text-gray-600">
                             <th class="py-3 px-4 font-semibold">Reference No</th>

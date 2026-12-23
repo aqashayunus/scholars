@@ -429,7 +429,7 @@
                     </div>
 
                     <div class="overflow-x-auto admin-scrollbar">
-                        <table class="w-full text-left text-xs" id="teacherApplicationsTable">
+                        <table data-tools-search="Search applicant, email, subject..." data-tools-filters="Status|Subject*:Specialization|Level*:Preferred Level / Year" class="w-full text-left text-xs" id="teacherApplicationsTable">
                             <thead>
                                 <tr class="border-b border-gray-100 text-gray-400 font-medium uppercase text-[10px] bg-gray-50/50">
                                     <th class="py-2.5 px-3">Applicant Name</th>
@@ -504,7 +504,7 @@
                 </div>
 
                 <div class="overflow-x-auto admin-scrollbar">
-                    <table class="w-full text-left text-xs" id="teachersTable">
+                    <table data-tools-search="Search teacher, email, subject..." data-tools-filters="Status|Specialization|Subject*:Assigned Subjects" class="w-full text-left text-xs" id="teachersTable">
                         <thead>
                             <tr class="border-b border-gray-200 text-gray-500 font-medium uppercase text-[10px] bg-gray-50/75">
                                 <th class="py-3 px-4">Ref</th>
@@ -599,12 +599,12 @@
                                     </td>
                                     <td class="py-3.5 px-4">
                                         @if($teacherActive)
-                                            <div class="font-normal text-gray-900">Active</div>
+                                            <div data-f="Status" class="font-normal text-gray-900">Active</div>
                                             <div class="text-[11px] text-gray-400 font-normal">
                                                 {{ $t->is_online ? 'On Duty' : 'Standby' }}
                                             </div>
                                         @else
-                                            <div class="font-normal text-gray-400 italic">Inactive</div>
+                                            <div data-f="Status" class="font-normal text-gray-400 italic">Inactive</div>
                                             <div class="text-[11px] text-gray-400 font-normal">Archived Record</div>
                                         @endif
                                     </td>
@@ -668,7 +668,7 @@
                 </div>
 
                 <div class="overflow-x-auto admin-scrollbar">
-                    <table class="w-full text-left text-xs" id="studentDirectoryTable">
+                    <table data-tools-filters="Level*|Parent:Linkage Status|Restriction" class="w-full text-left text-xs" id="studentDirectoryTable">
                         <thead>
                             <tr class="border-b border-gray-200 text-gray-500 font-medium uppercase text-[10px] bg-gray-50/75">
                                 <th class="py-3 px-4">Ref</th>
@@ -803,7 +803,7 @@
                                         @endif
                                     </td>
                                     <td class="py-3 px-4">
-                                        <div class="font-normal text-gray-800">{{ $st->level ?: '—' }}</div>
+                                        <div data-f="Level" class="font-normal text-gray-800">{{ $st->level ?: '—' }}</div>
                                         @if($st->school_name)
                                             <div class="text-[11px] text-gray-500 font-normal">{{ $st->school_name }}</div>
                                         @endif
@@ -828,7 +828,7 @@
                                             <div class="space-y-0.5">
                                                 <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-none text-[10px] font-black bg-rose-100 text-rose-700 border border-rose-200">
                                                     <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
-                                                    <span>Restricted</span>
+                                                    <span data-f="Restriction">Restricted</span>
                                                 </span>
                                                 <div class="text-[10px] text-rose-600 font-extrabold whitespace-nowrap">
                                                     RM {{ number_format($st->restriction_details['outstanding_amount'] ?? 0, 2) }}
@@ -839,7 +839,7 @@
                                             </div>
                                         @else
                                             <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-none text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                                <span>Normal</span>
+                                                <span data-f="Restriction">Normal</span>
                                             </span>
                                         @endif
                                     </td>
@@ -1121,7 +1121,7 @@
                 </div>
 
                 <div class="overflow-x-auto admin-scrollbar">
-                    <table class="w-full text-left text-xs" id="masteriesTable">
+                    <table data-tools-search="Search student or topic..." data-tools-filters="Subject|Proficiency:Proficiency Level" data-tools-note="Shows the latest 40 records." class="w-full text-left text-xs" id="masteriesTable">
                         <thead>
                             <tr class="border-b border-gray-100 text-gray-400 font-medium uppercase text-[10px] bg-gray-50/50">
                                 <th class="py-3 px-4">Student</th>
@@ -1134,7 +1134,7 @@
                         </thead>
                         <tbody class="divide-y divide-gray-100">
                             @forelse($allMasteries as $m)
-                                @php $score = (int)$m->mastery_score; @endphp
+                                @php $score = (int) $m->mastery_percentage; @endphp
                                 <tr class="hover:bg-gray-50/60 transition target-row">
                                     <td class="py-3 px-4 font-medium text-gray-900">{{ $m->student?->user?->name ?? 'Student #' . $m->student_id }}</td>
                                     <td class="py-3 px-4 font-medium text-blue-600">{{ $m->subject?->display_name ?? $m->subject?->name ?? 'General' }}</td>
@@ -1219,7 +1219,7 @@
                     </div>
 
                     <div class="overflow-x-auto admin-scrollbar">
-                        <table class="w-full text-left text-xs" id="coursesTable">
+                        <table data-tools-filters="Level|Teacher|Status" class="w-full text-left text-xs" id="coursesTable">
                             <thead>
                                 <tr class="border-b border-gray-100 text-gray-400 font-medium uppercase text-[10px] bg-gray-50/50">
                                     <th class="py-3 px-4">Course Title &amp; Details</th>
@@ -1239,9 +1239,9 @@
                                             <div class="font-semibold text-gray-900">{{ $c->title }}</div>
                                             <div class="text-[11px] text-gray-500 mt-0.5" title="Put this code in the Google Calendar event title, e.g. [{{ $c->sync_code }}] {{ $c->title }}">Calendar code: <span class="font-mono font-semibold text-blue-700">[{{ $c->sync_code }}]</span></div>
                                             @if($c->teacher)
-                                                <div class="text-[11px] text-gray-500 mt-0.5">Teacher: {{ $c->teacher->user->name ?? 'Teacher #'.$c->teacher_id }}</div>
+                                                <div data-f="Teacher" data-v="{{ $c->teacher->user->name ?? 'Teacher #'.$c->teacher_id }}" class="text-[11px] text-gray-500 mt-0.5">Teacher: {{ $c->teacher->user->name ?? 'Teacher #'.$c->teacher_id }}</div>
                                             @else
-                                                <div class="text-[11px] font-semibold text-amber-700 mt-0.5">No teacher yet</div>
+                                                <div data-f="Teacher" class="text-[11px] font-semibold text-amber-700 mt-0.5">No teacher yet</div>
                                             @endif
                                         </td>
                                         <td class="py-3 px-4 font-normal text-gray-700">
@@ -1687,7 +1687,7 @@
                     </div>
 
                     <div class="overflow-x-auto admin-scrollbar">
-                        <table class="w-full text-left text-xs" id="liveClassesTable">
+                        <table data-tools-filters="Teacher|Status|Month:Scheduled Date/Time" class="w-full text-left text-xs" id="liveClassesTable">
                             <thead>
                                 <tr class="border-b border-gray-100 text-gray-400 font-medium uppercase text-[10px] bg-gray-50/50">
                                     <th class="py-3 px-4">Course</th>
@@ -1779,7 +1779,7 @@
                     </div>
 
                     <div class="overflow-x-auto admin-scrollbar">
-                        <table class="w-full text-left text-xs" id="recordedClassesTable">
+                        <table data-tools-filters="Subject" class="w-full text-left text-xs" id="recordedClassesTable">
                             <thead>
                                 <tr class="border-b border-gray-100 text-gray-400 font-medium uppercase text-[10px] bg-gray-50/50">
                                     <th class="py-3 px-4">Course / Subject</th>
@@ -1796,7 +1796,7 @@
                                             @if($rc->course)
                                                 <div class="font-medium text-gray-900">{{ $rc->course->title }}</div>
                                             @endif
-                                            <div class="text-[10px] text-blue-600 font-medium">{{ $rc->subject->display_name ?? $rc->subject->name ?? 'General academic' }}</div>
+                                            <div data-f="Subject" class="text-[10px] text-blue-600 font-medium">{{ $rc->subject->display_name ?? $rc->subject->name ?? 'General academic' }}</div>
                                         </td>
                                         <td class="py-3.5 px-4 font-normal text-gray-700">{{ $rc->topic_name }}</td>
                                         <td class="py-3.5 px-4">
@@ -2504,7 +2504,7 @@
                 </div>
 
                 <div class="overflow-x-auto admin-scrollbar">
-                    <table class="w-full text-left text-xs" id="attendanceTable">
+                    <table data-tools-filters="Teacher|Month:Scheduled" class="w-full text-left text-xs" id="attendanceTable">
                         <thead>
                             <tr class="border-b border-gray-100 text-gray-400 font-medium uppercase text-[10px] bg-gray-50/50">
                                 <th class="py-3 px-4">Student</th>
@@ -2801,7 +2801,7 @@
                 </div>
 
                 <div class="overflow-x-auto admin-scrollbar">
-                    <table class="w-full text-left text-xs" id="invoicesTable">
+                    <table data-tools-filters="Status|Period" class="w-full text-left text-xs" id="invoicesTable">
                         <thead>
                             <tr class="border-b border-gray-100 text-gray-400 font-medium uppercase text-[10px] bg-gray-50/50">
                                 <th class="py-3 px-4">Invoice #</th>
@@ -2874,7 +2874,7 @@
                                     <td class="py-3 px-4 whitespace-nowrap">
                                         <div class="flex items-center gap-2">
                                             <span class="font-mono font-bold text-gray-900">{{ $inv->invoice_number }}</span>
-                                            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border {{ $bClass }}">
+                                            <span data-f="Status" class="px-2 py-0.5 rounded-full text-[10px] font-semibold border {{ $bClass }}">
                                                 {{ $inv->status_label }}
                                             </span>
                                         </div>
@@ -2993,7 +2993,7 @@
 
                 @if($verificationInvoices->isNotEmpty())
                     <div class="overflow-x-auto admin-scrollbar">
-                        <table class="w-full text-left text-xs" id="verificationsTable">
+                        <table data-tools-filters="Status:Payment Status" class="w-full text-left text-xs" id="verificationsTable">
                             <thead>
                                 <tr class="border-b border-gray-100 text-gray-400 font-medium uppercase text-[10px] bg-gray-50/50">
                                     <th class="py-3 px-4">Invoice #</th>
@@ -3474,7 +3474,7 @@
                 </div>
 
                 <div class="overflow-x-auto admin-scrollbar">
-                    <table class="w-full text-left text-xs" id="paymentsTable">
+                    <table data-tools-filters="Status|Method|Month:Date" class="w-full text-left text-xs" id="paymentsTable">
                         <thead>
                             <tr class="border-b border-gray-100 text-gray-400 font-medium uppercase text-[10px] bg-gray-50/50">
                                 <th class="py-3 px-4">Ref / Receipt #</th>
@@ -4473,7 +4473,7 @@
                 </div>
 
                 <div class="overflow-x-auto admin-scrollbar">
-                    <table class="w-full text-left text-xs" id="logsTable">
+                    <table data-tools-filters="Role|Module|Status" data-tools-note="Shows the latest 30 events." class="w-full text-left text-xs" id="logsTable">
                         <thead>
                             <tr class="border-b border-gray-100 text-gray-400 font-medium uppercase text-[10px] bg-gray-50/50">
                                 <th class="py-3 px-4">Event Ref</th>
@@ -4858,7 +4858,7 @@
                 </div>
 
                 <div class="overflow-x-auto admin-scrollbar">
-                    <table class="w-full text-left text-xs">
+                    <table data-tools-search="Search gig, subject, mentor..." data-tools-filters="Subject|Status" class="w-full text-left text-xs">
                         <thead>
                             <tr class="border-b border-gray-100 text-gray-400 font-medium uppercase text-[10px] bg-gray-50/50">
                                 <th class="py-3 px-4">Gig Title</th>
@@ -7940,6 +7940,8 @@
             },
 
             matchesRow: function(tableId, row, query) {
+                if (row.hasAttribute('data-tools-out')) return false; // resources/js/table-tools.js
+
                 // Table-specific custom filter rules
                 if (tableId === 'learningMaterialsTable') {
                     const teacher = document.getElementById('materialTeacherFilter')?.value || 'all';
@@ -7999,8 +8001,7 @@
 
                 // Text search match
                 if (!query) return true;
-                const text = row.innerText.toLowerCase();
-                return text.includes(query);
+                return osRowText(row).includes(query);
             },
 
             render: function(tableId) {
@@ -8200,6 +8201,17 @@
                 });
             }
         };
+
+        // The filters above a table changed (resources/js/table-tools.js): count the pages again
+        document.addEventListener('tools:change', event => {
+            const id = event.target.id;
+            if (id === 'studentDirectoryTable') {
+                studentDirCurrentPage = 1;
+                renderStudentDirPagination();
+            } else if (window.OSTablePaginator.instances[id]) {
+                window.OSTablePaginator.setPage(id, 1);
+            }
+        });
 
         // ── Filter Attendance Table Helper ────────────────────────────────────
         function filterAttendanceTable() {
@@ -9827,7 +9839,7 @@
 
             const matchedRows = [];
             rows.forEach(row => {
-                const text = row.innerText.toLowerCase();
+                const text = usersSearchQuery ? osRowText(row) : '';
                 const role = (row.getAttribute('data-role') || '').toLowerCase();
                 const matchesQuery = !usersSearchQuery || text.includes(usersSearchQuery);
                 const matchesRole = !usersSelectedRole || role === usersSelectedRole;
@@ -9988,8 +10000,8 @@
 
             const matchedRows = [];
             rows.forEach(row => {
-                const text = row.innerText.toLowerCase();
-                const matchesQuery = !studentDirSearchQuery || text.includes(studentDirSearchQuery);
+                const matchesQuery = !row.hasAttribute('data-tools-out')
+                    && (!studentDirSearchQuery || osRowText(row).includes(studentDirSearchQuery));
 
                 if (matchesQuery) {
                     matchedRows.push(row);
