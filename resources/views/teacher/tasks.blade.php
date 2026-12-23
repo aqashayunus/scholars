@@ -447,7 +447,7 @@
                 <div class="m-list" x-show="filteredTasks.length > 0">
                     <template x-for="tk in filteredTasks" :key="tk.id">
                         <button type="button" class="m-row" @click="openTask = tk">
-                            <span class="m-tile" :style="'--tile: ' + ({ Quiz: '#b95a00', Exam: '#cc3a30', Assessment: '#8a43b5' }[tk.type] || '#2f6fce')"><x-mobile-icon name="tasks" /></span>
+                            <span class="m-tile" :style="'--tile: ' + ({ Quiz: '#d97706', Exam: '#dc2626', Assessment: '#7c3aed' }[tk.type] || '#2563eb')"><x-mobile-icon name="tasks" /></span>
                             <span class="m-row-body">
                                 <span class="m-row-title" x-text="tk.name"></span>
                                 <span class="m-row-sub" x-text="tk.subject"></span>

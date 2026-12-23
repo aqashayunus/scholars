@@ -270,7 +270,7 @@
                                 <h3 class="font-heading font-black text-base text-gray-900">Class Performance & Syllabus Mastery</h3>
                                 <p class="text-[11px] text-gray-400 font-semibold mt-0.5">Average student completion rates across your teaching assignments.</p>
                             </div>
-                            <span class="text-xs font-extrabold text-blue-600">{{ count($performanceBySubject) }} Sections</span>
+                            <span class="shrink-0 whitespace-nowrap text-xs font-extrabold text-blue-600">{{ count($performanceBySubject) }} Sections</span>
                         </div>
 
                         <div class="space-y-4 text-xs font-bold">

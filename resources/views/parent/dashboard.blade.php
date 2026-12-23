@@ -187,7 +187,7 @@
             <section class="m-only m-block">
                 <h2 class="m-sheet-title">Payment</h2>
                 <a href="{{ route('parent.fees') }}" class="m-list m-row">
-                    <x-mobile-tile icon="fee" color="#2f6fce" />
+                    <x-mobile-tile icon="fee" color="#2563eb" />
                     <span class="m-row-body">
                         <span class="m-row-title">RM {{ number_format($totalOutstanding, 2) }}</span>
                         <span class="m-row-sub">{{ $pendingCount }} unpaid {{ \Illuminate\Support\Str::plural('invoice', $pendingCount) }}</span>
@@ -225,7 +225,7 @@
                 <div class="m-list">
                     @if ($attStats['absent'] > 0)
                         <a href="{{ route('parent.attendance', ['child_id' => $child?->id]) }}" class="m-row">
-                            <x-mobile-tile icon="calendar" color="#cc3a30" />
+                            <x-mobile-tile icon="calendar" color="#dc2626" />
                             <span class="m-row-body">
                                 <span class="m-row-title">Missed {{ $attStats['absent'] }} {{ \Illuminate\Support\Str::plural('class', $attStats['absent']) }} this month</span>
                                 <span class="m-row-sub">See which classes</span>

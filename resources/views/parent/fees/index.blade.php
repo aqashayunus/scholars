@@ -84,7 +84,7 @@
                         $amount = $invoice->requiresPayment() ? $invoice->outstanding_amount : $invoice->total_amount;
                     @endphp
                     <a href="{{ route('parent.fees.show', $invoice) }}" class="m-row" x-show="show === 'all' || show === @js($group)">
-                        <x-mobile-tile icon="fee" :color="$invoice->requiresPayment() ? '#2f6fce' : '#1f8a43'" />
+                        <x-mobile-tile icon="fee" :color="$invoice->requiresPayment() ? '#2563eb' : '#059669'" />
                         <span class="m-row-body">
                             <span class="m-row-title">{{ $invoice->billing_period ?? $invoice->invoice_number }}</span>
                             <span class="m-row-sub">

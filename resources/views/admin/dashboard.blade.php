@@ -13274,7 +13274,7 @@
                         datasets: [{
                             label: 'Revenue',
                             data: @json($revenueData),
-                            backgroundColor: onPhone ? '#1d1d1f' : ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#06b6d4'],
+                            backgroundColor: ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#06b6d4'],
                             borderRadius: 8,
                             barPercentage: 0.5,
                         }]
@@ -13321,7 +13321,7 @@
                         labels: @json($subjectLabels),
                         datasets: [{
                             data: @json($subjectData),
-                            backgroundColor: onPhone ? ['#1d1d1f', '#48484a', '#6e6e73', '#8e8e93', '#aeaeb2', '#d1d1d6'] : ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#6366f1'],
+                            backgroundColor: ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#6366f1'],
                             borderWidth: 3,
                             borderColor: '#ffffff',
                             hoverOffset: 6
@@ -13331,7 +13331,7 @@
                         responsive: true,
                         maintainAspectRatio: false,
                         cutout: '70%',
-                        plugins: { legend: { display: onPhone, position: 'bottom', labels: { boxWidth: 12, color: '#1d1d1f', font: { size: 13 } } } }
+                        plugins: { legend: { display: onPhone, position: 'bottom', labels: { boxWidth: 12, color: '#1f2937', font: { size: 13 } } } }
                     }
                 });
             }

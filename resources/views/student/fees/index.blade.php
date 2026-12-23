@@ -79,7 +79,7 @@
                         };
                     @endphp
                     <a href="{{ route('student.fees.show', $invoice) }}" class="m-row">
-                        <x-mobile-tile icon="fee" color="#1f8a43" />
+                        <x-mobile-tile icon="fee" color="#059669" />
                         <span class="m-row-body">
                             <span class="m-row-title">RM {{ number_format($invoice->total_amount, 2) }}</span>
                             <span class="m-row-sub">{{ $invoice->billing_period ?? $invoice->invoice_number }}@if($invoice->due_date), due {{ $invoice->due_date->format('j M Y') }}@endif</span>

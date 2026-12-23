@@ -104,7 +104,7 @@
                     <div class="m-list">
                         @foreach($pendingReviews as $sub)
                             <a href="{{ route('teacher.tasks') }}" class="m-row">
-                                <x-mobile-tile icon="tasks" color="#b95a00" />
+                                <x-mobile-tile icon="tasks" color="#d97706" />
                                 <span class="m-row-body">
                                     <span class="m-row-title">{{ $sub->assignment->title ?? 'Assignment' }}</span>
                                     <span class="m-row-sub">{{ $sub->student->user->name ?? 'Student' }}</span>
@@ -164,7 +164,7 @@
                     <div class="m-list">
                         @foreach($recentAssignments as $asgn)
                             <a href="{{ route('teacher.tasks') }}" class="m-row">
-                                <x-mobile-tile icon="tasks" color="#2f6fce" />
+                                <x-mobile-tile icon="tasks" color="#2563eb" />
                                 <span class="m-row-body">
                                     <span class="m-row-title">{{ $asgn->title }}</span>
                                     <span class="m-row-sub">{{ $asgn->dueAt() ? 'Due '.$asgn->dueAt()->format('D j M, g:i A') : 'No due date' }}</span>

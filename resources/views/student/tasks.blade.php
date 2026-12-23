@@ -201,7 +201,7 @@
                                 <div class="m-list">
                                     <template x-for="task in group.tasks" :key="task.id">
                                         <button type="button" class="m-row" @click.stop="openTaskModal(task)">
-                                            <span class="m-tile" aria-hidden="true" :style="'--tile: ' + (group.name === 'Done' ? '#1f8a43' : { overdue: '#cf3a30', 'catch-up': '#8a43b5' }[task.status] || '#0a6ddb')">
+                                            <span class="m-tile" aria-hidden="true" :style="'--tile: ' + (group.name === 'Done' ? '#059669' : { overdue: '#dc2626', 'catch-up': '#7c3aed' }[task.status] || '#2563eb')">
                                                 <x-mobile-icon name="tasks" x-show="group.name !== 'Done'" />
                                                 <x-mobile-icon name="check" x-show="group.name === 'Done'" />
                                             </span>

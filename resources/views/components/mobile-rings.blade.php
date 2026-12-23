@@ -2,7 +2,7 @@
      items: [percentage or null, label, url, text]; an item with a text is a plain figure without a ring. --}}
 @props(['items'])
 @php
-    $colors = ['#d63a55', '#2f8f46', '#1789c9', '#8a43b5'];
+    $colors = ['#1e40af', '#059669', '#b45309', '#7c3aed'];
     $rings = array_values(array_filter($items, fn ($item) => ! isset($item[3])));
 @endphp
 <div class="m-rings">
